@@ -192,6 +192,7 @@ static void w_red(unsigned long p, int halves, int flag) {
 
 /* ------------------------------------------------------------------------------ the minions (customhealth.lua:643-820) */
 int ffminion_spawn(unsigned long player, int sub);   /* ffminion.c */
+int ffgrid_spawned(unsigned long ent, int type, int variant, const float *pos);   /* ffminion.c -> ffgrid_beh.h: OverrideGridSpawns / the poop colours of a broken FF grid */
 int ffminion_room_active(void);
 void ffminion_room_info(int *a, int *b, int *d, int *targets);
 #define SUB_MINION_BLACK 1
@@ -521,6 +522,7 @@ static unsigned long w_spawn(unsigned long game, int type, int variant, const fl
                              unsigned long spawner, int subtype, int seed, int flag) {
     variant = fiend_blood_tear(spawner, type, variant);
     unsigned long e = o_spawn(game, type, variant, pos, vel, spawner, subtype, seed, flag);
+    if (e && ffgrid_spawned(e, type, variant, pos)) return e;       /* what the engine spawned at the break of an FF grid and the Lua cancels (altRockOverride.lua) */
     if (!e || g_in_spawn || type != PICKUP || variant != V_HEART) return e;
     if (g_spawn_logs < 60 && !g_fiend_luck(&(float){0})) LOG("ffheart: a heart pickup 5.10.%d was spawned but no Fiend is in the room: it stays", *(const int *) (e + E_SUBTYPE));
     float luck;

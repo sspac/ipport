@@ -800,13 +800,11 @@ static void en_proj_watch(unsigned long p, int kind);
 #include "ffen_g6d.h"
 #include "ffen_g6e.h"
 #include "ffen_g7.h"
-#include "ffen_g8.h"
+#include "ffgrid.h"
 #include "ffen_g9.h"
-#include "ffen_g10.h"
 #include "ffen_g11.h"
 #include "ffen_g12.h"
 #include "ffen_g13.h"
-#include "ffen_g15.h"
 #include "ffen_g16.h"
 static const enemy_t *en_find_in(const enemy_t *t, int n, int type, int variant) {
     for (int i = 0; i < n; i++) if (t[i].type == type && t[i].variant == variant) return &t[i];
@@ -827,9 +825,8 @@ static const enemy_t *en_find(int type, int variant) {
     if ((r = en_find_in(g_tab_g6d, N_TAB_G6D, type, variant))) return r;
     if ((r = en_find_in(g_tab_g6e, N_TAB_G6E, type, variant))) return r;
     if ((r = en_find_in(g_tab_g7, N_TAB_G7, type, variant))) return r;
-    if ((r = en_find_in(g_tab_g8, N_TAB_G8, type, variant))) return r;
+    if ((r = en_find_in(g_tab_fg, N_TAB_FG, type, variant))) return r;
     if ((r = en_find_in(g_tab_g9, N_TAB_G9, type, variant))) return r;
-    if ((r = en_find_in(g_tab_g10, N_TAB_G10, type, variant))) return r;
     if ((r = en_find_in(g_tab_g11, N_TAB_G11, type, variant))) return r;
     return en_find_in(g_tab_g11b, N_TAB_G11B, type, variant);
 }
@@ -1221,7 +1218,6 @@ static void w_npc_update(unsigned long e) {
         } else {
             if (d->ai) d->ai(s, e);
             en_state_watch(s);
-            if (gs_is_grid(e)) gm_note(s, e);                       /* ffen_g15.h: the room's memory of this grid, kept current every tick */
         }
         if (s) { s->age++; pa[0] = fpos(e)[0]; pa[1] = fpos(e)[1]; va[0] = fvel(e)[0]; va[1] = fvel(e)[1]; }
         (void) x0; (void) y0;

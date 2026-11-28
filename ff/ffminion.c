@@ -971,7 +971,7 @@ void shim_ffminion_install(unsigned char *base) {
     g_grid_spawn = (int (*)(unsigned long, int, int, int, unsigned, int)) (base + FN_GRID_SPAWN);
     g_setframe = (fn_setframe) (g_base + FN_SPRITE_SETFRAME); g_setoframe = (fn_setframe) (g_base + 0x89ee7c); g_sprupd = (fn_sprupd) (g_base + 0x89d598); g_spawn = real_spawn; g_play = real_play; g_overlay = real_overlay; g_remove_overlay = real_remove_overlay; g_list_now = shim_eid_list_now; g_readable = shim_eid_readable;
     g_seed ^= (unsigned) now_ms();
-    g_add_coins = (void (*)(unsigned long, int)) (g_base + 0x4f0a14); g_add_keys = (void (*)(unsigned long, int)) (g_base + 0x4f0ca0); g_add_bombs = (void (*)(unsigned long, int)) (g_base + 0x4f0d20);
+    g_add_coins = (void (*)(unsigned long, int)) (g_base + 0x4f0a14); g_add_keys = (void (*)(unsigned long, int)) (g_base + 0x4f0d20); g_add_bombs = (void (*)(unsigned long, int)) (g_base + 0x4f0ca0);
     g_player_n = real_player_n;
     o_update = (fn_update) *slot;
     *slot = (unsigned long) w_update;
@@ -994,3 +994,5 @@ void shim_ffminion_install(unsigned char *base) {
     take_slot("NPC::TakeDamage", NPC_VTABLE, 9, FN_NPC_TAKE, (void *) w_npc_take, (void **) &o_npc_take);
 }
 #endif
+
+int ffgrid_spawned(unsigned long ent, int type, int variant, const float *pos) { return fg_spawn_filter(ent, type, variant, pos); }

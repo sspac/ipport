@@ -19,10 +19,12 @@
  */
 #include <stdlib.h>
 
-/* ---- the player's purse: Entity_Player::AddCoins 0x4f0a14 / AddKeys 0x4f0ca0 / AddBombs 0x4f0d20 (measured: int at +0x16e0 / +0x16dc / +0x16d4, clamped 0..99) */
+/* ---- the player's purse: Entity_Player::AddCoins 0x4f0a14 -> int +0x16e0, AddBombs 0x4f0ca0 -> int +0x16dc, AddKeys 0x4f0d20 -> int +0x16d4 (clamped 0..99).
+ * Same values as the base port: eid.c:5101-5114 (PLAYER_KEYS/BOMBS/COINS), hud.c:288 (PLAYER_BOMBS), spawner_stats.c:500-517 (FN_ADD_* / P_KEYS/BOMBS/COINS).
+ * c59-c64 had keys and bombs swapped (keys 0x16dc/0x4f0ca0, bombs 0x16d4/0x4f0d20): every key machine took bombs and vice versa. */
 #define OFF_PL_COINS 0x16e0
-#define OFF_PL_KEYS  0x16dc
-#define OFF_PL_BOMBS 0x16d4
+#define OFF_PL_KEYS  0x16d4
+#define OFF_PL_BOMBS 0x16dc
 static void (*g_add_coins)(unsigned long, int);
 static void (*g_add_keys)(unsigned long, int);
 static void (*g_add_bombs)(unsigned long, int);

@@ -10,7 +10,8 @@ cp "$HERE/ffminion.c" "$CPP/ffminion.c"
 [ -f "$HERE/ffenemy.h" ] && cp "$HERE/ffenemy.h" "$CPP/ffenemy.h"
 [ -f "$HERE/ffanim_table.h" ] && cp "$HERE/ffanim_table.h" "$CPP/ffanim_table.h"
 # every header the C code includes: the whole ffen_g*.h family by glob (g12/g13/g14 were missing from the old explicit list) plus the tables
-for h in "$HERE"/ffen_g*.h "$HERE"/ffenums.h "$HERE"/ffoffsets.h "$HERE"/ffsounds.h "$HERE"/ffvending_table.h "$HERE"/ffenemies_table.h; do [ -f "$h" ] && cp "$h" "$CPP/$(basename "$h")"; done
+rm -f "$CPP/ffen_g8.h" "$CPP/ffen_g10.h" "$CPP/ffen_g15.h"      # the NPC pseudo-grids of c58-c64 are gone (ffgrid.h has real grids)
+for h in "$HERE"/ffen_g*.h "$HERE"/ffgrid*.h "$HERE"/ffenums.h "$HERE"/ffoffsets.h "$HERE"/ffsounds.h "$HERE"/ffvending_table.h "$HERE"/ffenemies_table.h; do case "$(basename "$h")" in ffen_g8.h|ffen_g10.h|ffen_g15.h) continue;; esac; [ -f "$h" ] && cp "$h" "$CPP/$(basename "$h")"; done
 cp "$HERE/ffsay.h" "$CPP/ffsay.h"
 [ -f "$HERE/ffsound.c" ] && cp "$HERE/ffsound.c" "$CPP/ffsound.c"      # its SOUND / SOUND_MISS lines
 python3 "$HERE/ffnoise_patch.py" "$CPP/loader.c"       # idempotent: the profiler's who/where lines and the haptics lines stay out of the report

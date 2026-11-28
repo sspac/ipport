@@ -129,10 +129,10 @@ static void ch_burst(unsigned long e, sd_t *d, float *p, int from) {            
     }
 }
 static int ch_take_key(unsigned long pl) { if (pl_keys(pl) > 0) { pl_add_keys(pl, -1); return 1; } return 0; }
-/* collider:HasTrinket(TRINKET_PAPER_CLIP) or collider:TryUseKey(): the player that touches the chest, and only that one. TryUseKey costs nothing with a golden key. The golden-key flag is the
- * byte at pl+0x16d9 (the golden-bomb flag is the one before it, +0x16d8): read from the code that swaps bombs and keys (0x53d450 swaps both counters and both bytes) - derived, not
- * seen alone; if it is wrong the golden key only fails to be free, a chest never opens without a key. */
-#define OFF_PL_GOLDENKEY 0x16d9
+/* collider:HasTrinket(TRINKET_PAPER_CLIP) or collider:TryUseKey(): the player that touches the chest, and only that one. TryUseKey costs nothing with a golden key.
+ * The golden-KEY flag is the byte pl+0x16d8: its writer 0x4f0d70 sits right after AddKeys 0x4f0d20, and the HUD reads it at 0x6eda68 just after the golden-BOMB flag.
+ * The golden-BOMB flag is +0x16d9 (hud.c:237,289 PLAYER_GOLDEN). c64 read 0x16d9 here, i.e. the golden bomb. */
+#define OFF_PL_GOLDENKEY 0x16d8
 static int ch_try_use_key(unsigned long pl) {
     if (pl_trinket(pl, TRK_PAPER_CLIP)) return 1;
     if (*(const unsigned char *) (pl + OFF_PL_GOLDENKEY) == 1) return 1;
