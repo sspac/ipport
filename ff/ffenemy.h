@@ -826,6 +826,7 @@ static const enemy_t *en_find(int type, int variant) {
     if ((r = en_find_in(g_tab_g6e, N_TAB_G6E, type, variant))) return r;
     if ((r = en_find_in(g_tab_g7, N_TAB_G7, type, variant))) return r;
     if ((r = en_find_in(g_tab_fg, N_TAB_FG, type, variant))) return r;
+    if ((r = en_find_in(g_tab_roomgfx, N_TAB_ROOMGFX, type, variant))) return r;
     if ((r = en_find_in(g_tab_g9, N_TAB_G9, type, variant))) return r;
     if ((r = en_find_in(g_tab_g11, N_TAB_G11, type, variant))) return r;
     return en_find_in(g_tab_g11b, N_TAB_G11B, type, variant);
@@ -833,8 +834,9 @@ static const enemy_t *en_find(int type, int variant) {
 
 
 /* ---- the log's census of a room (ROOM, SPAWN HANDLER=no / UNHANDLED, GRID_COLLISION, GRID_SAVE / GRID_RESTORE / GRID_LOST).
- * "Looks like Fiend Folio" = a row of ffenemies_table.h (the monsters the console lists), a slot variant >= 1000 or a 183/184 variant >= 1000
- * (the NPC pseudo-grids of ffen_g8.h / g9 / g10). It is a census of what the port can recognise, not of every entity of the mod's XML. */
+ * "Looks like Fiend Folio" = a row of ffenemies_table.h (the monsters the console lists), a slot variant >= 1000,
+ * the 150.1000 backdrop marker, or a 183/184 variant >= 1000 (the NPC pseudo-grids of ffen_g8.h / g9 / g10).
+ * It is a census of what the port can recognise, not of every entity of the mod's XML. */
 #if ISAAC_DIAG
 typedef struct { int type, variant, sub, grp, id, a, b, c, d, e; const char *nm[7]; } ffl_row_t;
 #define SP_GROUP_FF 0
@@ -848,7 +850,7 @@ static const ffl_row_t g_ffl_rows[] = {
 static int ffl_ff_like(int type, int var) {
 #if ISAAC_DIAG
     for (unsigned i = 0; i < sizeof g_ffl_rows / sizeof g_ffl_rows[0]; i++) if (g_ffl_rows[i].type == type && g_ffl_rows[i].variant == var) return 1;
-    if (type == 6 || type == 183 || type == 184) return var >= 1000;
+    if ((type == 150 && var == 1000) || ((type == 6 || type == 183 || type == 184) && var >= 1000)) return 1;
 #else
     (void) type; (void) var;
 #endif

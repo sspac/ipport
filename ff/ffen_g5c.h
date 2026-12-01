@@ -213,7 +213,7 @@ static void ai_crotchety(en_t *s, unsigned long e) {
         if (en_finished(s, "Death")) en_remove(e);
         else if (en_event(s, "Death", "Shoot")) {
             en_pp_t pp; memset(&pp, 0, sizeof pp); float x = t[0] - p[0], y = t[1] - p[1];
-            en_sound(FFSND_FlashShakeyKidRoar, 1.0f, 1.0f); en_set_collision(e, ENTCOLL_NONE);
+            en_sound(SOUND_SHAKEY_KID_ROAR, 1.0f, 1.0f); en_set_collision(e, ENTCOLL_NONE);                /* crotchety.lua:67: the vanilla roar (c58-c66 played FF's flash one) */
             pp.variant = 4; pp.flags = PF_GHOST; pp.has_scale = 1; pp.scale = 1.8f;
             vresize(&x, &y, 6.0f);
             for (int k = -1; k <= 1; k++) { float rx, ry; vrot(x, y, 3.3f * 3.0f * (float) k, &rx, &ry); en_shoot_p(e, p[0], p[1], rx, ry, &pp); }

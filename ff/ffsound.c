@@ -72,11 +72,13 @@ void ffsound_on_open(const char *inner) {
     const char *end = 0;
     for (const char *p = xml; p + 9 <= xml + n; p++) if (!memcmp(p, "</sounds>", 9)) end = p;
     if (!end) { LOG("ffsound: no </sounds> in %s", inner); return; }
-    char add[16384]; int al = 0;
+    /* every sound of the mod is registered (ffsounds.h, tools/ff_sounds.py --all): the records are written into a buffer sized from the table (<= 7 samples of <= ~110 bytes per record) */
+    size_t cap = (size_t) FF_NSOUNDS * 900 + 4096; char *add = (char *) malloc(cap); int al = 0;
+    if (!add) { LOG("ffsound: no memory for the sound records"); return; }
     for (int i = 0; i < FF_NSOUNDS; i++) {
-        al += snprintf(add + al, sizeof add - al, "\t<sound id=\"%d\">\n", SND_ID(i));
+        al += snprintf(add + al, cap - (size_t) al, "\t<sound id=\"%d\">\n", SND_ID(i));
         for (int k = 0; k < 7 && SND_FILE(i, k); k++) {
-            al += snprintf(add + al, sizeof add - al, "\t\t<sample weight=\"1\" path=\"fiendfolio/%s\" />\n", SND_FILE(i, k));
+            al += snprintf(add + al, cap - (size_t) al, "\t\t<sample weight=\"1\" path=\"fiendfolio/%s\" />\n", SND_FILE(i, k));
             char from[96], to[400]; long wl = 0;
             snprintf(from, sizeof from, "fiendfolio/sounds/%s", SND_FILE(i, k));
             snprintf(to, sizeof to, "%ssfx/fiendfolio/%s", dir, SND_FILE(i, k));
@@ -88,14 +90,15 @@ void ffsound_on_open(const char *inner) {
                 for (int a = 0; a < 2; a++) { char t2[400]; snprintf(t2, sizeof t2, "%ssfx/fiendfolio/%s", alt[a], SND_FILE(i, k)); if (strcmp(t2, to)) shim_pack_add(t2, w, wl); }
             } else FFLOG(FFC_SOUND_MISS, 100000 + i * 16 + k, "%s is missing from the assets: sound id %d would be silent", from, SND_ID(i));
         }
-        al += snprintf(add + al, sizeof add - al, "\t</sound>\n");
+        al += snprintf(add + al, cap - (size_t) al, "\t</sound>\n");
     }
     long on = (long) (end - xml) + al + (n - (end - xml));
     char *out = (char *) malloc((size_t) on);
-    if (!out) return;
+    if (!out) { free(add); return; }
     memcpy(out, xml, (size_t) (end - xml));
     memcpy(out + (end - xml), add, (size_t) al);
     memcpy(out + (end - xml) + al, end, (size_t) (n - (end - xml)));
+    free(add);
     shim_pack_add(inner, out, on);                      /* never freed: the pack keeps the pointer */
     LOG("ffsound: %s now has %d more sounds (ids %d..%d); wavs under %ssfx/fiendfolio/ (and the other resources folder)", inner, FF_NSOUNDS, ID_HURT_A, ID_FB_LAND, dir);
 }

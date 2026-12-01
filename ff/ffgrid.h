@@ -15,10 +15,10 @@
  *     the player, the monsters and the projectiles; the port's own path finder (ffminion.c grid_direct) reads that same table.
  *   - the sprite lives at grid+0x48 (the base ctor 0x6b7310 builds it with Sprite::Sprite 0x89c16c there; the object is 0x1a0 bytes).
  *
- * WHAT IS KEPT HERE: the FF kind of each grid. It is written in the grid's own VarData (documented by the game as "extra data when State is not enough"): bits 31..16 the mark
- * 0x4647 ('FG'), bits 15..8 the kind (index into g_fgk + 1; 0xfe = a spent grid: a lock that broke leaves a decoration with this mark so that the marker that the room
- * file respawns in a room that was not cleared does not bring it back), bits 7..0 a persistent byte the kind uses (a lock: break started + delay; a totem: raised or not).
- * So one source of truth, saved and restored by the engine, also across "continue".
+ * WHAT IS KEPT HERE: the FF kind of each grid, in a side table keyed by (room descriptor *(room+8), cell) with the base type as a check (fgs_t). It cannot live in VarData: the c66
+ * log showed the engine DECREMENTS the VarData of rocks / ROCKB (0x..1b00 -> 0x..1afe, the borrow changes the kind byte: totems and mushrooms turned into other grids) and ZEROES a poop's.
+ * The table is wiped on a new floor. The grid itself (existence, type, state) is still saved and restored by the engine; what is lost after "continue" (app restart) is only the FF kind.
+ * A lock that broke leaves a decoration whose entry says "spent" so that the marker the room file respawns does not bring it back.
  *
  * NOT TOUCHED: what the engine does by itself with the base type (hits, the four states of a poop, rubble, its loot) is not imitated. A grid's own behaviour from the Lua
  * (the callbacks POST_CUSTOM_GRID_*) runs from fg_tick(), once per tick, over the room's cells (the marker, the Lua's SpawnerEntity, is consumed by ai_fgmark()).
@@ -47,7 +47,8 @@
 #define FG_GRIDCOLL_WALL 4
 /* GridEntityType */
 enum { GT_DECORATION = 1, GT_ROCK = 2, GT_ROCKB = 3, GT_ROCKT = 4, GT_ROCK_BOMB = 5, GT_ROCK_ALT = 6, GT_PIT = 7, GT_SPIKES = 8, GT_SPIKES_ONOFF = 9, GT_SPIDERWEB = 10,
-       GT_LOCK = 11, GT_TNT = 12, GT_FIREPLACE = 13, GT_POOP = 14, GT_WALL = 15, GT_PRESSURE_PLATE = 20, GT_TELEPORTER = 23, GT_PILLAR = 24, GT_ROCK_SPIKED = 25 };
+       GT_LOCK = 11, GT_TNT = 12, GT_FIREPLACE = 13, GT_POOP = 14, GT_WALL = 15, GT_GRAVITY = 19, GT_PRESSURE_PLATE = 20, GT_ROCK_SS = 22, GT_TELEPORTER = 23,
+       GT_PILLAR = 24, GT_ROCK_SPIKED = 25, GT_ROCK_ALT2 = 26, GT_ROCK_GOLD = 27 };
 /* flags of a kind */
 #define FGF_DRIVEN   1u     /* the port sets the sprite frame every tick (from the anm2 table), as the Lua's sprite:Update() does for walls, which the engine does not update */
 #define FGF_NOSPRITE 2u     /* NoOverrideGridSprite: the engine's own sprite stays */
@@ -55,6 +56,7 @@ enum { GT_DECORATION = 1, GT_ROCK = 2, GT_ROCKB = 3, GT_ROCKT = 4, GT_ROCK_BOMB 
 #define FGF_KEEP     8u     /* the marker's NPC stays as the grid's Hitbox entity (the lever: totems.lua:503-515) */
 
 typedef struct fg_s fg_t;
+typedef struct fgs_s fgs_t;                    /* the FF kind of a cell, kept here (see below): the engine rewrites VarData of rocks and poops */
 typedef struct {
     int sp_type, sp_var;                    /* the marker the room file holds: Lua SpawnerEntity */
     int base, bvar;                         /* BaseType, BaseVariant */
@@ -70,7 +72,7 @@ typedef struct {
 } fgk_t;
 
 struct fg_s {
-    int used, idx, kid; unsigned long grid; const fgk_t *k;
+    int used, idx, kid; unsigned long grid; const fgk_t *k; fgs_t *ent;
     float pos[2];
     int type, variant, key;                 /* the marker's type / variant: the key of the anm2 table */
     int init, age, state, broken, af, alen, aloop, dframe, last_state, checked, wait, pin;
@@ -78,6 +80,14 @@ struct fg_s {
     int i[12]; float f[8]; unsigned long ref, ref2, fx;                /* fx: an effect that carries this grid's animations (the fire pot's flames) */
 };
 
+struct fgs_s { unsigned long desc; short idx; unsigned char kid, pd; int btype; };
+static fgs_t g_fgs[4096]; static int g_fgs_n, g_fgs_stage = -1, g_fgs_frame;
+static fgs_t *fgs_find(unsigned long desc, int idx) { for (int i = 0; i < g_fgs_n; i++) if (g_fgs[i].desc == desc && g_fgs[i].idx == idx) return &g_fgs[i]; return 0; }
+static fgs_t *fgs_put(unsigned long desc, int idx, int kid, int btype) {
+    fgs_t *e = fgs_find(desc, idx);
+    if (!e) { if (g_fgs_n >= 4096) return 0; e = &g_fgs[g_fgs_n++]; memset(e, 0, sizeof *e); e->desc = desc; e->idx = (short) idx; }
+    e->kid = (unsigned char) kid; e->btype = btype; return e;
+}
 static fg_t g_fg[FG_MAXC];
 static int g_fg_noover;                                                                     /* StageAPI.TemporaryIgnoreSpawnOverride: the callbacks' own spawns are never removed */
 static int g_fg_w, g_fg_h; static unsigned long g_fg_roomp, g_fg_rkey; static int g_fg_ticks, g_fg_rframe;   /* g_fg_rframe: Room:GetFrameCount() */
@@ -105,12 +115,14 @@ static void fg_xy_idx(int w, int idx, float *x, float *y) { *x = 40.0f + 40.0f *
 static int fg_gtype(unsigned long grid) { return *(const int *) (grid + FG_OFF_TYPE); }
 static int fg_gstate(unsigned long grid) { return *(const int *) (grid + FG_OFF_STATE); }
 static unsigned fg_vdata(unsigned long grid) { return *(const unsigned *) (grid + FG_OFF_VDATA); }
-static int fg_marked(unsigned long grid) { return (fg_vdata(grid) & FG_MARKMASK) == FG_MARK; }
+static unsigned long fg_desc_of(unsigned long room) { return *(const unsigned long *) (room + 8); }
+/* the FF entry of the grid on a cell: only if it is the same base type (a rock the player destroyed and the engine replaced is not ours any more) */
+static fgs_t *fg_entry(unsigned long room, int idx, unsigned long grid) { fgs_t *e = fgs_find(fg_desc_of(room), idx); return e && grid && e->btype == fg_gtype(grid) ? e : 0; }
 static void *fg_spr(const fg_t *g) { return g->fx && *(const unsigned char *) (g->fx + E_EXISTS) ? (void *) (g->fx + E_SPRITE) : (void *) (g->grid + FG_OFF_SPR); }
 
 /* the persistent byte (VarData bits 7..0) of a grid */
-static int fg_pd(const fg_t *g) { return (int) (fg_vdata(g->grid) & 0xffu); }
-static void fg_pd_set(fg_t *g, int v) { unsigned *vd = (unsigned *) (g->grid + FG_OFF_VDATA); *vd = (*vd & ~0xffu) | ((unsigned) v & 0xffu); }
+static int fg_pd(const fg_t *g) { return g->ent ? g->ent->pd : 0; }
+static void fg_pd_set(fg_t *g, int v) { if (g->ent) g->ent->pd = (unsigned char) v; }
 
 /* Room::RemoveGridEntity as the engine itself does it when a grid goes (0x5ab8c8..0x5ab8e8, 0x5a8f7c..0x5a8f90): the path cost to 0, the slot to null, the destructor (vtable slot 1) */
 static void fg_remove_raw(unsigned long room, int idx) {
@@ -170,7 +182,7 @@ static void fg_bind(unsigned long room, int idx, unsigned long grid, int kid, in
     fg_t *g = &g_fg[idx]; const fgk_t *k = fg_kind(kid); if (!k) return;
     int sub = g->wait;                                   /* a marker leaves the sub type of its spawner here before the grid exists */
     fg_cell_clear(g);
-    g->used = 1; g->idx = idx; g->kid = kid; g->grid = grid; g->k = k; g->type = k->sp_type; g->variant = k->sp_var;
+    g->used = 1; g->idx = idx; g->kid = kid; g->grid = grid; g->k = k; g->ent = fgs_find(fg_desc_of(room), idx); g->type = k->sp_type; g->variant = k->sp_var;
     g->key = (int) (((unsigned) k->sp_type << 20) | ((unsigned) k->sp_var << 4));
     fg_xy_idx(g_fg_w, idx, &g->pos[0], &g->pos[1]);
     g->state = fg_gstate(grid); g->last_state = g->state; g->i[7] = sub;
@@ -195,9 +207,9 @@ static int fg_spawn_marker(int type, int var, int sub, const float *pos) {
     g_fg_w = w; g_fg_h = h;
     int idx = fg_idx_xy(w, h, pos[0], pos[1]);
     if (idx < 0) { FFLOG(FFC_GRID_LOST, FFKEY(type, var), "marker %d.%d (%s) at (%.0f,%.0f) is outside the %dx%d tile grid", type, var, k->name, (double) pos[0], (double) pos[1], w, h); return 0; }
-    unsigned long have = fg_at(room, idx);
-    if (have && fg_marked(have)) {
-        FFLOG(FFC_GRID_RESTORE, FFKEY(type, var), "marker %d.%d (%s) idx %d: the tile already holds an FF grid (kind byte %02x, state %d): kept, the marker is dropped", type, var, k->name, idx, (fg_vdata(have) >> 8) & 0xff, fg_gstate(have));
+    unsigned long have = fg_at(room, idx); fgs_t *ex = fgs_find(fg_desc_of(room), idx);
+    if (ex && (ex->kid == FG_SPENT || (have && ex->btype == fg_gtype(have)))) {
+        FFLOG(FFC_GRID_RESTORE, FFKEY(type, var), "marker %d.%d (%s) idx %d: the cell already has an FF entry (kind %d, state %d): kept, the marker is dropped", type, var, k->name, idx, ex->kid, have ? fg_gstate(have) : -1);
         return 1;
     }
     if (have) {
@@ -206,14 +218,13 @@ static int fg_spawn_marker(int type, int var, int sub, const float *pos) {
     }
     *fg_pathp(room, idx) = 0;
     unsigned seed = (unsigned) (xs(&g_seed) & 0x7fffffffu);
-    unsigned vd = FG_MARK | ((unsigned) kid << 8);
-    if (!fg_spawn_raw(room, idx, k->base, k->bvar, seed, vd)) {
+    if (!fg_spawn_raw(room, idx, k->base, k->bvar, seed, 0)) {
         FFLOG(FFC_GRID_LOST, FFKEY(type, var), "marker %d.%d (%s, %s) idx %d: Room::SpawnGridEntity(type %d, variant %d) refused it (the tile collides or its path cost is above 900: %d)", type, var, k->name, k->lua, idx, k->base, k->bvar, *fg_pathp(room, idx));
         return 0;
     }
     unsigned long grid = fg_at(room, idx);
     if (!grid) { FFLOG(FFC_GRID_LOST, FFKEY(type, var), "marker %d.%d (%s) idx %d: SpawnGridEntity said yes but the slot is empty", type, var, k->name, idx); return 0; }
-    g_fg[idx].wait = sub;
+    g_fg[idx].wait = sub; fgs_put(fg_desc_of(room), idx, kid, k->base);
     fg_bind(room, idx, grid, kid, 0);
     return 1;
 }
@@ -230,11 +241,10 @@ static void fg_pending_tick(unsigned long room) {
         if (g_fg_pend_left[i] <= 0) continue;
         if (--g_fg_pend_left[i] > 0) continue;
         int idx = g_fg_pend_idx[i];
-        if (fg_at(room, idx) || !fg_spawn_raw(room, idx, GT_DECORATION, 0, 0, FG_MARK | (FG_SPENT << 8))) {
-            if (fg_at(room, idx) && fg_marked(fg_at(room, idx))) { g_fg_pend_try[i] = 99; continue; }
+        if (fg_at(room, idx) || !fg_spawn_raw(room, idx, GT_DECORATION, 0, 0, 0)) {
             if (++g_fg_pend_try[i] < 3) { g_fg_pend_left[i] = 1; continue; }
             FFLOG(FFC_GRID_LOST, FFKEY(g_fg_pend_idx[i], 0), "idx %d: the decoration that replaces a spent grid was refused three times", idx);
-        }
+        } else fgs_put(fg_desc_of(room), idx, FG_SPENT, GT_DECORATION);
     }
 }
 
@@ -250,16 +260,18 @@ static void fg_tick(void) {
     int w, h; if (!fg_dims(room, &w, &h)) return;
     if (room != g_fg_roomp || w != g_fg_w || h != g_fg_h) { g_fg_roomp = room; g_fg_w = w; g_fg_h = h; }
     g_fg_ticks++;
+    { unsigned long gm = en_game(); int st = gm ? *(const int *) gm * 16 + *(const int *) (gm + 4) : -2, fr = g_frame_fn ? g_frame_fn() : 0; if (st != g_fgs_stage || fr < g_fgs_frame) { g_fgs_n = 0; g_fgs_stage = st; } g_fgs_frame = fr; }
     { unsigned long rk = *(const unsigned long *) (room + 8); if (rk != g_fg_rkey) { g_fg_rkey = rk; g_fg_rframe = 0; } g_fg_rframe++; }
     fg_pending_tick(room);
     for (int idx = 0; idx < w * h; idx++) {
         fg_t *g = &g_fg[idx]; unsigned long grid = fg_at(room, idx);
         if (!grid) { if (g->used) { FFLOG(FFC_STATE, FFKEY(g->type, g->variant), "grid %d.%d (%s) idx %d is gone from the room", g->type, g->variant, g->k->name, idx); fg_cell_clear(g); } continue; }
-        unsigned vd = fg_vdata(grid);
-        if ((vd & FG_MARKMASK) != FG_MARK) { if (g->used) { FFLOG(FFC_STATE, FFKEY(g->type, g->variant), "grid %d.%d idx %d lost its FF mark (the engine replaced it)", g->type, g->variant, idx); fg_cell_clear(g); } continue; }
-        int kid = (int) ((vd >> 8) & 0xff);
+        fgs_t *en = fg_entry(room, idx, grid);
+        if (!en) { if (g->used) { FFLOG(FFC_STATE, FFKEY(g->type, g->variant), "grid %d.%d idx %d is no longer an FF grid (the engine replaced it)", g->type, g->variant, idx); fg_cell_clear(g); } continue; }
+        int kid = en->kid;
         if (kid == FG_SPENT) { if (g->used) fg_cell_clear(g); continue; }
         if (!g->used || g->grid != grid || g->kid != kid) { fg_bind(room, idx, grid, kid, 1); if (!g->used) continue; }
+        g->ent = en;
         g->age++;
         fg_state_log(g);
         const fgk_t *k = g->k;
@@ -279,6 +291,7 @@ static const fgk_t *fg_kind_by_marker(int type, int var, int *kid) {
     for (int i = 0; i < FG_NK; i++) if (g_fgk[i].sp_type == type && g_fgk[i].sp_var == var) { if (kid) *kid = i + 1; return &g_fgk[i]; }
     return 0;
 }
+#include "ffroomgfx.h"
 
 /* the per-tick entry (ffen_g6a.h en_burn_tick calls it under this name): the grids, what they leave on the floor, the totem launch */
-static void en_g15_tick(void) { fg_tick(); fg_fx_tick(); fgb_launch_tick(); }
+static void en_g15_tick(void) { fg_tick(); fg_gridgfx_tick(); fg_fx_tick(); fgb_launch_tick(); }

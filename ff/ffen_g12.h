@@ -55,7 +55,7 @@ static int sl_nplayers(void) {
 }
 
 /* ---- what a machine remembers for the floor */
-typedef struct { int used, var, x, y; unsigned long room; int a[8]; unsigned rng; } sd_t;
+typedef struct { int used, var, x, y; unsigned long room; int a[8]; unsigned rng; unsigned long ent; int ox, oy; } sd_t;   /* x,y: where the entity is now; ox,oy: where the room file put it (how it is found again on coming back) */
 #define SD_N 96
 static sd_t g_sd[SD_N]; static int g_sd_floor = -1, g_sd_next;
 static unsigned long sl_room_key(void) {
@@ -67,12 +67,17 @@ static sd_t *sd_get(unsigned long e) {
     int floor = game ? *(const int *) game * 16 + *(const int *) (game + 4) : 0;       /* Game+0 stage, +4 its type (Level::Init reads them there) */
     if (floor != g_sd_floor) { memset(g_sd, 0, sizeof g_sd); g_sd_floor = floor; g_sd_next = 0; }
     int var = *(const int *) (e + E_VARIANT), x = (int) fpos(e)[0], y = (int) fpos(e)[1]; unsigned long room = sl_room_key();
+    /* a chest that the player pushes moves: it is the same chest. First the entity itself (it cannot have moved far in one tick), then, on coming back to the room, where the room file put it */
     for (int i = 0; i < SD_N; i++) {
         sd_t *d = &g_sd[i];
-        if (d->used && d->var == var && d->room == room && abs(d->x - x) < 8 && abs(d->y - y) < 8) return d;
+        if (d->used && d->ent == e && d->var == var && d->room == room && abs(d->x - x) < 24 && abs(d->y - y) < 24) { d->x = x; d->y = y; return d; }
+    }
+    for (int i = 0; i < SD_N; i++) {
+        sd_t *d = &g_sd[i];
+        if (d->used && d->var == var && d->room == room && abs(d->ox - x) < 8 && abs(d->oy - y) < 8) { d->ent = e; d->x = x; d->y = y; return d; }
     }
     sd_t *d = &g_sd[g_sd_next++ % SD_N]; memset(d, 0, sizeof *d);
-    d->used = 1; d->var = var; d->x = x; d->y = y; d->room = room;
+    d->used = 1; d->var = var; d->x = x; d->y = y; d->ox = x; d->oy = y; d->ent = e; d->room = room;
     d->rng = (unsigned) (var * 2654435761u) ^ (unsigned) (x * 40503) ^ (unsigned) (y * 9973) ^ (unsigned) room; if (!d->rng) d->rng = 1;
     return d;
 }

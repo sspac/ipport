@@ -171,6 +171,7 @@ static int sc_alive_items(en_t *s) {
     return n;
 }
 static void ch_shop(en_t *s, unsigned long e) {
+    fvel(e)[0] *= 0.8f; fvel(e)[1] *= 0.8f;                                      /* chest.Velocity = chest.Velocity * 0.8 (glasschest.lua:313, direchest.lua:15, shopchest.lua:117): a pushed chest does not slide like ice */
     sd_t *d = sd_get(e); float *p = fpos(e); int slot = (int) (s - g_en);
     if (!s->init) {
         s->init = 1; s->age = 0; s->key = ((unsigned) 5 << 20) | ((unsigned) CHV_SHOP << 4); s->i[0] = s->sub; memset(g_chitems[slot], 0, sizeof g_chitems[slot]);
@@ -200,6 +201,7 @@ static void ch_shop(en_t *s, unsigned long e) {
 
 /* ============================================================================================ Dire Chest 5.712 (a gamble: every open may be the last) */
 static void ch_dire(en_t *s, unsigned long e) {
+    fvel(e)[0] *= 0.8f; fvel(e)[1] *= 0.8f;                                      /* chest.Velocity = chest.Velocity * 0.8 (glasschest.lua:313, direchest.lua:15, shopchest.lua:117): a pushed chest does not slide like ice */
     sd_t *d = sd_get(e); float *p = fpos(e);
     if (!s->init) { s->init = 1; s->age = 0; s->key = ((unsigned) 5 << 20) | ((unsigned) CHV_DIRE << 4); en_replay(s, "Appear"); s->state = 0; if (d->a[3] == 2) { en_replay(s, "Opened"); s->state = 3; } }
     if (en_event(s, "Appear", "DropSound") || en_event(s, "CloseBack", "DropSound")) en_sound(SOUND_CHEST_DROP, 1.0f, 1.0f);
@@ -304,6 +306,7 @@ static int ch_key_tear_near(const float *p, float size) {                       
     return 0;
 }
 static void ch_glass(en_t *s, unsigned long e) {
+    fvel(e)[0] *= 0.8f; fvel(e)[1] *= 0.8f;                                      /* chest.Velocity = chest.Velocity * 0.8 (glasschest.lua:313, direchest.lua:15, shopchest.lua:117): a pushed chest does not slide like ice */
     sd_t *d = sd_get(e); float *p = fpos(e);
     if (!s->init) {
         s->init = 1; s->age = 0; s->key = ((unsigned) 5 << 20) | ((unsigned) CHV_GLASS << 4); s->state = GL_CLOSED;

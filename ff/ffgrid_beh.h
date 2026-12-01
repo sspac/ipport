@@ -130,8 +130,8 @@ static fg_t *fg_broken_at(float x, float y) {
     int idx = fg_idx_xy(g_fg_w, g_fg_h, x, y); if (idx < 0) return 0;
     fg_t *g = &g_fg[idx]; if (!g->used) {
         unsigned long room = fg_room(); unsigned long grid = room ? fg_at(room, idx) : 0;
-        if (!grid || !fg_marked(grid)) return 0;
-        const fgk_t *k = fg_kind((int) ((fg_vdata(grid) >> 8) & 0xff)); if (!k || !k->broken || fg_gstate(grid) != k->broken) return 0;
+        fgs_t *en = room ? fg_entry(room, idx, grid) : 0; if (!en) return 0;
+        const fgk_t *k = fg_kind(en->kid); if (!k || !k->broken || fg_gstate(grid) != k->broken) return 0;
         static fg_t tmp; memset(&tmp, 0, sizeof tmp); tmp.used = 1; tmp.k = k; tmp.idx = idx; tmp.grid = grid; tmp.dframe = -1; return &tmp;
     }
     if (!g->k->broken || fg_gstate(g->grid) != g->k->broken) return 0;

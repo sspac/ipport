@@ -17,7 +17,7 @@ cp "$HERE/ffenemy.h" "$CPP/ffenemy.h"
 cp "$HERE/ffanim_table.h" "$CPP/ffanim_table.h"
 # every header of the monster / machine / chest groups (ffen_g*.h) and the tables the C code includes: a glob, so a new group is never forgotten
 rm -f "$CPP/ffen_g8.h" "$CPP/ffen_g10.h" "$CPP/ffen_g15.h"      # the NPC pseudo-grids of c58-c64 are gone (ffgrid.h has real grids)
-for h in "$HERE"/ffen_g*.h "$HERE"/ffgrid*.h "$HERE"/ffenums.h "$HERE"/ffoffsets.h "$HERE"/ffsounds.h "$HERE"/ffvending_table.h; do case "$(basename "$h")" in ffen_g8.h|ffen_g10.h|ffen_g15.h) continue;; esac; [ -f "$h" ] && cp "$h" "$CPP/$(basename "$h")"; done
+for h in "$HERE"/ffen_g*.h "$HERE"/ffgrid*.h "$HERE"/ffroomgfx.h "$HERE"/ffbackdrop.h "$HERE"/ffenums.h "$HERE"/ffoffsets.h "$HERE"/ffsounds.h "$HERE"/ffvending_table.h; do case "$(basename "$h")" in ffen_g8.h|ffen_g10.h|ffen_g15.h) continue;; esac; [ -f "$h" ] && cp "$h" "$CPP/$(basename "$h")"; done
 cp "$HERE/ffmenu.c" "$CPP/ffmenu.c"
 cp "$HERE/ffcharmenu.c" "$CPP/ffcharmenu.c"
 cp "$HERE/ffsound.c" "$CPP/ffsound.c"

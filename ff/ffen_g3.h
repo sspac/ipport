@@ -124,7 +124,7 @@ static void ai_bowler(en_t *s, unsigned long e) {
     float *p = fpos(e), *v = fvel(e), *t = en_target(e); if (!t) return;
     char an[40];
     if (!s->init) { s->state = 0; s->i[0] = s->sub == 1 ? 2 : 1; snprintf(an, sizeof an, "WalkDown0%d", s->i[0]); en_set_frame(s, an, 0); s->f[0] = *(float *) (e + 0x358); s->cd = 40; s->init = 1;
-        ENLOG(28, 1, "ffenemy: not done: Bowler BloodExplode on losing the head, RolyPolyRoll looping sound"); } else s->cd++;
+        ENLOG(28, 1, "ffenemy: not done: Bowler BloodExplode on losing the head"); } else s->cd++;
     if (s->state == 0) { snprintf(an, sizeof an, "WalkDown0%d", s->i[0]); en_set_frame(s, an, 0); s->state = 1; s->cd = 0; }
     else if (s->state == 1) {
         int sframe = s->cd % 32;
@@ -177,7 +177,7 @@ static void ai_bowler(en_t *s, unsigned long e) {
         if (s->state == 4) {
             if (en_finished(s, "Recover")) { s->state = 1; s->dir = 0; s->i[0] = 1; s->cd = 0; s->i[4] = 0; }
             else if (en_event(s, "Recover", "Pick") && s->ref) {
-                en_sound(SOUND_SCAMPER, 1.0f, 1.0f); s->f[0] = *(float *) (s->ref + FB_HP_OFF); en_remove(s->ref); s->ref = 0; s->i[0] = 1; s->i[4] = 1;
+                en_loop_stop(FFSND_RolyPolyRoll); en_sound(SOUND_SCAMPER, 1.0f, 1.0f); s->f[0] = *(float *) (s->ref + FB_HP_OFF);   /* bowler.lua:213 */ en_remove(s->ref); s->ref = 0; s->i[0] = 1; s->i[4] = 1;
             } else en_play(s, "Recover");
         }
     }
@@ -186,14 +186,19 @@ static void ai_bowler(en_t *s, unsigned long e) {
 static void ai_bowlerhead(en_t *s, unsigned long e) {
     float *p = fpos(e), *v = fvel(e), *t = en_target(e); if (!t) return;
     en_set_collision(e, ENTCOLL_PLAYEROBJECTS); en_sprite_offset(s, e, 0.0f, -8.0f);          /* npc.SpriteOffset = Vector(0, -8) */
-    if (!s->init) { s->init = 1; ENLOG(29, 1, "ffenemy: not done: Bowler ball RolyPolyRoll looping sound"); }
+    if (!s->init) { s->init = 1; s->i[7] = 0; }
     s->i[0]++;
+    if (en_dead(e)) { en_loop_stop(FFSND_RolyPolyRoll); s->i[7] = 0; return; }                  /* bowler.lua:335 HasMortalDamage: sfx:Stop(RolyPolyRoll) */
     if (s->ref) { v[0] *= 0.1f; v[1] *= 0.1f; }
     float speed = vlen(v[0], v[1]), x = t[0] - p[0], y = t[1] - p[1]; vresize(&x, &y, speed);
-    if (speed < 0.5f) { v[0] *= 0.9f; v[1] *= 0.9f; }
-    else {
+    if (speed < 0.5f) {
+        v[0] *= 0.9f; v[1] *= 0.9f;
+        if (s->i[7] && en_loop_playing(FFSND_RolyPolyRoll)) { en_loop_stop(FFSND_RolyPolyRoll); s->i[7] = 0; }      /* bowler.lua:253-254: it stopped, the roll stops */
+    } else {
         v[0] = lerpf(v[0], x, 0.15f) * 0.98f; v[1] = lerpf(v[1], y, 0.15f) * 0.98f;
         if (speed > 3.0f) s->cd++; else if (s->i[0] % 2 == 1) s->cd++;
+        if (!en_loop_playing(FFSND_RolyPolyRoll)) { en_loop_start(FFSND_RolyPolyRoll, 0.5f, 0.7f, e); s->i[7] = 1; }   /* :301-302 sfx:Play(RolyPolyRoll, 0.5, 0, true, 0.7) */
+        if (en_collides_grid(e)) en_sound(SOUND_HELLBOSS_GROUNDPOUND, 0.5f, 2.6f);                                     /* :292-295 (the ShakeScreen(5) next to it is not measured) */
     }
     if (fabsf(v[0]) > fabsf(v[1])) { s->dir = 2; en_flip(e, !(v[0] > 0)); } else s->dir = v[1] > 0 ? 0 : 1;
     char an[40]; snprintf(an, sizeof an, "HeadRoll%s", BOWL_DIR[s->dir]); en_set_frame(s, an, s->cd % 16);
@@ -369,6 +374,7 @@ static void ai_drinkworm(en_t *s, unsigned long e) {
             } else s->i[0]--;
         }
     } else {
+        if (en_event(s, "suck", "suck")) en_sound(SOUND_PORTAL_SPAWN, 0.3f, (float) rint_(190, 210) / 100.0f);   /* drink_worm.lua:323 */
         if (en_finished(s, "startsuckinboy")) en_play(s, "suck");
         else if (en_finished(s, "stopsuck")) { en_play(s, "idle"); s->cd = rint_(30, 45); s->state = 0; }
         else if (en_finished(s, "catchbullet")) { en_play(s, "diginspit"); s->state = 1; }

@@ -936,11 +936,28 @@ static void fb_real_sheet_l(void *sprite, int layer, const char *path) {
     shim_str_dtor(str);
     ((void (*)(void *, int)) (g_base + FN_SPRITE_GRAPHICS_FB))(sprite, 0);
 }
+static void fb_real_sheets_batch(void *sprite, const int *layers, const char *const *paths, int n) {
+    for (int i = 0; i < n; i++) {
+        long long raw[3]; unsigned char *str = (unsigned char *) raw;
+        str[23] = 0;
+        shim_str_assign(str, paths[i]);
+        ((void (*)(void *, int, const void *)) (g_base + FN_SPRITE_REPLACE_FB))(sprite, layers[i], str);
+        shim_str_dtor(str);
+    }
+    if (n > 0) ((void (*)(void *, int)) (g_base + FN_SPRITE_GRAPHICS_FB))(sprite, 0);
+}
 static void fb_real_load(void *sprite, const char *path) {
     long long raw[3]; unsigned char *str = (unsigned char *) raw;
     str[23] = 0;
     shim_str_assign(str, path);
     ((void (*)(void *, const void *, int)) (g_base + FN_SPRITE_LOAD))(sprite, str, 1);
+    shim_str_dtor(str);
+}
+static void fb_real_load_deferred(void *sprite, const char *path) {
+    long long raw[3]; unsigned char *str = (unsigned char *) raw;
+    str[23] = 0;
+    shim_str_assign(str, path);
+    ((void (*)(void *, const void *, int)) (g_base + FN_SPRITE_LOAD))(sprite, str, 0);
     shim_str_dtor(str);
 }
 /* the Glass Chest's preview icons (ffen_g16.h): the engine's own Sprite, the way eid.c draws its icons */
@@ -981,7 +998,9 @@ void shim_ffminion_install(unsigned char *base) {
     g_use_active = (void (*)(unsigned long, int, int, int, int, int)) (g_base + FN_USE_ACTIVE_ITEM);
     g_sheet = fb_real_sheet;
     g_load = fb_real_load;
+    g_load_deferred = fb_real_load_deferred;
     g_sheet_l = fb_real_sheet_l;
+    g_sheet_batch = fb_real_sheets_batch;
     g_pv_new = fb_pv_new; g_pv_load = fb_pv_load; g_pv_render = fb_pv_render; g_pv_screen = fb_pv_screen;
     g_set_parent = (void (*)(unsigned long, unsigned long)) (g_base + 0x82bafc);
     g_add_poison = (void (*)(unsigned long, const void *, int, float)) (g_base + 0x82f294); g_add_charm = (void (*)(unsigned long, const void *, int)) (g_base + 0x82f5c4);
