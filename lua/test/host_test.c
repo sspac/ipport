@@ -1,0 +1,154 @@
+/*
+ * Host test of the Lua layer (x86-64 Linux, no device, no game image).
+ *
+ * A fake "image" is mapped: every game function lua_api.c calls gets a small
+ * x86 jump at its offset to a fake below, and the globals (Game, Manager) point
+ * at fake objects laid out with the same offsets. lua_api.c and lua_port.c are
+ * compiled unchanged; lua_hooks.c is not (it writes arm64 code) - the frames
+ * are driven by calling the luaport_on_* entry points the hooks would call.
+ *
+ *   bash lua/test/run_host_test.sh
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <sys/mman.h>
+#include "../src/lua_port.h"
+
+void shim_lua_setup(const char *config_dir);
+void shim_lua_render(void);
+
+#define IMAGE_SIZE 0xc00000
+static unsigned char *img;
+static int fails;
+#define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
+
+/* ---------- the fake world ---------- */
+static unsigned char *game, *manager, *room, *list;
+static unsigned char *players[4];
+static int nplayers;
+static unsigned char *ents[64];
+static int nents;
+static int drawn;
+static char last_text[256];
+static int evaluated, has_calls;
+
+static unsigned char *new_entity(int type, int variant, int sub, float x, float y) {
+    unsigned char *e = calloc(1, 0x2800);
+    *(int *) (e + 0x30) = nents + 1;
+    *(int *) (e + 0x38) = type; *(int *) (e + 0x3c) = variant; *(int *) (e + 0x40) = sub;
+    e[0x1c2] = 1;
+    *(float *) (e + 0x310) = x; *(float *) (e + 0x314) = y;
+    *(float *) (e + 0x354) = 10; *(float *) (e + 0x358) = 10;
+    ents[nents++] = e;
+    *(int *) (list + 0x84) = nents;
+    return e;
+}
+
+static unsigned long f_player_at(unsigned long mgr, int i) { (void) mgr; return (unsigned long) players[i]; }
+static unsigned long f_spawn(unsigned long g, int type, int variant, const float *pos, const float *vel,
+                             unsigned long sp, int sub, int seed, int flag) {
+    (void) g; (void) vel; (void) sp; (void) seed; (void) flag;
+    return (unsigned long) new_entity(type, variant, sub, pos[0], pos[1]);
+}
+static int f_random(void) { return 12345; }
+static int f_has(unsigned long p, int id, int ign) { (void) p; (void) ign; has_calls++; return id == 7; }
+static void f_eval(unsigned long p) { (void) p; evaluated++; }
+static void f_add_coins(unsigned long p, int n) { *(int *) (p + 0x16e0) += n; }
+static void f_add_soul(unsigned long p, int n) { *(int *) (p + 0x16c4) += n; }
+static void f_kcolor(float *c, float r, float g, float b, float a) { c[0] = r; c[1] = g; c[2] = b; c[3] = a; }
+static void f_draw(unsigned long font, const char *t, void *c, int box, int centre, float x, float y, float sx, float sy) {
+    (void) font; (void) c; (void) box; (void) centre; (void) x; (void) y; (void) sx; (void) sy;
+    drawn++; snprintf(last_text, sizeof(last_text), "%s", t);
+}
+static int f_width(unsigned long font, const char *t) { (void) font; return (int) strlen(t) * 6; }
+static int f_action(unsigned long z, int a, int c) { (void) z; (void) c; return a == 8; }
+static int f_grid_index(unsigned long r, const float *p) { (void) r; return (int) (p[0] / 40) + 15 * (int) (p[1] / 40); }
+
+/* the image: movabs rax, fn; jmp rax at the offset */
+static void place(unsigned long off, void *fn) {
+    unsigned char *c = img + off;
+    c[0] = 0x48; c[1] = 0xb8; memcpy(c + 2, &fn, 8); c[10] = 0xff; c[11] = 0xe0;
+}
+
+/* lua_api.c's other neighbours in the real library */
+void *shim_str_assign(void *self, const char *s) { (void) s; return self; }
+unsigned long shim_eid_list_now(void) { return (unsigned long) list; }
+int shim_eid_readable(const void *p, unsigned long n) { (void) n; return p != NULL; }
+
+static void frame(void) {
+    *(int *) (game + 0x1af34c) += 1;
+    luaport_on_update();
+    for (int i = 0; i < nplayers; i++) {
+        if (luaport_wants(LUACB_POST_PEFFECT_UPDATE)) luaport_on_entity(LUACB_POST_PEFFECT_UPDATE, (unsigned long) players[i]);
+        if (luaport_wants(LUACB_POST_PLAYER_UPDATE)) luaport_on_entity(LUACB_POST_PLAYER_UPDATE, (unsigned long) players[i]);
+    }
+    for (int i = 0; i < nents; i++) {
+        int t = *(int *) (ents[i] + 0x38);
+        if (t >= 10 && t < 1000) {
+            if (luaport_wants(LUACB_PRE_NPC_UPDATE) && luaport_on_entity(LUACB_PRE_NPC_UPDATE, (unsigned long) ents[i])) continue;
+            if (luaport_wants(LUACB_NPC_UPDATE)) luaport_on_entity(LUACB_NPC_UPDATE, (unsigned long) ents[i]);
+        }
+    }
+    shim_lua_render();
+}
+
+int main(int argc, char **argv) {
+    const char *dir = argc > 1 ? argv[1] : ".";
+    img = mmap(NULL, IMAGE_SIZE, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    game = calloc(1, 0x260000); manager = calloc(1, 0x60000); room = calloc(1, 0x2000); list = calloc(1, 0x100);
+    *(unsigned char **) (list + 0x78) = (unsigned char *) ents;
+    *(unsigned char **) (img + 0xac3b90) = game;
+    *(unsigned char **) (img + 0xac2428) = manager;
+    *(unsigned char **) (game + 0x21550) = room;
+    *(int *) (room + 0x14) = 15; *(int *) (room + 0x18) = 9;
+    *(int *) (game + 0x0c) = 0x40;      /* curse of the blind */
+
+    players[0] = new_entity(1, 0, 0, 320, 280); nplayers = 1;
+    *(float *) (players[0] + 0x1844) = 3.5f;   /* Damage */
+    *(int *) (players[0] + 0x16e0) = 5;        /* coins */
+    nents = 0; *(int *) (list + 0x84) = 0;     /* the player is not in the room list for this test */
+    unsigned long *pl = (unsigned long *) (game + 0x25c50);
+    pl[0] = (unsigned long) players; pl[1] = (unsigned long) (players + 1);
+    new_entity(10, 0, 0, 100, 100);            /* a gaper */
+
+    place(0x4da574, f_player_at); place(0x88fcbc, f_spawn); place(0x7f1cc0, f_random);
+    place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
+    place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
+    place(0x5a18ac, f_grid_index);
+
+    luaport_set_base(img);
+    luaport_hooks_ready(1);
+    shim_lua_setup(dir);
+
+    for (int i = 0; i < 5; i++) frame();
+    luaport_on_cache((unsigned long) players[0], 1);       /* CACHE_DAMAGE */
+    int keep = luaport_on_damage((unsigned long) ents[0], 2.0f, 0, (unsigned long) players[0], 0);
+    for (int i = 0; i < 3; i++) frame();
+
+    /* what the test mod (test/mods/a_basic) did, checked from C */
+    CHECK(*(float *) (players[0] + 0x1844) > 3.5f + 1.9f, "EVALUATE_CACHE did not add damage: %f", *(float *) (players[0] + 0x1844));
+    CHECK(*(int *) (players[0] + 0x16e0) == 6, "AddCoins: %d", *(int *) (players[0] + 0x16e0));
+    CHECK(*(int *) (players[0] + 0x16c4) == 2, "AddSoulHearts: %d", *(int *) (players[0] + 0x16c4));
+    CHECK(keep == 0, "TAKE_DMG returning false did not cancel");
+    CHECK(nents >= 2 && *(int *) (ents[1] + 0x38) == 5, "Isaac.Spawn did not spawn the pickup");
+    CHECK(*(float *) (ents[0] + 0x334) == 1.5f, "NPC velocity write: %f", *(float *) (ents[0] + 0x334));
+    CHECK(drawn > 0, "nothing rendered");
+    CHECK(has_calls > 0, "HasCollectible never reached the game");
+    printf("last text drawn: %s\n", last_text);
+
+    char path[600];
+    snprintf(path, sizeof(path), "%s/luamods/lua-log.txt", dir);
+    FILE *f = fopen(path, "r");
+    char log[16384] = { 0 };
+    if (f) { size_t got = fread(log, 1, sizeof(log) - 1, f); log[got] = 0; fclose(f); }
+    CHECK(strstr(log, "mod loaded: a_basic"), "a_basic not loaded");
+    CHECK(strstr(log, "mod FAILED: b_broken"), "b_broken failure not reported");
+    CHECK(!strstr(log, "c_disabled"), "c_disabled should be skipped");
+    CHECK(strstr(log, "[a_basic-test] OK"), "the test mod's own checks did not all pass");
+    CHECK(strstr(log, "not on the Android port yet: callback 19"), "unsupported callback not logged");
+    printf("\n----- lua-log.txt -----\n%s-----\n", log);
+    printf(fails ? "HOST TEST: %d FAILED\n" : "HOST TEST: all passed\n", fails);
+    return fails != 0;
+}

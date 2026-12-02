@@ -1,0 +1,356 @@
+-- ipport lua layer: the entity classes over the iOS image's own objects.
+--
+-- Like PROJECT BABYLON, an entity is an FFI pointer to a struct whose fields
+-- carry their byte offsets (the fork's "type name : offset" syntax). The
+-- offsets are the iOS 1.4 image's, NOT the PC exe's: every one below was
+-- measured by a layer of the port (named next to it). A PC field missing here
+-- was simply not measured yet; asking for it logs "not on the Android port yet"
+-- once and answers nil (10_native.lua).
+--
+-- Fields that are Vectors are read as copies (entity.Position.X = 5 does not
+-- move anything, exactly like on PC); write the whole value to move it.
+
+local ffi = require("ffi")
+local P = __PORT
+local api = P.api
+local Vector_t = P.Vector_t
+local band, bor, bnot = bit.band, bit.bor, bit.bnot
+
+-- [ctype, field, offset, source]
+local ENTITY_FIELDS = {
+    { "int", "Index", 0x30 },                       -- bossbars.c E_INDEX
+    { "int", "Type", 0x38 },                        -- ffminion.c E_TYPE
+    { "int", "Variant", 0x3c },
+    { "int", "SubType", 0x40 },
+    { "uint8_t", "_sprite", 0x50 },                 -- the embedded Sprite (ffminion.c E_SPRITE)
+    { "uint64_t", "_flags", 0x1b8 },                -- EntityFlags (ffminion.c E_FLAGS)
+    { "uint8_t", "_exists", 0x1c2 },                -- ffminion.c E_EXISTS
+    { "uint8_t", "_dead", 0x1c3 },                  -- ffminion.c E_DEAD
+    { "int", "GridCollisionClass", 0x1e0 },         -- ffoffsets.h
+    { "int", "EntityCollisionClass", 0x1e4 },       -- ffoffsets.h
+    { "struct Vector", "_pos", 0x310 },             -- Position (ffminion.c E_POS)
+    { "struct Vector", "_spriteoffset", 0x320 },    -- SpriteOffset (ffoffsets.h)
+    { "struct Vector", "_vel", 0x334 },             -- Velocity (ffminion.c E_VEL_DEFAULT)
+    { "float", "Size", 0x344 },                     -- ffminion.c E_SIZE
+    { "float", "Mass", 0x350 },                     -- ffoffsets.h
+    { "float", "HitPoints", 0x354 },                -- bossbars.c E_HP
+    { "float", "MaxHitPoints", 0x358 },             -- ffminion.c (NPC::TakeDamage clamp)
+    { "void *", "_parent", 0x390 },                 -- bossbars.c E_PARENT
+    { "void *", "_spawner", 0x3a8 },                -- bossbars.c E_SPAWNER; Familiar.Player too (ffminion.c)
+}
+
+local PLAYER_FIELDS = {                             -- ffheart.c, ffchars.c, eid.c, statsplus.c
+    { "int", "_maxhearts", 0x16b8 },
+    { "int", "_redhearts", 0x16bc },
+    { "int", "_soulhearts", 0x16c4 },
+    { "int", "_blackmask", 0x16c8 },
+    { "int", "_keys", 0x16d4 },
+    { "int", "_bombs", 0x16dc },
+    { "int", "_coins", 0x16e0 },
+    { "int", "_playertype", 0x1738 },
+    { "float", "MaxFireDelay", 0x1834 },
+    { "float", "ShotSpeed", 0x1838 },
+    { "float", "Damage", 0x1844 },
+    { "float", "TearRange", 0x1854 },
+    { "uint64_t", "_tearflags_lo", 0x1858 },
+    { "uint64_t", "_tearflags_hi", 0x1860 },
+    { "float", "MoveSpeed", 0x194c },
+    { "float", "Luck", 0x1950 },
+    { "uint8_t", "_canfly", 0x1954 },
+    { "int", "_cacheflags", 0x1958 },
+    { "int", "_active0", 0x1964 },                  -- active slot 0 item id (eid.c PLAYER_ACTIVES, stride 0x1c)
+    { "int", "ControllerIndex", 0x19ec },
+    { "int", "_trinket0", 0x1ab0 },                 -- eid.c PLAYER_TRINKETS
+    { "int", "_trinket1", 0x1ab4 },
+    { "int", "_pocket0", 0x1c10 },                  -- eid.c PLAYER_POCKET (slot 0)
+    { "int", "_soulcharge", 0x2478 },
+    { "int", "_bloodcharge", 0x247c },
+}
+
+local NPC_FIELDS = {                                -- ffoffsets.h
+    { "uint8_t", "_nodoors", 0x384 },
+    { "int", "State", 0xb70 },
+    { "int", "StateFrame", 0xb7c },
+    { "int", "ProjectileCooldown", 0xba0 },
+    { "int", "I1", 0xbd0 },
+    { "int", "I2", 0xbd4 },
+    { "struct Vector", "_v1", 0xbe0 },
+    { "struct Vector", "_v2", 0xbe8 },
+}
+
+local PICKUP_FIELDS = {                             -- eid.c
+    { "int", "OptionsPickupIndex", 0x55c },
+    { "uint8_t", "_touched", 0x560 },
+    { "int", "Price", 0x564 },
+}
+
+local PROJ_FIELDS = {                               -- ffoffsets.h
+    { "float", "Height", 0x400 },
+    { "float", "FallingSpeed", 0x404 },
+    { "float", "FallingAccel", 0x408 },
+    { "float", "Scale", 0x410 },
+    { "uint64_t", "ProjectileFlags", 0x428 },
+}
+
+local EFFECT_FIELDS = {
+    { "int", "Timeout", 0x454 },                    -- ffoffsets.h
+}
+
+local function cdef_struct(name, ...)
+    local all, seen = {}, {}
+    for _, list in ipairs({ ... }) do
+        for _, f in ipairs(list) do all[#all + 1] = f end
+    end
+    table.sort(all, function(a, b) return a[3] < b[3] end)
+    local out = { "struct " .. name .. " {" }
+    for _, f in ipairs(all) do
+        assert(not seen[f[2]], name .. ": field twice: " .. f[2]); seen[f[2]] = true
+        out[#out + 1] = string.format("  %s %s : 0x%x;", f[1], f[2], f[3])
+    end
+    out[#out + 1] = "};"
+    ffi.cdef(table.concat(out, "\n"))
+end
+
+cdef_struct("Entity", ENTITY_FIELDS)
+cdef_struct("EntityPlayer", ENTITY_FIELDS, PLAYER_FIELDS)
+cdef_struct("EntityNPC", ENTITY_FIELDS, NPC_FIELDS)
+cdef_struct("EntityPickup", ENTITY_FIELDS, PICKUP_FIELDS)
+cdef_struct("EntityProjectile", ENTITY_FIELDS, PROJ_FIELDS)
+cdef_struct("EntityEffect", ENTITY_FIELDS, EFFECT_FIELDS)
+cdef_struct("EntityFamiliar", ENTITY_FIELDS)
+cdef_struct("EntityTear", ENTITY_FIELDS)
+cdef_struct("EntityBomb", ENTITY_FIELDS)
+cdef_struct("EntityLaser", ENTITY_FIELDS)
+cdef_struct("EntityKnife", ENTITY_FIELDS)
+
+-- ---------- class machinery: getters, setters, methods, inheritance ----------
+
+local classes = {}
+P.classes = classes
+
+local function class(name, parent)
+    local c = { name = name, get = {}, set = {}, methods = {}, parent = parent }
+    if parent then
+        setmetatable(c.get, { __index = parent.get })
+        setmetatable(c.set, { __index = parent.set })
+        setmetatable(c.methods, { __index = parent.methods })
+    end
+    local get, set, methods = c.get, c.set, c.methods
+    c.mt = {
+        __index = function(self, k)
+            local g = get[k]
+            if g then return g(self) end
+            local m = methods[k]
+            if m then return m end
+            if type(k) == "string" and k:sub(1, 1) ~= "_" then
+                return P.missing_fn(name .. "." .. k)
+            end
+            return nil
+        end,
+        __newindex = function(self, k, v)
+            local s = set[k]
+            if s then return s(self, v) end
+            error(name .. "." .. tostring(k) .. " cannot be written on the Android port", 2)
+        end,
+        __eq = function(a, b) return P.addr(a) == P.addr(b) end,
+        __tostring = function(self) return string.format("%s(%d.%d.%d)", name, self.Type, self.Variant, self.SubType) end,
+    }
+    c.ptr = ffi.typeof("struct " .. name .. " *")
+    ffi.metatype("struct " .. name, c.mt)
+    classes[name] = c
+    return c
+end
+
+-- the plain fields: a real struct field resolves before __index, so these getters only
+-- matter for names the struct does not carry; kept for the Vector copies below
+local function plain(c, fields)
+    for _, f in ipairs(fields) do
+        local k = f[2]
+        if k:sub(1, 1) ~= "_" then
+            if f[1] == "struct Vector" then
+                c.get[k] = function(self) local v = self[k]; return Vector_t(v.X, v.Y) end
+            elseif f[1] == "uint64_t" then
+                c.get[k] = function(self) return tonumber(self[k]) end
+                c.set[k] = function(self, v) self[k] = v end
+            else
+                c.get[k] = function(self) return self[k] end
+                c.set[k] = function(self, v) self[k] = v end
+            end
+        end
+    end
+end
+
+local function bool_field(c, name, raw)             -- a byte flag as a real boolean (0 is true in Lua)
+    c.get[name] = function(self) return self[raw] ~= 0 end
+    c.set[name] = function(self, v) self[raw] = v and 1 or 0 end
+end
+
+local function vec_field(c, name, raw)
+    c.get[name] = function(self) local v = self[raw]; return Vector_t(v.X, v.Y) end
+    c.set[name] = function(self, v) self[raw].X = v.X; self[raw].Y = v.Y end
+end
+
+-- ---------- Entity ----------
+
+local Entity = class("Entity")
+plain(Entity, ENTITY_FIELDS)
+vec_field(Entity, "Position", "_pos")
+vec_field(Entity, "Velocity", "_vel")
+vec_field(Entity, "SpriteOffset", "_spriteoffset")
+
+local function cast(cname, e) return ffi.cast(classes[cname].ptr, e) end
+P.cast = cast
+
+-- an entity pointer from the game: the right class for its type
+local TYPE_CLASS = { [1] = "EntityPlayer", [2] = "EntityTear", [3] = "EntityFamiliar", [4] = "EntityBomb",
+    [5] = "EntityPickup", [7] = "EntityLaser", [8] = "EntityKnife", [9] = "EntityProjectile", [1000] = "EntityEffect" }
+function P.entity(p)
+    if P.isnull(p) then return nil end
+    local e = ffi.cast(Entity.ptr, p)
+    local t = e.Type
+    local cname = TYPE_CLASS[t] or ((t >= 10 and t < 1000) and "EntityNPC") or "Entity"
+    return ffi.cast(classes[cname].ptr, p)
+end
+
+local function base(self) return ffi.cast(Entity.ptr, self) end
+
+function Entity.methods.Exists(self) return self._exists ~= 0 end
+function Entity.methods.IsDead(self) return self._dead ~= 0 end
+function Entity.methods.GetPtrHash(self) return P.addr(self) end
+function Entity.methods.HasEntityFlags(self, f) return band(self._flags, f) ~= 0 end
+function Entity.methods.AddEntityFlags(self, f) self._flags = bor(self._flags, f) end
+function Entity.methods.ClearEntityFlags(self, f) self._flags = band(self._flags, bnot(ffi.cast("uint64_t", f))) end
+function Entity.methods.GetEntityFlags(self) return self._flags end
+function Entity.methods.IsEnemy(self) return self.Type >= 10 and self.Type < 1000 end
+function Entity.methods.IsVulnerableEnemy(self) return self:IsEnemy() and self.MaxHitPoints > 0 end
+function Entity.methods.IsActiveEnemy(self) return self:IsEnemy() and ffi.cast(classes.EntityNPC.ptr, self)._nodoors == 0 end
+function Entity.methods.IsBoss(self) return P.missing_fn("Entity:IsBoss")() end
+function Entity.get.Parent(self) return P.entity(self._parent) end
+function Entity.set.Parent(self, v) self._parent = v end
+function Entity.get.SpawnerEntity(self) return P.entity(self._spawner) end
+function Entity.get.SpawnerType(self) local s = self._spawner; return P.isnull(s) and 0 or ffi.cast(Entity.ptr, s).Type end
+
+-- PC: GetData() is a per-entity Lua table; kept here by address and dropped with the entity
+local data = {}
+P.entity_data = data
+function Entity.methods.GetData(self)
+    local k = P.addr(self)
+    local d = data[k]
+    if d == nil or d.__index_of ~= self.Index then
+        d = { __index_of = self.Index }
+        data[k] = d
+    end
+    return d
+end
+
+function Entity.methods.GetSprite(self) return P.sprite_at(ffi.cast("uint8_t *", self) + 0x50) end
+function Entity.methods.Remove(self) return P.missing_fn("Entity:Remove")() end
+function Entity.methods.Kill(self) return P.missing_fn("Entity:Kill")() end
+
+-- the casts
+function Entity.methods.ToPlayer(self) return self.Type == 1 and cast("EntityPlayer", self) or nil end
+function Entity.methods.ToTear(self) return self.Type == 2 and cast("EntityTear", self) or nil end
+function Entity.methods.ToFamiliar(self) return self.Type == 3 and cast("EntityFamiliar", self) or nil end
+function Entity.methods.ToBomb(self) return self.Type == 4 and cast("EntityBomb", self) or nil end
+function Entity.methods.ToPickup(self) return self.Type == 5 and cast("EntityPickup", self) or nil end
+function Entity.methods.ToLaser(self) return self.Type == 7 and cast("EntityLaser", self) or nil end
+function Entity.methods.ToKnife(self) return self.Type == 8 and cast("EntityKnife", self) or nil end
+function Entity.methods.ToProjectile(self) return self.Type == 9 and cast("EntityProjectile", self) or nil end
+function Entity.methods.ToEffect(self) return self.Type == 1000 and cast("EntityEffect", self) or nil end
+function Entity.methods.ToNPC(self) return (self.Type >= 10 and self.Type < 1000) and cast("EntityNPC", self) or nil end
+
+-- the game's own damage: the entity's vtable slot 9 (measured for NPCs and pickups, ffminion.c)
+ffi.cdef[[
+struct PortEntityRef { uint8_t pad[0x28]; void *entity; uint8_t rest[0x20]; };
+typedef int (*port_take_damage_fn)(void *, float, uint64_t, struct PortEntityRef *, int);
+]]
+function Entity.methods.TakeDamage(self, amount, flags, source, countdown)
+    if not (self.Type >= 10 and self.Type < 1000) then return P.missing_fn("Entity:TakeDamage (non-NPC)")() end
+    local vt = ffi.cast("void ***", self)[0]
+    local fn = ffi.cast("port_take_damage_fn", vt[9])
+    local ref = ffi.new("struct PortEntityRef")
+    if source and source.Entity then ref.entity = source.Entity end
+    return fn(self, amount or 0, flags or 0, ref, countdown or 0) ~= 0
+end
+
+-- EntityRef: PC's wrapper with .Entity, .Type, .Variant...
+local ref_mt = { __index = function(r, k)
+    local e = rawget(r, "Entity")
+    if e and (k == "Type" or k == "Variant" or k == "SpawnerType" or k == "Position" or k == "Velocity") then return e[k] end
+    return nil
+end }
+function EntityRef(e) return setmetatable({ Entity = e }, ref_mt) end
+P.ref = EntityRef
+
+-- ---------- EntityPlayer ----------
+
+local Player = class("EntityPlayer", Entity)
+plain(Player, PLAYER_FIELDS)
+bool_field(Player, "CanFly", "_canfly")
+function Player.get.TearFlags(self) return self._tearflags_lo end              -- low half of the 128-bit set
+function Player.set.TearFlags(self, v) self._tearflags_lo = v end
+function Player.get.FireDelay(self) return P.missing_fn("EntityPlayer.FireDelay")() end
+function Player.methods.GetPlayerType(self) return self._playertype end
+function Player.methods.GetName(self) return P.missing_fn("EntityPlayer:GetName")() end
+function Player.methods.HasCollectible(self, id, ignore) return api.has_collectible(self, id, ignore and 1 or 0) ~= 0 end
+function Player.methods.GetCollectibleNum(self, id, onlytrue) return api.collectible_num(self, id, onlytrue and 1 or 0) end
+function Player.methods.AddCollectible(self, id, charge, firsttime, slot, vardata)
+    api.add_collectible(self, id, charge or 0, (firsttime == nil or firsttime) and 1 or 0, slot or 0, vardata or 0)
+end
+function Player.methods.RemoveCollectible(self, id, ignore, slot, form)
+    api.remove_collectible(self, id, ignore and 1 or 0, slot or 0, (form == nil or form) and 1 or 0)
+end
+function Player.methods.AddTrinket(self, id, firsttime) api.add_trinket(self, id, (firsttime == nil or firsttime) and 1 or 0) end
+function Player.methods.GetTrinket(self, slot) if (slot or 0) == 0 then return self._trinket0 end; return self._trinket1 end
+function Player.methods.HasTrinket(self, id) return self._trinket0 % 0x8000 == id or self._trinket1 % 0x8000 == id end
+function Player.methods.GetTrinketMultiplier(self, id) return api.trinket_mult(self, id) end
+function Player.methods.AddCard(self, id) api.add_card(self, id) end
+function Player.methods.GetCard(self, slot) if (slot or 0) == 0 then return self._pocket0 end; return P.missing_fn("EntityPlayer:GetCard(slot>0)")() end
+function Player.methods.GetActiveItem(self, slot) if (slot or 0) == 0 then return self._active0 end; return P.missing_fn("EntityPlayer:GetActiveItem(slot>0)")() end
+function Player.methods.AddCacheFlags(self, f) self._cacheflags = bor(self._cacheflags, f) end
+function Player.methods.EvaluateItems(self) api.evaluate_items(self) end
+function Player.methods.GetMaxHearts(self) return self._maxhearts end
+function Player.methods.GetHearts(self) return self._redhearts end
+function Player.methods.GetSoulHearts(self) return self._soulhearts end
+function Player.methods.GetBlackHearts(self) return self._blackmask end
+function Player.methods.AddMaxHearts(self, n) api.add_hearts(self, 0, n) end
+function Player.methods.AddHearts(self, n) api.add_hearts(self, 1, n) end
+function Player.methods.AddSoulHearts(self, n) api.add_hearts(self, 2, n) end
+function Player.methods.AddBlackHearts(self, n) api.add_hearts(self, 3, n) end
+function Player.methods.AddBoneHearts(self, n) api.add_hearts(self, 4, n) end
+function Player.methods.GetNumCoins(self) return self._coins end
+function Player.methods.GetNumBombs(self) return self._bombs end
+function Player.methods.GetNumKeys(self) return self._keys end
+function Player.methods.AddCoins(self, n) api.add_counter(self, 0, n) end
+function Player.methods.AddBombs(self, n) api.add_counter(self, 1, n) end
+function Player.methods.AddKeys(self, n) api.add_counter(self, 2, n) end
+function Player.methods.GetSoulCharge(self) return self._soulcharge end
+function Player.methods.GetBloodCharge(self) return self._bloodcharge end
+function Player.methods.Teleport(self, pos) api.teleport(self, pos.X, pos.Y) end
+
+-- ---------- the other classes ----------
+
+local NPC = class("EntityNPC", Entity)
+plain(NPC, NPC_FIELDS)
+vec_field(NPC, "V1", "_v1")
+vec_field(NPC, "V2", "_v2")
+function NPC.get.CanShutDoors(self) return self._nodoors == 0 end
+function NPC.set.CanShutDoors(self, v) self._nodoors = v and 0 or 1 end
+
+local Pickup = class("EntityPickup", Entity)
+plain(Pickup, PICKUP_FIELDS)
+bool_field(Pickup, "Touched", "_touched")
+
+local Projectile = class("EntityProjectile", Entity)
+plain(Projectile, PROJ_FIELDS)
+
+local Effect = class("EntityEffect", Entity)
+plain(Effect, EFFECT_FIELDS)
+
+local Familiar = class("EntityFamiliar", Entity)
+function Familiar.get.Player(self) return P.entity(self._spawner) end
+
+class("EntityTear", Entity)
+class("EntityBomb", Entity)
+class("EntityLaser", Entity)
+class("EntityKnife", Entity)

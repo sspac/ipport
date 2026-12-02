@@ -1,0 +1,38 @@
+/* Lua layer: what the hooks (lua_hooks.c), the API (lua_api.c) and the VM (lua_port.c) share. */
+#ifndef LUA_PORT_H
+#define LUA_PORT_H
+
+/* The PC game's ModCallbacks numbers: PC mods register with these. */
+enum {
+    LUACB_NPC_UPDATE = 0,
+    LUACB_POST_UPDATE = 1,
+    LUACB_POST_RENDER = 2,
+    LUACB_POST_PEFFECT_UPDATE = 4,
+    LUACB_FAMILIAR_UPDATE = 6,
+    LUACB_EVALUATE_CACHE = 8,
+    LUACB_ENTITY_TAKE_DMG = 11,
+    LUACB_POST_PLAYER_UPDATE = 31,
+    LUACB_POST_PICKUP_UPDATE = 35,
+    LUACB_POST_PROJECTILE_UPDATE = 44,
+    LUACB_PRE_NPC_UPDATE = 69,
+    LUACB_MAX = 256
+};
+
+/* lua_port.c */
+extern unsigned char g_luaport_wants[LUACB_MAX];
+static inline int luaport_wants(int cb) { return g_luaport_wants[cb & (LUACB_MAX - 1)]; }
+void luaport_set_base(unsigned char *base);
+void luaport_hooks_ready(int have_update);
+void luaport_on_update(void);
+void luaport_on_render(void);
+int  luaport_on_entity(int cb, unsigned long e);      /* the callbacks' result: 1 when one returned true */
+void luaport_on_cache(unsigned long player, unsigned flag);
+int  luaport_on_damage(unsigned long e, float amount, unsigned long long flags, unsigned long src, int countdown); /* 0: cancel */
+void luaport_log(const char *line);
+const char *luaport_dir(void);
+
+/* lua_api.c: the native functions handed to the Lua side as one FFI struct */
+const void *luaport_api(void);
+unsigned char *luaport_base(void);
+
+#endif
