@@ -48,6 +48,7 @@ struct PortApi {
     int (*grid_collision)(int);
     int (*grid_spawn)(int, int, int, unsigned, int);
     void (*set_wants)(int, int);
+    int (*key_state)(int, int);
 };
 ]]
 

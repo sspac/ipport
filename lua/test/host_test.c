@@ -118,6 +118,7 @@ int main(int argc, char **argv) {
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index);
 
+    img[0xac59d8 + 65] = 1;                    /* KEY_A held, not held the update before */
     luaport_set_base(img);
     luaport_hooks_ready(1);
     shim_lua_setup(dir);

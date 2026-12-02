@@ -128,6 +128,16 @@ setmetatable(Isaac, { __index = function(_, k) return P.missing_fn("Isaac." .. t
 Input = api_object("Input", {})
 function Input.IsActionPressed(action, controller) return api.action(action, controller or 0, 0) ~= 0 end
 function Input.IsActionTriggered(action, controller) return api.action(action, controller or 0, 1) ~= 0 end
+-- Keyboard keys (Keyboard.*, GLFW codes, all >= 32) read the game's own keyboard state;
+-- the controller index does not matter for them, as on PC where the keyboard is one device.
+-- Gamepad buttons by number are not on the port yet.
+local function key(button, which, name)
+    if type(button) == "number" and button >= 32 then return api.key_state(button, which) ~= 0 end
+    P.missing_fn(name .. " (gamepad buttons)")()
+    return false
+end
+function Input.IsButtonPressed(button, _controller) return key(button, 0, "Input.IsButtonPressed") end
+function Input.IsButtonTriggered(button, _controller) return key(button, 1, "Input.IsButtonTriggered") end
 
 -- ---------- Font ----------
 

@@ -242,6 +242,21 @@ static void *api_room(void) { return (void *) room(); }
 
 static void api_set_wants(int cb, int on) { if (cb >= 0 && cb < LUACB_MAX) g_luaport_wants[cb] = (unsigned char) (on != 0); }
 
+/*
+ * The game's keyboard state, a byte per GLFW key (objc.c KB_CURRENT / KB_PREVIOUS):
+ * the arrays the game's own keyboard device reads, so a key is down here exactly
+ * when the game sees it down. which: 0 held now, 1 pressed this update.
+ */
+#define KB_CURRENT  0xac59d8
+#define KB_PREVIOUS 0xac61da
+#define KB_KEYS     0x401
+static int api_key_state(int key, int which) {
+    if (key < 0 || key >= KB_KEYS) return 0;
+    int now = *(const unsigned char *) (B + KB_CURRENT + key) != 0;
+    if (which == 0) return now;
+    return now && *(const unsigned char *) (B + KB_PREVIOUS + key) == 0;
+}
+
 /* keep this order identical to struct PortApi in lua/scripts/10_native.lua */
 struct PortApi {
     void *(*game)(void);
@@ -285,6 +300,7 @@ struct PortApi {
     int (*grid_collision)(int);
     int (*grid_spawn)(int, int, int, unsigned, int);
     void (*set_wants)(int, int);
+    int (*key_state)(int, int);
 };
 
 static const struct PortApi API = {
@@ -295,7 +311,7 @@ static const struct PortApi API = {
     api_font_new, api_font_load, api_font_draw, api_font_width,
     api_sprite_new, api_sprite_load, api_sprite_play, api_sprite_set_frame, api_sprite_update,
     api_sprite_render, api_sprite_replace, api_sprite_graphics, api_world_to_screen,
-    api_grid_index, api_grid_collision, api_grid_spawn, api_set_wants,
+    api_grid_index, api_grid_collision, api_grid_spawn, api_set_wants, api_key_state,
 };
 
 const void *luaport_api(void) { return &API; }
