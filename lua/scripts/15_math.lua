@@ -1,0 +1,143 @@
+-- ipport lua layer: Vector, Color, KColor, RNG - the PC API's value types.
+
+local ffi = require("ffi")
+local P = __PORT
+local sqrt, atan2, cos, sin, rad, deg = math.sqrt, math.atan2 or math.atan, math.cos, math.sin, math.rad, math.deg
+
+ffi.cdef[[ struct Vector { float X, Y; }; ]]
+
+local Vector_t
+local VectorMethods = {}
+
+local function isvec(v) return ffi.istype(Vector_t, v) end
+
+local vector_mt = {
+    __index = VectorMethods,
+    __add = function(a, b) return Vector_t(a.X + b.X, a.Y + b.Y) end,
+    __sub = function(a, b) return Vector_t(a.X - b.X, a.Y - b.Y) end,
+    __mul = function(a, b)
+        if type(a) == "number" then return Vector_t(b.X * a, b.Y * a) end
+        if type(b) == "number" then return Vector_t(a.X * b, a.Y * b) end
+        return Vector_t(a.X * b.X, a.Y * b.Y)
+    end,
+    __div = function(a, b)
+        if type(b) == "number" then return Vector_t(a.X / b, a.Y / b) end
+        return Vector_t(a.X / b.X, a.Y / b.Y)
+    end,
+    __unm = function(a) return Vector_t(-a.X, -a.Y) end,
+    __eq = function(a, b) return isvec(a) and isvec(b) and a.X == b.X and a.Y == b.Y end,
+    __tostring = function(a) return string.format("Vector(%g, %g)", a.X, a.Y) end,
+    __len = function(a) return sqrt(a.X * a.X + a.Y * a.Y) end,
+}
+Vector_t = ffi.metatype("struct Vector", vector_mt)
+
+function VectorMethods.Length(v) return sqrt(v.X * v.X + v.Y * v.Y) end
+function VectorMethods.LengthSquared(v) return v.X * v.X + v.Y * v.Y end
+function VectorMethods.Normalized(v)
+    local l = sqrt(v.X * v.X + v.Y * v.Y)
+    if l == 0 then return Vector_t(0, 0) end
+    return Vector_t(v.X / l, v.Y / l)
+end
+function VectorMethods.Normalize(v)
+    local l = sqrt(v.X * v.X + v.Y * v.Y)
+    if l ~= 0 then v.X = v.X / l; v.Y = v.Y / l end
+end
+function VectorMethods.Resized(v, len) local n = v:Normalized(); return Vector_t(n.X * len, n.Y * len) end
+function VectorMethods.Resize(v, len) v:Normalize(); v.X = v.X * len; v.Y = v.Y * len end
+function VectorMethods.Distance(a, b) local x, y = a.X - b.X, a.Y - b.Y; return sqrt(x * x + y * y) end
+function VectorMethods.DistanceSquared(a, b) local x, y = a.X - b.X, a.Y - b.Y; return x * x + y * y end
+function VectorMethods.Dot(a, b) return a.X * b.X + a.Y * b.Y end
+function VectorMethods.Cross(a, b) return a.X * b.Y - a.Y * b.X end
+function VectorMethods.Rotated(v, degrees)
+    local r = rad(degrees); local c, s = cos(r), sin(r)
+    return Vector_t(v.X * c - v.Y * s, v.X * s + v.Y * c)
+end
+function VectorMethods.GetAngleDegrees(v) return deg(atan2(v.Y, v.X)) end
+function VectorMethods.Lerp(a, b, t) return Vector_t(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t) end
+function VectorMethods.Clamped(v, minx, miny, maxx, maxy)
+    return Vector_t(math.min(math.max(v.X, minx), maxx), math.min(math.max(v.Y, miny), maxy))
+end
+function VectorMethods.Clamp(v, minx, miny, maxx, maxy)
+    v.X = math.min(math.max(v.X, minx), maxx); v.Y = math.min(math.max(v.Y, miny), maxy)
+end
+function VectorMethods.Copy(v) return Vector_t(v.X, v.Y) end
+
+Vector = setmetatable({
+    FromAngle = function(degrees) local r = rad(degrees); return Vector_t(cos(r), sin(r)) end,
+}, {
+    __call = function(_, x, y) return Vector_t(x or 0, y or 0) end,
+})
+Vector.Zero = Vector_t(0, 0)
+Vector.One = Vector_t(1, 1)
+P.Vector_t = Vector_t
+P.isvec = isvec
+
+-- Color: R, G, B, A tint and RO, GO, BO offset, like the PC constructor.
+local ColorMethods = {}
+local color_mt = {
+    __index = ColorMethods,
+    __tostring = function(c) return string.format("Color(%g, %g, %g, %g, %g, %g, %g)", c.R, c.G, c.B, c.A, c.RO, c.GO, c.BO) end,
+    __eq = function(a, b) return a.R == b.R and a.G == b.G and a.B == b.B and a.A == b.A and a.RO == b.RO and a.GO == b.GO and a.BO == b.BO end,
+}
+function ColorMethods.SetTint(c, r, g, b, a) c.R, c.G, c.B, c.A = r, g, b, a end
+function ColorMethods.SetOffset(c, r, g, b) c.RO, c.GO, c.BO = r, g, b end
+function ColorMethods.Reset(c) c.R, c.G, c.B, c.A, c.RO, c.GO, c.BO = 1, 1, 1, 1, 0, 0, 0 end
+Color = setmetatable({
+    Lerp = function(a, b, t)
+        local function l(x, y) return x + (y - x) * t end
+        return Color(l(a.R, b.R), l(a.G, b.G), l(a.B, b.B), l(a.A, b.A), l(a.RO, b.RO), l(a.GO, b.GO), l(a.BO, b.BO))
+    end,
+}, {
+    __call = function(_, r, g, b, a, ro, go, bo)
+        return setmetatable({ R = r or 1, G = g or 1, B = b or 1, A = a or 1, RO = ro or 0, GO = go or 0, BO = bo or 0 }, color_mt)
+    end,
+})
+Color.Default = Color(1, 1, 1, 1, 0, 0, 0)
+
+local kcolor_mt = { __tostring = function(c) return string.format("KColor(%g, %g, %g, %g)", c.Red, c.Green, c.Blue, c.Alpha) end }
+KColor = setmetatable({}, {
+    __call = function(_, r, g, b, a) return setmetatable({ Red = r or 1, Green = g or 1, Blue = b or 1, Alpha = a or 1 }, kcolor_mt) end,
+})
+KColor.White = KColor(1, 1, 1, 1)
+KColor.Black = KColor(0, 0, 0, 1)
+KColor.Red = KColor(1, 0, 0, 1)
+KColor.Green = KColor(0, 1, 0, 1)
+KColor.Blue = KColor(0, 0, 1, 1)
+KColor.Yellow = KColor(1, 1, 0, 1)
+KColor.Transparent = KColor(0, 0, 0, 0)
+
+-- RNG: a 32-bit xorshift with the PC API's surface (Next, RandomInt, RandomFloat, SetSeed, GetSeed).
+-- The sequence is deterministic per seed, but NOT bit-identical to the PC game's.
+local bit = require("bit")
+local band, bxor, lshift, rshift = bit.band, bit.bxor, bit.lshift, bit.rshift
+local RNGMethods = {}
+local rng_mt = { __index = RNGMethods }
+local function u32(x) return x % 4294967296 end
+local function step(s)
+    s = bxor(s, lshift(s, 5)); s = bxor(s, rshift(s, 9)); s = bxor(s, lshift(s, 7))
+    return u32(s)
+end
+function RNGMethods.SetSeed(r, seed, _) seed = u32(math.floor(seed or 0)); if seed == 0 then seed = 0x9E3779B9 end; r.seed = seed end
+function RNGMethods.GetSeed(r) return r.seed end
+function RNGMethods.Next(r) r.seed = step(r.seed); return r.seed end
+function RNGMethods.RandomInt(r, a, b)
+    local v = r:Next()
+    if b == nil then
+        if not a or a <= 0 then return 0 end
+        return v % a
+    end
+    return a + v % (b - a + 1)
+end
+function RNGMethods.RandomFloat(r) return r:Next() / 4294967296 end
+function RNGMethods.PhantomInt(r, a) local s = r.seed; local v = r:RandomInt(a); r.seed = s; return v end
+function RNGMethods.PhantomFloat(r) local s = r.seed; local v = r:RandomFloat(); r.seed = s; return v end
+RNG = setmetatable({}, {
+    __call = function(_, seed, shift)
+        local r = setmetatable({ seed = 1 }, rng_mt)
+        r:SetSeed(seed or (P.api.random() % 4294967296), shift)
+        return r
+    end,
+})
+
+-- PC's Random(): a random unsigned int from the game's own generator.
+function Random() return P.api.random() % 4294967296 end

@@ -27,6 +27,9 @@ jobs:
       - name: Apply the Fiend Folio native modules
         run: |
           if [ -f ff/apply_ff.sh ]; then bash ff/apply_ff.sh; fi
+      - name: Apply the Lua layer (LuaJIT from TeamREPENTOGON, PC-style mods in luamods/)
+        run: |
+          if [ -f lua/apply_lua.sh ]; then bash lua/apply_lua.sh "$ANDROID_HOME/ndk/27.0.12077973"; fi
       - name: Build
         working-directory: port
         run: |
