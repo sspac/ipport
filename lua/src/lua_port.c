@@ -45,7 +45,7 @@ static lua_State *L;
 static int g_state;                /* 0 not tried, 1 running, -1 off */
 static int g_have_update;
 static int g_depth;                /* nested calls (a callback that hurts an entity runs TakeDamage again) */
-static int r_update = LUA_NOREF, r_render = LUA_NOREF, r_entity = LUA_NOREF, r_cache = LUA_NOREF, r_damage = LUA_NOREF;
+static int r_pre_update = LUA_NOREF, r_update = LUA_NOREF, r_render = LUA_NOREF, r_entity = LUA_NOREF, r_cache = LUA_NOREF, r_damage = LUA_NOREF;
 
 void luaport_set_base(unsigned char *base) { g_base = base; }
 unsigned char *luaport_base(void) { return g_base; }
@@ -214,6 +214,7 @@ static void vm_start(void) {
         }
         lua_pop(L, 1);
     }
+    r_pre_update = get_entry("PreUpdate");
     r_update = get_entry("Update");
     r_render = get_entry("Render");
     r_entity = get_entry("Entity");
@@ -227,6 +228,11 @@ static void vm_start(void) {
 static int ready(void) {
     if (g_state == 0) vm_start();
     return g_state == 1;
+}
+
+void luaport_on_pre_update(void) {
+    if (!ready() || r_pre_update == LUA_NOREF) return;
+    call_ref(r_pre_update, 0, 0);
 }
 
 void luaport_on_update(void) {

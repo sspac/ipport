@@ -56,7 +56,8 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
         local d = p:GetData(); d.mark = "x"
         check(Isaac.GetPlayer(0):GetData().mark == "x", "GetData persists")
         check(p:GetPtrHash() == Isaac.GetPlayer(0):GetPtrHash(), "GetPtrHash")
-        SFXManager():Play(1)            -- not on the port: logged, returns nil
+        SFXManager():Play(1)
+        Game():GetHUD():ShowItemText("x")   -- not on the port: logged, returns nil
         mod:SaveData("hello")
         check(mod:HasData() and mod:LoadData() == "hello", "SaveData / LoadData")
     end
@@ -85,7 +86,29 @@ mod:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, function(_, e, amount, flags, s
     return false
 end)
 
-mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function() end)   -- not raised yet: logged
+mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() end)   -- not raised yet: logged
+
+local new_rooms, new_levels, order, kills, deaths, removed = 0, 0, {}, 0, 0, 0
+mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
+    new_rooms = new_rooms + 1; order[#order + 1] = "room"
+    if new_rooms > 1 then return end
+    check(Game():GetLevel():GetCurrentRoomIndex() == 84, "GetCurrentRoomIndex")
+    local d = Game():GetLevel():GetCurrentRoomDesc()
+    check(d and d.GridIndex == 84 and d.SafeGridIndex == 84 and d.Data.Type == RoomType.ROOM_DEFAULT
+          and d.Data.Shape == RoomShape.ROOMSHAPE_1x1, "GetCurrentRoomDesc")
+    check(Game():GetLevel():GetRooms().Size == 2, "GetRooms")
+end)
+mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function() new_levels = new_levels + 1; order[#order + 1] = "level" end)
+mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function() order[#order + 1] = "started" end)
+mod:AddCallback(ModCallbacks.MC_POST_ENTITY_KILL, function(_, e) kills = kills + 1 end, 10)
+mod:AddCallback(ModCallbacks.MC_POST_NPC_DEATH, function(_, e) deaths = deaths + 1 end)
+mod:AddCallback(ModCallbacks.MC_POST_ENTITY_REMOVE, function(_, e)
+    removed = removed + 1
+    check(e.Type == 5 and e.Variant == 20 and not e:Exists(), "REMOVE snapshot")
+end)
+local prio = {}
+mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
+mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)
 
 local rendered = 0
 mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
@@ -98,6 +121,11 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
         check(npc_inits == 1, "NPC_INIT once " .. npc_inits)
         check(started == 1, "GAME_STARTED once " .. started)
         check(player_inits == 1, "PLAYER_INIT once " .. player_inits)
+        check(new_levels == 1 and new_rooms == 2, "NEW_LEVEL / NEW_ROOM counts " .. new_levels .. " " .. new_rooms)
+        check(table.concat(order, ",", 1, 3) == "level,room,started", "PC order " .. table.concat(order, ","))
+        check(kills == 1 and deaths == 1, "KILL / NPC_DEATH " .. kills .. " " .. deaths)
+        check(removed == 1, "REMOVE " .. removed)
+        check(prio[1] == "early" and prio[2] == "late", "priority order")
         if #errors == 0 then Isaac.DebugString("[a_basic-test] OK")
         else Isaac.DebugString("[a_basic-test] FAILED: " .. table.concat(errors, "; ")) end
     end

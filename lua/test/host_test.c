@@ -64,6 +64,10 @@ static void f_draw(unsigned long font, const char *t, void *c, int box, int cent
 }
 static int f_width(unsigned long font, const char *t) { (void) font; return (int) strlen(t) * 6; }
 static int f_action(unsigned long z, int a, int c) { (void) z; (void) c; return a == 8; }
+static int sfx_played = -1;
+static void f_sfx(unsigned long m, int id, int delay, int loop, float vol, float pitch, float pan) {
+    (void) m; (void) delay; (void) loop; (void) vol; (void) pitch; (void) pan; sfx_played = id;
+}
 static int f_grid_index(unsigned long r, const float *p) { (void) r; return (int) (p[0] / 40) + 15 * (int) (p[1] / 40); }
 
 /* the image: movabs rax, fn; jmp rax at the offset */
@@ -78,6 +82,7 @@ unsigned long shim_eid_list_now(void) { return (unsigned long) list; }
 int shim_eid_readable(const void *p, unsigned long n) { (void) n; return p != NULL; }
 
 static void frame(void) {
+    luaport_on_pre_update();
     *(int *) (game + 0x1af34c) += 1;
     luaport_on_update();
     for (int i = 0; i < nplayers; i++) {
@@ -104,6 +109,16 @@ int main(int argc, char **argv) {
     *(unsigned char **) (game + 0x21550) = room;
     *(int *) (room + 0x14) = 15; *(int *) (room + 0x18) = 9;
     *(int *) (game + 0x0c) = 0x40;      /* curse of the blind */
+    /* the floor: two rooms, the current one list index 0 at grid index 84, a 1x1 default room */
+    static unsigned char cfg0[0x100], cfg1[0x100];
+    *(int *) (cfg0 + 0x8) = 1; *(int *) (cfg0 + 0x5c) = 1;
+    *(int *) (cfg1 + 0x8) = 4; *(int *) (cfg1 + 0x5c) = 1;
+    *(int *) (game + 0x21510) = 2;
+    unsigned char *d0 = game + 0x18, *d1 = game + 0x18 + 0x100;
+    *(int *) (d0 + 0) = 84; *(int *) (d0 + 4) = 84; *(unsigned char **) (d0 + 0x10) = cfg0;
+    *(int *) (d1 + 0) = 71; *(int *) (d1 + 4) = 71; *(unsigned char **) (d1 + 0x10) = cfg1;
+    *(unsigned char **) (room + 8) = d0;
+    *(int *) (game + 0x21558) = 84;
 
     players[0] = new_entity(1, 0, 0, 320, 280); nplayers = 1;
     *(float *) (players[0] + 0x1844) = 3.5f;   /* Damage */
@@ -116,7 +131,7 @@ int main(int argc, char **argv) {
     place(0x4da574, f_player_at); place(0x88fcbc, f_spawn); place(0x7f1cc0, f_random);
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
-    place(0x5a18ac, f_grid_index);
+    place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
 
     img[0xac59d8 + 65] = 1;                    /* KEY_A held, not held the update before */
     luaport_set_base(img);
@@ -126,16 +141,24 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 5; i++) frame();
     luaport_on_cache((unsigned long) players[0], 1);       /* CACHE_DAMAGE */
     int keep = luaport_on_damage((unsigned long) ents[0], 2.0f, 0, (unsigned long) players[0], 0);
-    for (int i = 0; i < 3; i++) frame();
+    frame();
+    /* the gaper dies, the spawned pickup leaves the room, and the player walks into the other room and back */
+    ents[0][0x1c3] = 1;
+    frame();
+    int spawned_type = nents >= 2 ? *(int *) (ents[1] + 0x38) : -1;
+    nents = 1; *(int *) (list + 0x84) = 1;
+    *(int *) (game + 0x21558) = 71; *(unsigned char **) (room + 8) = d1;
+    frame();
 
     /* what the test mod (test/mods/a_basic) did, checked from C */
     CHECK(*(float *) (players[0] + 0x1844) > 3.5f + 1.9f, "EVALUATE_CACHE did not add damage: %f", *(float *) (players[0] + 0x1844));
     CHECK(*(int *) (players[0] + 0x16e0) == 6, "AddCoins: %d", *(int *) (players[0] + 0x16e0));
     CHECK(*(int *) (players[0] + 0x16c4) == 2, "AddSoulHearts: %d", *(int *) (players[0] + 0x16c4));
     CHECK(keep == 0, "TAKE_DMG returning false did not cancel");
-    CHECK(nents >= 2 && *(int *) (ents[1] + 0x38) == 5, "Isaac.Spawn did not spawn the pickup");
+    CHECK(spawned_type == 5, "Isaac.Spawn did not spawn the pickup");
     CHECK(*(float *) (ents[0] + 0x334) == 1.5f, "NPC velocity write: %f", *(float *) (ents[0] + 0x334));
     CHECK(drawn > 0, "nothing rendered");
+    CHECK(sfx_played == 1, "SFXManager:Play did not reach the game: %d", sfx_played);
     CHECK(has_calls > 0, "HasCollectible never reached the game");
     printf("last text drawn: %s\n", last_text);
 
@@ -148,7 +171,7 @@ int main(int argc, char **argv) {
     CHECK(strstr(log, "mod FAILED: b_broken"), "b_broken failure not reported");
     CHECK(!strstr(log, "c_disabled"), "c_disabled should be skipped");
     CHECK(strstr(log, "[a_basic-test] OK"), "the test mod's own checks did not all pass");
-    CHECK(strstr(log, "not on the Android port yet: callback 19"), "unsupported callback not logged");
+    CHECK(strstr(log, "not on the Android port yet: callback 3"), "unsupported callback not logged");
     printf("\n----- lua-log.txt -----\n%s-----\n", log);
     printf(fails ? "HOST TEST: %d FAILED\n" : "HOST TEST: all passed\n", fails);
     return fails != 0;

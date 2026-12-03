@@ -13,7 +13,12 @@ enum {
     LUACB_ENTITY_TAKE_DMG = 11,
     LUACB_POST_PLAYER_UPDATE = 31,
     LUACB_POST_PICKUP_UPDATE = 35,
+    LUACB_POST_TEAR_UPDATE = 40,
     LUACB_POST_PROJECTILE_UPDATE = 44,
+    LUACB_POST_LASER_UPDATE = 48,
+    LUACB_POST_KNIFE_UPDATE = 51,
+    LUACB_POST_EFFECT_UPDATE = 55,
+    LUACB_POST_BOMB_UPDATE = 58,
     LUACB_PRE_NPC_UPDATE = 69,
     LUACB_MAX = 256
 };
@@ -23,6 +28,7 @@ extern unsigned char g_luaport_wants[LUACB_MAX];
 static inline int luaport_wants(int cb) { return g_luaport_wants[cb & (LUACB_MAX - 1)]; }
 void luaport_set_base(unsigned char *base);
 void luaport_hooks_ready(int have_update);
+void luaport_on_pre_update(void);                    /* before the game step: new run, level, room */
 void luaport_on_update(void);
 void luaport_on_render(void);
 int  luaport_on_entity(int cb, unsigned long e);      /* the callbacks' result: 1 when one returned true */

@@ -206,12 +206,145 @@ function Sprite()
 end
 function P.sprite_at(ptr) return setmetatable({ ptr = ptr }, sprite_mt) end
 
+-- ---------- the floor's rooms (offsets and calls from spawner_teleport.c, spawner.c) ----------
+
+local GAME_ROOMS, DESC_BYTES = 0x18, 0x100
+local GAME_ROOM_COUNT, GAME_START_INDEX = 0x21510, 0x21514
+local GAME_ROOM_PTR, GAME_ROOM_INDEX, GAME_LAST_INDEX, GAME_DIMENSION, GAME_LEAVE_DOOR = 0x21550, 0x21558, 0x2155c, 0x21560, 0x2156c
+local GAME_PLAYERS = 0x25c40
+local DESC_GRID, DESC_SAFE, DESC_DIMENSION, DESC_CONFIG, DESC_DOORS, DESC_FLAGS = 0x0, 0x4, 0xc, 0x10, 0x20, 0x50
+local CFG_TYPE, CFG_SUBTYPE, CFG_SHAPE = 0x8, 0x10, 0x5c
+local FN_CHANGE_ROOM, FN_PLAYER_AT, FN_ROOM_CENTRE = 0x88f8cc, 0x4da574, 0x59e2ac
+local ANIM_TELEPORT = 3
+
+local function gp(off) local g = api.game(); return g ~= nil and ffi.cast("uint8_t *", g) + off or nil end
+local function ptr_at(p) return ffi.cast("uint8_t **", p)[0] end
+
+-- the descriptor of a list index; the rooms off the map (negative ids) follow the list at 0x1fa (GetRoomByIdx)
+local function desc_at(idx)
+    local base = gp(GAME_ROOMS)
+    if base == nil then return nil end
+    local list = idx >= 0 and idx or 0x1fa - idx
+    return base + list * DESC_BYTES
+end
+
+local RoomConfig = {}
+local cfg_mt = { __index = function(t, k)
+    local c = rawget(t, "_p")
+    if k == "Type" then return ffi.cast("int32_t *", c + CFG_TYPE)[0]
+    elseif k == "Subtype" then return ffi.cast("int32_t *", c + CFG_SUBTYPE)[0]
+    elseif k == "Shape" then return ffi.cast("int32_t *", c + CFG_SHAPE)[0] end
+    return P.missing_fn("RoomConfig." .. tostring(k))()
+end }
+
+local desc_mt = { __index = function(t, k)
+    local d = rawget(t, "_p")
+    if k == "GridIndex" then return ffi.cast("int32_t *", d + DESC_GRID)[0]
+    elseif k == "SafeGridIndex" then return ffi.cast("int32_t *", d + DESC_SAFE)[0]
+    elseif k == "ListIndex" then return rawget(t, "_list")
+    elseif k == "Flags" then return ffi.cast("uint32_t *", d + DESC_FLAGS)[0]
+    elseif k == "Clear" then return bit.band(ffi.cast("uint32_t *", d + DESC_FLAGS)[0], 1) ~= 0
+    elseif k == "Data" then
+        local c = ptr_at(d + DESC_CONFIG)
+        return c ~= nil and setmetatable({ _p = c }, cfg_mt) or nil
+    end
+    return P.missing_fn("RoomDescriptor." .. tostring(k))()
+end, __newindex = function(t, k, v)
+    local d = rawget(t, "_p")
+    if k == "Flags" then ffi.cast("uint32_t *", d + DESC_FLAGS)[0] = v
+    else P.missing_fn("RoomDescriptor." .. tostring(k) .. " (write)")() end
+end }
+
+local function descriptor(idx, list)
+    local d = desc_at(idx)
+    return d ~= nil and setmetatable({ _p = d, _list = list }, desc_mt) or nil
+end
+
+function Level:GetCurrentRoomIndex() local p = gp(GAME_ROOM_INDEX); return p ~= nil and ffi.cast("int32_t *", p)[0] or 0 end
+function Level:GetPreviousRoomIndex() local p = gp(GAME_LAST_INDEX); return p ~= nil and ffi.cast("int32_t *", p)[0] or 0 end
+function Level:GetStartingRoomIndex() local p = gp(GAME_START_INDEX); return p ~= nil and ffi.cast("int32_t *", p)[0] or 0 end
+function Level:GetCurrentRoomDesc()
+    local room = api.room()
+    if room == nil then return nil end
+    local d = ptr_at(ffi.cast("uint8_t *", room) + 8)
+    if d == nil then return nil end
+    local base = gp(GAME_ROOMS)
+    local list = math.floor(tonumber(ffi.cast("intptr_t", d) - ffi.cast("intptr_t", base)) / DESC_BYTES)
+    return setmetatable({ _p = d, _list = list }, desc_mt)
+end
+function Level:GetRoomByIdx(idx) return descriptor(idx, idx >= 0 and idx or nil) end
+function Level:GetRooms()
+    local p = gp(GAME_ROOM_COUNT)
+    local n = p ~= nil and ffi.cast("int32_t *", p)[0] or 0
+    local list = { Size = n }
+    function list:Get(i) if i >= 0 and i < n then return descriptor(i, i) end end
+    return list
+end
+-- the console's / the spawner's room change: the teleport animation (spawner_teleport.c change_room)
+local function change_room(idx, dim)
+    local g = api.game()
+    if g == nil then return end
+    local gb = ffi.cast("uint8_t *", g)
+    local player = P.fn(FN_PLAYER_AT, "void *(*)(void *, int)")(gb + GAME_PLAYERS, 0)
+    ffi.cast("int32_t *", gb + GAME_LEAVE_DOOR)[0] = -1
+    if dim == nil or dim < 0 then dim = ffi.cast("int32_t *", gb + GAME_DIMENSION)[0] end
+    P.fn(FN_CHANGE_ROOM, "void (*)(void *, int, int, int, void *, int)")(g, idx, -1, ANIM_TELEPORT, player, dim)
+end
+function Level:ChangeRoom(idx, dim) change_room(idx, dim) end
+function GameObj:ChangeRoom(idx, dim) change_room(idx, dim) end
+
+function Room:GetType()
+    local d = Level:GetCurrentRoomDesc(); local c = d and d.Data
+    return c and c.Type or 0
+end
+function Room:GetRoomShape()
+    local d = Level:GetCurrentRoomDesc(); local c = d and d.Data
+    return c and c.Shape or 1
+end
+function Room:IsClear() local d = Level:GetCurrentRoomDesc(); return d ~= nil and d.Clear end
+function Room:GetCenterPos()
+    local r = api.room()
+    if r == nil then return Vector(0, 0) end
+    local v = P.fn(FN_ROOM_CENTRE, "struct { float x, y; } (*)(void *)")(r)
+    return Vector(v.x, v.y)
+end
+
+-- ---------- sound and music (audio.c, ffsound.c, mods.c) ----------
+
+local MGR_SFX, MGR_MUSIC, MUSIC_NOW = 0x55ea0, 0x55a60, 0x3c8
+local FN_SFX_PLAY, FN_SFX_STOP, FN_PLAY_MUSIC = 0x7f06cc, 0x7f0c5c, 0x7613c0
+
+local function mgr(off) local m = api.manager(); return m ~= nil and ffi.cast("uint8_t *", m) + off or nil end
+
+local sfx = api_object("SFXManager", {})
+-- PC: Play(id, volume = 1, frameDelay = 2, loop = false, pitch = 1, pan = 0)
+function sfx:Play(id, volume, delay, loop, pitch, pan)
+    local m = mgr(MGR_SFX)
+    if m == nil or type(id) ~= "number" then return end
+    P.fn(FN_SFX_PLAY, "void (*)(void *, int, int, int, float, float, float)")(
+        m, id, delay or 2, loop and 1 or 0, volume or 1, pitch or 1, pan or 0)
+end
+function sfx:Stop(id)
+    local m = mgr(MGR_SFX)
+    if m ~= nil then P.fn(FN_SFX_STOP, "void (*)(void *, int)")(m, id) end
+end
+function SFXManager() return sfx end
+
+local music = api_object("MusicManager", {})
+function music:Play(id, _volume)
+    local m = mgr(MGR_MUSIC)
+    if m ~= nil then P.fn(FN_PLAY_MUSIC, "void (*)(void *, int)")(m, id) end
+end
+function music:Crossfade(id, _rate) music:Play(id) end
+function music:GetCurrentMusicID()
+    local m = mgr(MGR_MUSIC)
+    return m ~= nil and ffi.cast("int32_t *", m + MUSIC_NOW)[0] or 0
+end
+function MusicManager() return music end
+
 -- ---------- the managers the port does not have yet ----------
 
-local sfx, music, config, pool = P.stub_object("SFXManager"), P.stub_object("MusicManager"),
-    P.stub_object("ItemConfig"), P.stub_object("ItemPool")
-function SFXManager() return sfx end
-function MusicManager() return music end
+local config, pool = P.stub_object("ItemConfig"), P.stub_object("ItemPool")
 function Isaac.GetItemConfig() return config end
 function GameObj:GetItemPool() return pool end
 function GameObj:GetHUD() return P.stub_object("HUD") end

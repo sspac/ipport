@@ -103,18 +103,72 @@ Keyboard = Keyboard or {
     KEY_MENU = 348,
 }
 
+RoomShape = RoomShape or { ROOMSHAPE_1x1 = 1, ROOMSHAPE_IH = 2, ROOMSHAPE_IV = 3, ROOMSHAPE_1x2 = 4, ROOMSHAPE_IIV = 5,
+    ROOMSHAPE_2x1 = 6, ROOMSHAPE_IIH = 7, ROOMSHAPE_2x2 = 8, ROOMSHAPE_LTL = 9, ROOMSHAPE_LTR = 10, ROOMSHAPE_LBL = 11,
+    ROOMSHAPE_LBR = 12, NUM_ROOMSHAPES = 13 }
+RoomType = RoomType or { ROOM_NULL = 0, ROOM_DEFAULT = 1, ROOM_SHOP = 2, ROOM_ERROR = 3, ROOM_TREASURE = 4,
+    ROOM_BOSS = 5, ROOM_MINIBOSS = 6, ROOM_SECRET = 7, ROOM_SUPERSECRET = 8, ROOM_ARCADE = 9, ROOM_CURSE = 10,
+    ROOM_CHALLENGE = 11, ROOM_LIBRARY = 12, ROOM_SACRIFICE = 13, ROOM_DEVIL = 14, ROOM_ANGEL = 15, ROOM_DUNGEON = 16,
+    ROOM_BOSSRUSH = 17, ROOM_ISAACS = 18, ROOM_BARREN = 19, ROOM_CHEST = 20, ROOM_DICE = 21, ROOM_BLACK_MARKET = 22,
+    ROOM_GREED_EXIT = 23, ROOM_PLANETARIUM = 24, ROOM_TELEPORTER = 25, ROOM_TELEPORTER_EXIT = 26,
+    ROOM_SECRET_EXIT = 27, ROOM_BLUE = 28, ROOM_ULTRASECRET = 29, NUM_ROOMTYPES = 30 }
+GridRooms = GridRooms or { ROOM_DEVIL_IDX = -1, ROOM_ERROR_IDX = -2, ROOM_DEBUG_IDX = -3, ROOM_DUNGEON_IDX = -4,
+    ROOM_BOSSRUSH_IDX = -5, ROOM_BLACK_MARKET_IDX = -6, ROOM_MEGA_SATAN_IDX = -7, ROOM_BLUE_WOOM_IDX = -8,
+    ROOM_THE_VOID_IDX = -9, ROOM_SECRET_EXIT_IDX = -10, ROOM_GIDEON_DUNGEON_IDX = -11, ROOM_GENESIS_IDX = -12,
+    ROOM_SECRET_SHOP_IDX = -13, ROOM_ROTGUT_DUNGEON1_IDX = -14, ROOM_ROTGUT_DUNGEON2_IDX = -15,
+    ROOM_BLUE_ROOM_IDX = -16, ROOM_EXTRA_BOSS_IDX = -17, ROOM_ANGEL_SHOP_IDX = -18 }
+LevelStage = LevelStage or { STAGE_NULL = 0, STAGE1_1 = 1, STAGE1_2 = 2, STAGE2_1 = 3, STAGE2_2 = 4, STAGE3_1 = 5,
+    STAGE3_2 = 6, STAGE4_1 = 7, STAGE4_2 = 8, STAGE4_3 = 9, STAGE5 = 10, STAGE6 = 11, STAGE7 = 12, STAGE8 = 13,
+    NUM_STAGES = 14 }
+StageType = StageType or { STAGETYPE_ORIGINAL = 0, STAGETYPE_WOTL = 1, STAGETYPE_AFTERBIRTH = 2,
+    STAGETYPE_GREEDMODE = 3, STAGETYPE_REPENTANCE = 4, STAGETYPE_REPENTANCE_B = 5 }
+LevelCurse = LevelCurse or { CURSE_NONE = 0, CURSE_OF_DARKNESS = 1, CURSE_OF_LABYRINTH = 2, CURSE_OF_THE_LOST = 4,
+    CURSE_OF_THE_UNKNOWN = 8, CURSE_OF_THE_CURSED = 16, CURSE_OF_MAZE = 32, CURSE_OF_BLIND = 64,
+    CURSE_OF_GIANT = 128 }
+PickupVariant = PickupVariant or { PICKUP_NULL = 0, PICKUP_HEART = 10, PICKUP_COIN = 20, PICKUP_KEY = 30,
+    PICKUP_BOMB = 40, PICKUP_THROWABLEBOMB = 41, PICKUP_POOP = 42, PICKUP_CHEST = 50, PICKUP_BOMBCHEST = 51,
+    PICKUP_SPIKEDCHEST = 52, PICKUP_ETERNALCHEST = 53, PICKUP_MIMICCHEST = 54, PICKUP_OLDCHEST = 55,
+    PICKUP_WOODENCHEST = 56, PICKUP_MEGACHEST = 57, PICKUP_HAUNTEDCHEST = 58, PICKUP_LOCKEDCHEST = 60,
+    PICKUP_GRAB_BAG = 69, PICKUP_PILL = 70, PICKUP_LIL_BATTERY = 90, PICKUP_COLLECTIBLE = 100,
+    PICKUP_BROKEN_SHOVEL = 110, PICKUP_SHOPITEM = 150, PICKUP_TAROTCARD = 300, PICKUP_BIGCHEST = 340,
+    PICKUP_TRINKET = 350, PICKUP_REDCHEST = 360, PICKUP_TROPHY = 370, PICKUP_BED = 380, PICKUP_MOMSCHEST = 390 }
+DamageFlag = DamageFlag or {}
+for i, n in ipairs({ "DAMAGE_NOKILL", "DAMAGE_FIRE", "DAMAGE_EXPLOSION", "DAMAGE_LASER", "DAMAGE_ACID",
+    "DAMAGE_RED_HEARTS", "DAMAGE_COUNTDOWN", "DAMAGE_SPIKES", "DAMAGE_CLONES", "DAMAGE_POOP", "DAMAGE_DEVIL",
+    "DAMAGE_ISSAC_HEART", "DAMAGE_TNT", "DAMAGE_INVINCIBLE", "DAMAGE_SPAWN_FLY", "DAMAGE_POISON_BURN",
+    "DAMAGE_CURSED_DOOR", "DAMAGE_TIMER", "DAMAGE_IV_BAG", "DAMAGE_PITFALL", "DAMAGE_CHEST", "DAMAGE_FAKE",
+    "DAMAGE_BOOGER", "DAMAGE_SPAWN_BLACK_HEART", "DAMAGE_CRUSH", "DAMAGE_NO_MODIFIERS", "DAMAGE_SPAWN_RED_HEART",
+    "DAMAGE_SPAWN_COIN", "DAMAGE_NO_PENALTIES", "DAMAGE_SPAWN_TEMP_HEART", "DAMAGE_IGNORE_ARMOR",
+    "DAMAGE_SPAWN_CARD", "DAMAGE_SPAWN_RUNE" }) do
+    if DamageFlag[n] == nil then DamageFlag[n] = 2 ^ (i - 1) end
+end
+DamageFlag.DAMAGE_NOKILL = DamageFlag.DAMAGE_NOKILL or 1
+DoorSlot = DoorSlot or { NO_DOOR_SLOT = -1, LEFT0 = 0, UP0 = 1, RIGHT0 = 2, DOWN0 = 3, LEFT1 = 4, UP1 = 5,
+    RIGHT1 = 6, DOWN1 = 7, NUM_DOOR_SLOTS = 8 }
+Direction = Direction or { NO_DIRECTION = -1, LEFT = 0, UP = 1, RIGHT = 2, DOWN = 3 }
+PlayerType = PlayerType or { PLAYER_POSSESSOR = -1, PLAYER_ISAAC = 0, PLAYER_MAGDALENE = 1, PLAYER_CAIN = 2,
+    PLAYER_JUDAS = 3, PLAYER_BLUEBABY = 4, PLAYER_EVE = 5, PLAYER_SAMSON = 6, PLAYER_AZAZEL = 7, PLAYER_LAZARUS = 8,
+    PLAYER_EDEN = 9, PLAYER_THELOST = 10, PLAYER_LAZARUS2 = 11, PLAYER_BLACKJUDAS = 12, PLAYER_LILITH = 13,
+    PLAYER_KEEPER = 14, PLAYER_APOLLYON = 15, PLAYER_THEFORGOTTEN = 16, PLAYER_THESOUL = 17, PLAYER_BETHANY = 18,
+    PLAYER_JACOB = 19, PLAYER_ESAU = 20 }
+UseFlag = UseFlag or { USE_NOCOSTUME = 1, USE_NOANIM = 2, USE_OWNED = 4, USE_ALLOWNONMAIN = 8, USE_REMOVEACTIVE = 16,
+    USE_CARBATTERY = 32, USE_VOID = 64, USE_MIMIC = 128, USE_NOANNOUNCER = 256, USE_ALLOWWISPSPAWN = 512,
+    USE_CUSTOMVARDATA = 1024, USE_NOHUD = 2048 }
+ActiveSlot = ActiveSlot or { SLOT_PRIMARY = 0, SLOT_SECONDARY = 1, SLOT_POCKET = 2, SLOT_POCKET2 = 3 }
+
 -- ---------- callbacks ----------
 
 local callbacks = {}            -- [id] = { {mod=, fn=, param=}, ... }
 P.callbacks = callbacks
 
 -- callbacks the port raises from another hook: X_INIT is the first update of an entity
-local INIT_OF = { [0] = 27, [6] = 7, [35] = 34, [44] = 43 }          -- NPC, familiar, pickup, projectile
-local NEEDS = { [27] = 0, [7] = 6, [34] = 35, [43] = 44 }
+local INIT_OF = { [0] = 27, [6] = 7, [35] = 34, [44] = 43, [40] = 39, [58] = 57, [48] = 47, [51] = 50, [55] = 54 }
+local NEEDS = {}
+for host, init in pairs(INIT_OF) do NEEDS[init] = host end
 -- what the port can raise at all (others are accepted and logged once: the mod still loads)
-local RAISED = { [0] = true, [1] = true, [2] = true, [4] = true, [6] = true, [7] = true, [8] = true, [9] = true,
-    [11] = true, [15] = true, [27] = true, [31] = true, [34] = true, [35] = true, [43] = true, [44] = true, [69] = true }
-
+local RAISED = {}
+for _, id in ipairs({ 0, 1, 2, 4, 6, 7, 8, 9, 11, 15, 18, 19, 27, 29, 31, 34, 35, 39, 40, 43, 44, 47, 48,
+                      50, 51, 54, 55, 57, 58, 67, 68, 69 }) do RAISED[id] = true end
 local function count(id) return callbacks[id] and #callbacks[id] or 0 end
 
 -- the C hooks ask only when someone listens: an X_INIT listener needs the X_UPDATE hook
@@ -134,11 +188,20 @@ function Isaac.AddCallback(mod, id, fn, param)
     end
     local list = callbacks[id] or {}
     callbacks[id] = list
-    list[#list + 1] = { mod = mod, fn = fn, param = param }
+    local pr = P.adding_priority or 0
+    local at = #list + 1                         -- after every callback of the same or a lower priority (PC order)
+    while at > 1 and list[at - 1].priority > pr do at = at - 1 end
+    table.insert(list, at, { mod = mod, fn = fn, param = param, priority = pr })
     refresh_wants(id)
 end
 
-function Isaac.AddPriorityCallback(mod, id, _priority, fn, param) Isaac.AddCallback(mod, id, fn, param) end
+function Isaac.AddPriorityCallback(mod, id, priority, fn, param)
+    P.adding_priority = tonumber(priority) or 0
+    local ok, err = pcall(Isaac.AddCallback, mod, id, fn, param)
+    P.adding_priority = nil
+    if not ok then error(err, 2) end
+end
+CallbackPriority = CallbackPriority or { IMPORTANT = -200, EARLY = -100, DEFAULT = 0, LATE = 100 }
 
 function Isaac.RemoveCallback(mod, id, fn)
     local list = callbacks[id]
@@ -193,9 +256,11 @@ Isaac.RunCallbackWithParam = function(id, param, ...) return run(id, param, ...)
 
 -- which value the callback's optional param filters on
 local FILTER = {
-    [0] = "Type", [69] = "Type", [27] = "Type", [11] = "Type",
+    [0] = "Type", [69] = "Type", [27] = "Type", [11] = "Type", [29] = "Type", [67] = "Type", [68] = "Type",
     [4] = "Variant", [31] = "Variant", [9] = "Variant", [6] = "Variant", [7] = "Variant",
-    [35] = "Variant", [34] = "Variant", [44] = "Variant", [43] = "Variant",
+    [35] = "Variant", [34] = "Variant", [44] = "Variant", [43] = "Variant", [40] = "Variant", [39] = "Variant",
+    [58] = "Variant", [57] = "Variant", [48] = "Variant", [47] = "Variant", [51] = "Variant", [50] = "Variant",
+    [55] = "Variant", [54] = "Variant",
 }
 
 local seen = {}                 -- [init callback] = { [address] = entity Index }
@@ -235,33 +300,132 @@ function P.Damage(ptr, amount, flags, src, countdown)
     return r ~= false
 end
 
--- run start and player init, seen from the game step (the port has no hook there yet)
-local last_frame, last_game = -1, nil
-local players_seen = {}
+-- ---------- run, level and room changes: seen before each game step ----------
+-- The port has no hook inside the room or level loaders yet; the state they leave
+-- behind is compared before every game step instead, so these callbacks come at the
+-- first update of the new room or level, before any entity of it moves. PC order:
+-- POST_PLAYER_INIT, POST_NEW_LEVEL, POST_NEW_ROOM, POST_GAME_STARTED.
 
-local function new_run()
-    for k in pairs(P.entity_data) do P.entity_data[k] = nil end
-    for k in pairs(seen) do seen[k] = nil end
-    for k in pairs(players_seen) do players_seen[k] = nil end
-    run(15, nil, false)         -- MC_POST_GAME_STARTED(isContinued): the port cannot tell a continue yet
+local GAME_STAGE, GAME_STAGE_TYPE = 0x0, 0x4
+local GAME_ROOMS, DESC_BYTES, DESC_CONFIG = 0x18, 0x100, 0x10       -- spawner_teleport.c
+local GAME_ROOM_COUNT, GAME_ROOM, GAME_ROOM_INDEX, GAME_DIMENSION = 0x21510, 0x21550, 0x21558, 0x21560
+
+local function i32(p, off) return ffi.cast("int32_t *", ffi.cast("uint8_t *", p) + off)[0] end
+local function ptr(p, off) return P.addr(ffi.cast("uintptr_t *", ffi.cast("uint8_t *", p) + off)[0]) end
+
+-- a new floor regenerates its rooms: the stage, its type and the room configs it picked
+local function level_key(g)
+    local n, sum = i32(g, GAME_ROOM_COUNT), 0
+    if n < 0 or n > 512 then n = 0 end
+    for i = 0, n - 1 do sum = (sum + ptr(g, GAME_ROOMS + i * DESC_BYTES + DESC_CONFIG) % 0x100000000) % 0x100000000 end
+    return string.format("%d:%d:%d:%d", i32(g, GAME_STAGE), i32(g, GAME_STAGE_TYPE), n, sum)
 end
 
-function P.Update()
+local function room_key(g)
+    local room = ptr(g, GAME_ROOM)
+    local desc = room ~= 0 and ptr(ffi.cast("uint8_t *", room), 8) or 0
+    return string.format("%d:%d:%x", i32(g, GAME_ROOM_INDEX), i32(g, GAME_DIMENSION), desc)
+end
+
+local last_frame, last_game, last_level, last_room = -1, nil, nil, nil
+local players_seen = {}
+local alive = {}                -- [address] = { Index, dead, snapshot }: for KILL / REMOVE / NPC_DEATH
+
+local function new_run()
+    for k in pairs(P.entity_data) do P.entity_data[k] = nil; P.entity_data_index[k] = nil end
+    for k in pairs(seen) do seen[k] = nil end
+    for k in pairs(players_seen) do players_seen[k] = nil end
+    for k in pairs(alive) do alive[k] = nil end
+    last_level, last_room = nil, nil
+end
+
+function P.PreUpdate()
     local g = api.game()
     if g == nil then return end
     local frame = Game():GetFrameCount()
     local ga = P.addr(g)
-    if ga ~= last_game or frame < last_frame then new_run() end
+    local started = ga ~= last_game or frame < last_frame
+    if started then new_run() end
     last_game, last_frame = ga, frame
     if callbacks[9] and #callbacks[9] > 0 then
         for i = 0, api.player_count() - 1 do
             local p = P.entity(api.player_at(i))
             if p then
                 local k = P.addr(p)
-                if not players_seen[k] then players_seen[k] = true; run(9, p.Variant, p) end
+                if players_seen[k] ~= p.Index then players_seen[k] = p.Index; run(9, p.Variant, p) end
             end
         end
     end
+    local lk = level_key(g)
+    if lk ~= last_level then last_level = lk; last_room = nil; run(18, nil) end
+    local rk = room_key(g)
+    if rk ~= last_room then last_room = rk; run(19, nil) end
+    if started then run(15, nil, false) end      -- isContinued: the port cannot tell a continue yet
+end
+
+-- what is left of an entity once it is gone: the fields a REMOVE callback reads
+local Gone = {}
+local gone_mt = { __index = function(t, k)
+    if Gone[k] then return Gone[k] end
+    return P.missing_fn("Entity:" .. tostring(k) .. " (on an entity already removed)")
+end }
+function Gone.GetData(self) return self._data or {} end
+function Gone.Exists() return false end
+function Gone.IsDead() return true end
+function Gone.GetPtrHash(self) return self._hash end
+function Gone.ToNPC() return nil end
+function Gone.ToPlayer() return nil end
+function Gone.ToPickup() return nil end
+function Gone.ToTear() return nil end
+function Gone.ToEffect() return nil end
+function Gone.ToFamiliar() return nil end
+function Gone.ToBomb() return nil end
+function Gone.ToLaser() return nil end
+function Gone.ToKnife() return nil end
+function Gone.ToProjectile() return nil end
+
+local function snapshot(e, k)
+    return setmetatable({ Type = e.Type, Variant = e.Variant, SubType = e.SubType, Index = e.Index,
+        Position = e.Position, Velocity = e.Velocity, HitPoints = e.HitPoints, MaxHitPoints = e.MaxHitPoints,
+        _hash = k, _data = P.entity_data_index[k] == e.Index and P.entity_data[k] or nil }, gone_mt)
+end
+
+local function track_entities()
+    local want_kill = (callbacks[68] and #callbacks[68] > 0) or (callbacks[29] and #callbacks[29] > 0)
+    local want_remove = callbacks[67] and #callbacks[67] > 0
+    local now = {}
+    for i = 0, api.entity_count() - 1 do
+        local p = api.entity_at(i)
+        if p ~= nil then
+            local u = ffi.cast("uint8_t *", p)
+            local k, idx = P.addr(p), ffi.cast("int32_t *", u + 0x30)[0]
+            local dead = u[0x1c3] ~= 0
+            local a = alive[k]
+            if a == nil or a.Index ~= idx then a = { Index = idx, dead = false }; alive[k] = a end
+            now[k] = true
+            if (want_kill or want_remove) then
+                local e = P.entity(p)
+                if dead and not a.dead and want_kill and e then
+                    run(68, e.Type, e)
+                    if e.Type >= 10 and e.Type < 1000 then run(29, e.Type, e) end
+                end
+                if want_remove and e then a.snap = snapshot(e, k) end
+            end
+            a.dead = dead
+        end
+    end
+    for k, a in pairs(alive) do
+        if not now[k] then
+            alive[k] = nil
+            if a.snap then run(67, a.snap.Type, a.snap) end
+            if P.entity_data_index[k] == a.Index then P.entity_data[k] = nil; P.entity_data_index[k] = nil end
+        end
+    end
+end
+
+function P.Update()
+    if api.game() == nil then return end
+    track_entities()
     run(1, nil)
 end
 

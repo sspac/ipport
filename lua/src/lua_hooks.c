@@ -6,6 +6,7 @@
  * and calls it, so the layers chain instead of fighting over a slot.
  *
  *   vtable slot      the slot's current word is the previous function, ours goes in
+ *                    (one wrapper for every entity class: vt_register, below)
  *   function start   if another layer already put shim_hook's stub there
  *                    (ldr x16,#8; br x16; .quad to), its target becomes the
  *                    previous one and only the target word changes; otherwise
@@ -27,9 +28,10 @@
  *                   only that diagnostic counter is lost; release builds have no trace.
  *   0x4f0ee4        Player::EvaluateItems (ffchars.c hooks its start with shim_hook)
  *   vtable +8*4     Update of Player 0xa8c0b8, Familiar 0xa904b0, NPC 0xa8dd60,
- *                   Pickup 0xa8e760, Projectile 0xa8dc68 (ffminion.c, rangefix.c)
- *   vtable +8*9     NPC::TakeDamage (this, float amount, u64 flags, EntityRef *, int countdown)
- *                   (ffminion.c); EntityRef+0x28 is the source entity
+ *                   Pickup 0xa8e760, Projectile 0xa8dc68 (ffminion.c, rangefix.c);
+ *                   every other entity class is found at run time (vt_scan)
+ *   vtable +8*9     TakeDamage (this, float amount, u64 flags, EntityRef *, int countdown)
+ *                   (ffminion.c, on the NPC vtable); EntityRef+0x28 is the source entity
  *   +0x1958         Player cache flags; EvaluateItems clears them (statsplus.c)
  *
  * The render hook is not here: trace.c's 'X' mark (the HUD pass, where
@@ -37,6 +39,7 @@
  */
 #include <stdint.h>
 #include <string.h>
+#include <stdio.h>
 #include <sys/mman.h>
 #include <android/log.h>
 #include "lua_port.h"
@@ -71,17 +74,6 @@ static int pc_relative(uint32_t w) {
     return 0;
 }
 
-static void *chain_slot(const char *name, unsigned long vt, int slot, void *mine) {
-    unsigned long *at = (unsigned long *) (g_base + vt + 8 * slot);
-    unsigned long was = *at;
-    if (!was) { LOG("lua: %s slot %d is empty - not hooked", name, slot); return NULL; }
-    if (was == (unsigned long) mine) return NULL;           /* installed twice: keep the first chain */
-    *at = (unsigned long) mine;
-    LOG("lua: %s chained (slot %d, previous %s)", name, slot,
-        was - (unsigned long) g_base < 0x1000000 ? "the game's own" : "another layer's");
-    return (void *) was;
-}
-
 static void *chain_start(const char *name, unsigned long off, void *mine) {
     uint32_t *fn = (uint32_t *) (g_base + off);
     if (fn[0] == 0x58000050u && fn[1] == 0xD61F0200u) {       /* shim_hook's stub: take over its target */
@@ -112,7 +104,10 @@ typedef unsigned long (*fn8)(unsigned long, unsigned long, unsigned long, unsign
 static fn8 o_game_update;
 static unsigned long w_game_update(unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3,
                                    unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
+    g_image_closed = 1;                            /* the first update comes long after the image was protected */
+    luaport_on_pre_update();                       /* new run / level / room, before the entities move */
     unsigned long r = o_game_update(a0, a1, a2, a3, a4, a5, a6, a7);
+    vt_scan();
     luaport_on_update();
     return r;
 }
@@ -126,46 +121,142 @@ static void w_evaluate(unsigned long p) {
             if (flags & (1u << bit)) luaport_on_cache(p, 1u << bit);
 }
 
-static void (*o_player_update)(unsigned long);
-static void w_player_update(unsigned long p) {
-    o_player_update(p);
-    if (luaport_wants(LUACB_POST_PEFFECT_UPDATE)) luaport_on_entity(LUACB_POST_PEFFECT_UPDATE, p);
-    if (luaport_wants(LUACB_POST_PLAYER_UPDATE)) luaport_on_entity(LUACB_POST_PLAYER_UPDATE, p);
-}
+/*
+ * Update (slot 4) and TakeDamage (slot 9) are virtuals of the Entity base class,
+ * so their slot numbers are the same in every entity class's vtable: the five
+ * measured vtables above prove the two slots, and any other class (tears,
+ * bombs, lasers, knives, effects, the many NPC subclasses) is found at run time
+ * from a live object's first word, its vtable pointer. One wrapper per slot
+ * serves every class: it looks the object's vtable up to find that class's
+ * previous function.
+ */
+#define MAX_VT          128
+#define ENT_TYPE        0x38
+#define LIST_ARRAY      0x78            /* entity list: the array, the count (eid.c) */
+#define LIST_COUNT      0x84
+unsigned long shim_eid_list_now(void);
 
-static void (*o_familiar_update)(unsigned long);
-static void w_familiar_update(unsigned long e) {
-    o_familiar_update(e);
-    if (luaport_wants(LUACB_FAMILIAR_UPDATE)) luaport_on_entity(LUACB_FAMILIAR_UPDATE, e);
-}
-
-static void (*o_npc_update)(unsigned long);
-static void w_npc_update(unsigned long e) {
-    if (luaport_wants(LUACB_PRE_NPC_UPDATE) && luaport_on_entity(LUACB_PRE_NPC_UPDATE, e)) return;  /* true: the mod replaced the AI */
-    o_npc_update(e);
-    if (luaport_wants(LUACB_NPC_UPDATE)) luaport_on_entity(LUACB_NPC_UPDATE, e);
-}
-
-static void (*o_pickup_update)(unsigned long);
-static void w_pickup_update(unsigned long e) {
-    o_pickup_update(e);
-    if (luaport_wants(LUACB_POST_PICKUP_UPDATE)) luaport_on_entity(LUACB_POST_PICKUP_UPDATE, e);
-}
-
-static void (*o_proj_update)(unsigned long);
-static void w_proj_update(unsigned long e) {
-    o_proj_update(e);
-    if (luaport_wants(LUACB_POST_PROJECTILE_UPDATE)) luaport_on_entity(LUACB_POST_PROJECTILE_UPDATE, e);
-}
-
+typedef void (*fn_update)(unsigned long);
 typedef int (*fn_take)(unsigned long, float, unsigned long long, void *, int);
-static fn_take o_npc_take;
-static int w_npc_take(unsigned long e, float amount, unsigned long long flags, void *ref, int countdown) {
+struct vt { unsigned long vt; fn_update update; fn_take take; };
+static struct vt g_vt[MAX_VT];
+static int g_nvt;
+static int g_vt_full_said;
+
+static struct vt *vt_find(unsigned long vt) {
+    static struct vt *last;
+    if (last && last->vt == vt) return last;
+    for (int i = 0; i < g_nvt; i++) if (g_vt[i].vt == vt) return last = &g_vt[i];
+    return NULL;
+}
+
+/* the PC callback an entity's Update raises after the game's update; -1 none */
+static int post_update_cb(int type) {
+    switch (type) {
+    case 1: return LUACB_POST_PLAYER_UPDATE;      /* and POST_PEFFECT_UPDATE, below */
+    case 2: return LUACB_POST_TEAR_UPDATE;
+    case 3: return LUACB_FAMILIAR_UPDATE;
+    case 4: return LUACB_POST_BOMB_UPDATE;
+    case 5: return LUACB_POST_PICKUP_UPDATE;
+    case 7: return LUACB_POST_LASER_UPDATE;
+    case 8: return LUACB_POST_KNIFE_UPDATE;
+    case 9: return LUACB_POST_PROJECTILE_UPDATE;
+    case 1000: return LUACB_POST_EFFECT_UPDATE;
+    default: return type >= 10 && type < 1000 ? LUACB_NPC_UPDATE : -1;
+    }
+}
+
+static void w_update(unsigned long e) {
+    struct vt *t = vt_find(*(const unsigned long *) e);
+    if (!t || !t->update) return;                  /* cannot happen: only registered vtables carry this wrapper */
+    int type = *(const int *) (e + ENT_TYPE);
+    int npc = type >= 10 && type < 1000;
+    if (npc && luaport_wants(LUACB_PRE_NPC_UPDATE) && luaport_on_entity(LUACB_PRE_NPC_UPDATE, e)) return;  /* true: the mod replaced the AI */
+    t->update(e);
+    if (type == 1 && luaport_wants(LUACB_POST_PEFFECT_UPDATE)) luaport_on_entity(LUACB_POST_PEFFECT_UPDATE, e);
+    int cb = post_update_cb(type);
+    if (cb >= 0 && luaport_wants(cb)) luaport_on_entity(cb, e);
+}
+
+static int w_take(unsigned long e, float amount, unsigned long long flags, void *ref, int countdown) {
+    struct vt *t = vt_find(*(const unsigned long *) e);
+    if (!t || !t->take) return 0;
     if (luaport_wants(LUACB_ENTITY_TAKE_DMG)) {
         unsigned long src = ref ? *(const unsigned long *) ((const unsigned char *) ref + REF_SOURCE) : 0;
         if (!luaport_on_damage(e, amount, flags, src, countdown)) return 0;   /* a callback returned false */
     }
-    return o_npc_take(e, amount, flags, ref, countdown);
+    return t->take(e, amount, flags, ref, countdown);
+}
+
+/* the protection of the page holding p, from /proc/self/maps; -1 unknown */
+static int prot_of(unsigned long p) {
+    FILE *f = fopen("/proc/self/maps", "r");
+    if (!f) return -1;
+    char line[512];
+    int prot = -1;
+    while (fgets(line, sizeof(line), f)) {
+        unsigned long lo, hi; char perm[8];
+        if (sscanf(line, "%lx-%lx %7s", &lo, &hi, perm) != 3) continue;
+        if (p >= lo && p < hi) {
+            prot = (perm[0] == 'r' ? PROT_READ : 0) | (perm[1] == 'w' ? PROT_WRITE : 0) | (perm[2] == 'x' ? PROT_EXEC : 0);
+            break;
+        }
+    }
+    fclose(f);
+    return prot;
+}
+
+/*
+ * One word of a vtable. At load the image is still writable; later (a class
+ * first seen in a run) its page is opened for the write and given back the
+ * protection it had - vtables are data, so no cache flush is needed.
+ */
+static int g_image_closed;
+static int put_word(unsigned long *at, unsigned long v) {
+    if (!g_image_closed) { *at = v; return 1; }
+    unsigned long page = (unsigned long) at & ~4095UL;
+    int prot = prot_of((unsigned long) at);
+    if (prot < 0) return 0;
+    if (prot & PROT_WRITE) { *at = v; return 1; }
+    if (mprotect((void *) page, 4096, prot | PROT_WRITE) != 0) return 0;
+    *at = v;
+    mprotect((void *) page, 4096, prot);
+    return 1;
+}
+
+static void vt_register(unsigned long vt, const char *name) {
+    if (vt_find(vt)) return;
+    if (g_nvt >= MAX_VT) { if (!g_vt_full_said++) LOG("lua: more than %d entity classes - the rest are not hooked", MAX_VT); return; }
+    unsigned long *slots = (unsigned long *) vt;
+    unsigned long up = slots[SLOT_UPDATE], tk = slots[SLOT_TAKE_DAMAGE];
+    if (!up || !tk || up == (unsigned long) w_update || tk == (unsigned long) w_take) return;
+    struct vt *t = &g_vt[g_nvt];
+    t->vt = vt; t->update = (fn_update) up; t->take = (fn_take) tk;
+    g_nvt++;                                       /* registered BEFORE the slots point at the wrappers */
+    int ok = put_word(&slots[SLOT_UPDATE], (unsigned long) w_update);
+    ok &= put_word(&slots[SLOT_TAKE_DAMAGE], (unsigned long) w_take);
+    LOG("lua: %s vtable %#lx chained (update, take damage)%s", name, vt - (unsigned long) g_base, ok ? "" : " - FAILED to write");
+}
+
+/* every update: classes not seen before, from the room's live entities */
+static void vt_scan(void) {
+    unsigned long list = shim_eid_list_now();
+    if (!list) return;
+    const unsigned long *arr = *(const unsigned long *const *) (list + LIST_ARRAY);
+    int n = *(const int *) (list + LIST_COUNT);
+    if (!arr || n <= 0 || n > 4096) return;
+    unsigned long lo = (unsigned long) g_base, prev = 0;
+    for (int i = 0; i < n; i++) {
+        unsigned long e = arr[i];
+        if (!e) continue;
+        unsigned long vt = *(const unsigned long *) e;
+        if (vt == prev) continue;
+        prev = vt;
+        if (vt - lo >= 0x1000000UL || vt_find(vt)) continue;   /* only the game's own classes */
+        char name[32];
+        snprintf(name, sizeof(name), "entity type %d", *(const int *) (e + ENT_TYPE));
+        vt_register(vt, name);
+    }
 }
 
 /* at load, before the image is closed; loader.c calls it after the Fiend Folio installs */
@@ -175,11 +266,10 @@ void shim_lua_install(unsigned char *base) {
     void *p;
     if ((p = chain_start("Game::Update", FN_GAME_UPDATE, (void *) w_game_update))) o_game_update = (fn8) p;
     if ((p = chain_start("Player::EvaluateItems", FN_EVALUATE_ITEMS, (void *) w_evaluate))) o_evaluate = (void (*)(unsigned long)) p;
-    if ((p = chain_slot("Player::Update", PLAYER_VTABLE, SLOT_UPDATE, (void *) w_player_update))) o_player_update = (void (*)(unsigned long)) p;
-    if ((p = chain_slot("Familiar::Update", FAMILIAR_VTABLE, SLOT_UPDATE, (void *) w_familiar_update))) o_familiar_update = (void (*)(unsigned long)) p;
-    if ((p = chain_slot("NPC::Update", NPC_VTABLE, SLOT_UPDATE, (void *) w_npc_update))) o_npc_update = (void (*)(unsigned long)) p;
-    if ((p = chain_slot("Pickup::Update", PICKUP_VTABLE, SLOT_UPDATE, (void *) w_pickup_update))) o_pickup_update = (void (*)(unsigned long)) p;
-    if ((p = chain_slot("Projectile::Update", PROJ_VTABLE, SLOT_UPDATE, (void *) w_proj_update))) o_proj_update = (void (*)(unsigned long)) p;
-    if ((p = chain_slot("NPC::TakeDamage", NPC_VTABLE, SLOT_TAKE_DAMAGE, (void *) w_npc_take))) o_npc_take = (fn_take) p;
+    vt_register((unsigned long) base + PLAYER_VTABLE, "Player");
+    vt_register((unsigned long) base + FAMILIAR_VTABLE, "Familiar");
+    vt_register((unsigned long) base + NPC_VTABLE, "NPC");
+    vt_register((unsigned long) base + PICKUP_VTABLE, "Pickup");
+    vt_register((unsigned long) base + PROJ_VTABLE, "Projectile");
     luaport_hooks_ready(o_game_update != NULL);
 }

@@ -49,6 +49,7 @@ struct PortApi {
     int (*grid_spawn)(int, int, int, unsigned, int);
     void (*set_wants)(int, int);
     int (*key_state)(int, int);
+    void *(*base)(void);
 };
 ]]
 
@@ -82,6 +83,24 @@ function P.stub_object(name)
         __index = function(_, k) return P.missing_fn(name .. ":" .. tostring(k)) end,
         __tostring = function() return name .. " (not on the Android port yet)" end,
     })
+end
+
+-- A game function by its image offset, typed for an FFI call (only offsets the port measured).
+local fn_cache = {}
+function P.fn(off, ctype)
+    local k = off .. ctype
+    local f = fn_cache[k]
+    if f == nil then
+        f = ffi.cast(ctype, ffi.cast("uint8_t *", P.api.base()) + off)
+        fn_cache[k] = f
+    end
+    return f
+end
+
+-- A virtual of an object: slot n of the vtable at its first word.
+function P.virtual(obj, slot, ctype)
+    local vt = ffi.cast("void ***", obj)[0]
+    return ffi.cast(ctype, vt[slot])
 end
 
 -- Pointer -> plain number key (arm64 user addresses fit a double's 53 bits).
