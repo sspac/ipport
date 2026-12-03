@@ -67,50 +67,62 @@ Callbacks raised (PC ids):
 
 | id | callback | from |
 |---|---|---|
-| 0 / 69 | `MC_NPC_UPDATE` / `MC_PRE_NPC_UPDATE` (true skips the game's update) | NPC vtable Update |
+| 0 / 69 / 27 | `MC_NPC_UPDATE` / `MC_PRE_NPC_UPDATE` (true skips the game's update) / `MC_POST_NPC_INIT` | Update slot of every NPC class |
 | 1 | `MC_POST_UPDATE` | Game::Update (30 per second, as on PC) |
 | 2 | `MC_POST_RENDER` | the HUD pass |
-| 4 / 31 | `MC_POST_PEFFECT_UPDATE` / `MC_POST_PLAYER_UPDATE` | Player vtable Update |
-| 6 / 7 | `MC_FAMILIAR_UPDATE` / `MC_FAMILIAR_INIT` | Familiar vtable Update |
+| 4 / 31 / 9 | `MC_POST_PEFFECT_UPDATE` / `MC_POST_PLAYER_UPDATE` / `MC_POST_PLAYER_INIT` | Player Update slot |
+| 6 / 7 | familiar update / init | Familiar Update slot |
+| 35 / 34, 44 / 43 | pickup, projectile update / init | their Update slots |
+| 40 / 39, 58 / 57, 48 / 47, 51 / 50, 55 / 54 | tear, bomb, laser, knife, effect update / init | their Update slots, found at run time |
 | 8 | `MC_EVALUATE_CACHE` (one call per flag, after the game's own evaluation) | Player::EvaluateItems |
-| 9 | `MC_POST_PLAYER_INIT` | first update of a new player |
-| 11 | `MC_ENTITY_TAKE_DMG` (false cancels) | NPC vtable TakeDamage |
-| 15 | `MC_POST_GAME_STARTED` (`isContinued` is always false) | new run detected at update |
-| 27 | `MC_POST_NPC_INIT` | first update of a new NPC |
-| 34 / 35 | `MC_POST_PICKUP_INIT` / `MC_POST_PICKUP_UPDATE` | Pickup vtable Update |
-| 43 / 44 | `MC_POST_PROJECTILE_INIT` / `MC_POST_PROJECTILE_UPDATE` | Projectile vtable Update |
+| 11 | `MC_ENTITY_TAKE_DMG` (false cancels), every entity class, players too | TakeDamage slot |
+| 18 / 19 | `MC_POST_NEW_LEVEL` / `MC_POST_NEW_ROOM` | before the first game step of the new floor / room |
+| 15 | `MC_POST_GAME_STARTED` (`isContinued` is always false) | new run, after NEW_LEVEL and NEW_ROOM as on PC |
+| 68 / 29 | `MC_POST_ENTITY_KILL` / `MC_POST_NPC_DEATH` | the entity's dead flag, seen after the game step |
+| 67 | `MC_POST_ENTITY_REMOVE` (a snapshot: Type, Variant, SubType, Position, GetData...) | the entity left the room's list |
+
+Update and TakeDamage are Entity virtuals (vtable slots 4 and 9): one wrapper serves
+every class. The five classes the port measured are hooked at load; any other class
+(tears, bombs, lasers, effects, each NPC subclass) the first time one of its objects
+is seen in a room (`lua: entity type N vtable ... chained` in logcat).
 
 Filters work as on PC (entity type for NPC callbacks, variant for the others).
 
-API: `RegisterMod`, `mod:AddCallback/RemoveCallback/SaveData/LoadData/HasData/RemoveData`,
-`include`, `require`; `Vector` (all operators and methods), `Color`, `KColor`, `RNG`;
+API: `RegisterMod`, `mod:AddCallback/AddPriorityCallback/RemoveCallback/SaveData/LoadData/
+HasData/RemoveData`, `include`, `require`; `Vector`, `Color`, `KColor`, `RNG`;
 `Isaac.GetPlayer/Spawn/RenderText/RenderScaledText/GetTextWidth/DebugString/
 ConsoleOutput/WorldToScreen/GetRoomEntities/FindByType/CountEntities/FindInRadius/
-GetFrameCount/GetPlayerTypeByName(stub)`; `Game():GetPlayer/GetLevel/GetRoom/
-GetFrameCount/Spawn/Difficulty/GetNumPlayers`; `Level:GetStage/GetStageType/GetCurses`;
-`Room:GetGridIndex/GetGridCollision/GetGridCollisionAtPos/GetGridWidth/GetGridHeight/
-GetGridSize/SpawnGridEntity`; `Input.IsActionPressed/IsActionTriggered`; `Font`, `Sprite`
-(Load, Play, SetFrame, Update, Render, ReplaceSpritesheet, LoadGraphics, Scale);
-entity fields (Position, Velocity, HitPoints, Type/Variant/SubType, flags, ...),
-`GetData`, `GetPtrHash`, the `To*` casts, `TakeDamage` (NPCs); player stats (Damage,
-MaxFireDelay, ShotSpeed, TearRange, MoveSpeed, Luck, CanFly, TearFlags low 64 bits),
-`HasCollectible`, `GetCollectibleNum`, `AddCollectible`, `RemoveCollectible`,
-`AddTrinket`, `AddCard`, `GetTrinketMultiplier`, `Add*Hearts`, `AddCoins/Bombs/Keys`,
-`Get*`, `AddCacheFlags`, `EvaluateItems`, `Teleport`.
+GetFrameCount`; `Game():GetPlayer/GetLevel/GetRoom/GetFrameCount/Spawn/Difficulty/
+GetNumPlayers/ChangeRoom`; `Level:GetStage/GetStageType/GetCurses/GetCurrentRoomIndex/
+GetPreviousRoomIndex/GetStartingRoomIndex/GetCurrentRoomDesc/GetRoomByIdx/GetRooms/
+ChangeRoom`; `RoomDescriptor.GridIndex/SafeGridIndex/ListIndex/Flags/Clear/Data`
+(`RoomConfig.Type/Subtype/Shape`); `Room:GetType/GetRoomShape/IsClear/GetCenterPos/
+GetGridIndex/GetGridCollision/GetGridCollisionAtPos/GetGridWidth/GetGridHeight/
+GetGridSize/SpawnGridEntity`; `Input.IsActionPressed/IsActionTriggered/IsButtonPressed/
+IsButtonTriggered` (keyboard); `SFXManager():Play/Stop`; `MusicManager():Play/
+Crossfade/GetCurrentMusicID`; `Font`, `Sprite`; entity fields, `GetData`, `GetPtrHash`,
+`Remove`, `IsActiveEnemy` (the game's own test), the `To*` casts, `TakeDamage`; player
+stats and the item, heart and pickup functions.
+
+Enums when `enums.lua` is absent: ModCallbacks, CacheFlag, EntityType, ButtonAction,
+EntityFlag, collision classes, Keyboard, RoomShape, RoomType, GridRooms, LevelStage,
+StageType, LevelCurse, PickupVariant, DamageFlag, DoorSlot, Direction, PlayerType,
+UseFlag, ActiveSlot, CallbackPriority. `CollectibleType`, `TrinketType`, `Card`,
+`PillEffect`, `SoundEffect` and `Music` need the PC `enums.lua`.
 
 ## What is missing (next steps)
 
-- callbacks: `POST_NEW_ROOM`, `POST_NEW_LEVEL`, player `TakeDamage`, `USE_ITEM`,
-  `USE_CARD`, `USE_PILL`, `PRE_*_COLLISION`, per-entity render callbacks,
-  `POST_ENTITY_REMOVE/KILL`, `PRE_GAME_EXIT`, `GET_SHADER_PARAMS`;
-- `Isaac.GetItemIdByName` and the other lookups by name (they need the XML tables of
-  the loaded mods, which the resource installer does not expose yet);
-- `ItemConfig`, `ItemPool`, `SFXManager`, `MusicManager`, `HUD`, `Seeds` are stubs;
-- `Entity:Remove/Kill`, `Die`, `AddVelocity`;
-- `RNG` is a correct xorshift, but not bit-identical to the PC game's;
-- `isContinued` is always false; INIT callbacks fire at the entity's first update
-  rather than inside its constructor;
-- Lua 5.3 bit operators on cdata are untested on a device (they pass on x86-64).
+These need offsets measured in the game image (`work/isaac.arm64`):
+
+- callbacks: `USE_ITEM`, `PRE_USE_ITEM`, `USE_CARD`, `USE_PILL`, `PRE_*_COLLISION`,
+  per-entity render callbacks, `POST_FIRE_TEAR`, `PRE_GAME_EXIT`, `POST_CURSE_EVAL`,
+  `INPUT_ACTION`, `PRE_ENTITY_SPAWN`, `GET_SHADER_PARAMS`, the pool/pickup selection ones;
+- `RoomDescriptor.VisitedCount`, `DisplayFlags` and the rest; `Room:GetDoor`, `GetGridEntity`;
+- `Entity:Kill/Die`, `ItemConfig`, `ItemPool`, `HUD`, `Seeds`, `Isaac.GetItemIdByName`;
+- `isContinued`; INIT callbacks fire at the entity's first update, NEW_ROOM / NEW_LEVEL
+  at the first game step of the room (one step after PC), KILL when the dead flag is
+  first seen after a step;
+- `RNG` is not bit-identical to the PC game's.
 
 ## Adding an API function
 
@@ -132,6 +144,10 @@ the id in `RAISED` (plus `FILTER` when it has one) in `40_mods.lua`.
 - `shim_lua_install` runs last among the layers, while the image is still writable;
   its hooks chain after FF's (a slot or a `shim_hook` stub already there is followed,
   not replaced).
+- Vtables of classes first seen at run time are written with their page opened and
+  closed again (`put_word`, protection read from `/proc/self/maps`).
+- Lua can call measured game functions directly: `P.fn(offset, "C type")` and
+  `P.virtual(obj, slot, "C type")` (FFI); no C change is needed for those.
 - In report builds the '6' trace of `0x88f880` is refused ("a branch at the start")
   because our stub is already there; only that diagnostic counter is lost.
 - With no Lua mods registered for a callback, each hook costs one load and one branch.
