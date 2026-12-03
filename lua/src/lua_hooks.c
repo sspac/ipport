@@ -414,6 +414,16 @@ static void vt_scan(void) {
  * x = (i % w) * 40 + 40, y = (i / w) * 40 + 120 (0x59e77c..0x59e7a0). It also starts the big
  * chest, the trophy and the Beast's ending: PRE_SPAWN_CLEAN_AWARD returning true skips it all, as on PC.
  */
+/*
+ * Pickup selection (measured 2026-12-03): Pickup::Init 0x716bb4 (pickup, type, variant,
+ * subtype, seed; the Pickup vtable's slot 2, which Game::Spawn calls at 0x88fdb0) picks the
+ * real variant / subtype with 0x715178 (seed, int *variant, int *subtype, 1, 0) at 0x716d5c,
+ * before anything is loaded for them; 0x715178 has three other callers (the shop re-roll at
+ * 0x716e00, 0x71676c, 0x65a82c), which raise nothing.
+ */
+#define FN_PICKUP_INIT      0x716bb4
+#define FN_PICKUP_SELECT    0x715178
+#define AT_INIT_SELECTED    0x716d60
 #define FN_CLEAR_AWARD      0x59e6fc
 #define ROOM_DESC           0x08
 #define ROOM_GRID_W         0x14
@@ -479,6 +489,29 @@ static unsigned long w_game_continue(unsigned long a0, unsigned long a1, unsigne
                                      unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
     luaport_run_continued = 1;
     return o_game_continue(a0, a1, a2, a3, a4, a5, a6, a7);
+}
+
+static fn8 o_pickup_init;
+typedef int (*fn_select)(unsigned long, int *, int *, int, int);
+static fn_select o_pickup_select;
+static unsigned long g_init_pickup;                /* the pickup inside Pickup::Init, for its selection */
+
+static unsigned long w_pickup_init(unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3,
+                                   unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
+    unsigned long was = g_init_pickup;
+    g_init_pickup = a0;
+    unsigned long r = o_pickup_init(a0, a1, a2, a3, a4, a5, a6, a7);
+    g_init_pickup = was;
+    return r;
+}
+
+static int w_pickup_select(unsigned long seed, int *variant, int *subtype, int a3, int a4) {
+    int r = o_pickup_select(seed, variant, subtype, a3, a4);
+    if ((r & 1) && g_init_pickup
+        && (unsigned long) __builtin_return_address(0) - (unsigned long) g_base == AT_INIT_SELECTED
+        && luaport_wants(LUACB_POST_PICKUP_SELECTION))
+        luaport_on_pickup_selection(g_init_pickup, variant, subtype);
+    return r;
 }
 
 static fn8 o_clear_award;
@@ -638,6 +671,8 @@ void shim_lua_install(unsigned char *base) {
     if ((p = chain_start("Game::Update", FN_GAME_UPDATE, (void *) w_game_update))) o_game_update = (fn8) p;
     if ((p = chain_start("Player::EvaluateItems", FN_EVALUATE_ITEMS, (void *) w_evaluate))) o_evaluate = (void (*)(unsigned long)) p;
     if ((p = chain_start("Game::Spawn", FN_GAME_SPAWN, (void *) w_spawn))) o_spawn = (fn_spawn) p;
+    if ((p = chain_start("Pickup::Init", FN_PICKUP_INIT, (void *) w_pickup_init))) o_pickup_init = (fn8) p;
+    if ((p = chain_start("the pickup selection", FN_PICKUP_SELECT, (void *) w_pickup_select))) o_pickup_select = (fn_select) p;
     if ((p = chain_start("Room::SpawnClearAward", FN_CLEAR_AWARD, (void *) w_clear_award))) o_clear_award = (fn8) p;
     if ((p = chain_start("Game::End", FN_GAME_END, (void *) w_game_end))) o_game_end = (fn8) p;
     if ((p = chain_start("Game::Exit", FN_GAME_EXIT, (void *) w_game_exit))) o_game_exit = (fn8) p;

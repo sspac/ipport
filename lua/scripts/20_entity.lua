@@ -212,6 +212,12 @@ function P.entity(p)
     return ffi.cast(classes[cname].ptr, p)
 end
 
+-- an entity whose class is known before its Type is written (inside its own Init)
+function P.entity_as(p, cname)
+    if P.isnull(p) then return nil end
+    return ffi.cast(classes[cname].ptr, p)
+end
+
 local function base(self) return ffi.cast(Entity.ptr, self) end
 
 function Entity.methods.Exists(self) return self._exists ~= 0 end

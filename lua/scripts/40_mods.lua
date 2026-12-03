@@ -176,7 +176,7 @@ local RAISED = {}
 for _, id in ipairs({ 0, 1, 2, 4, 6, 7, 8, 9, 11, 15, 18, 19, 27, 29, 31, 34, 35, 39, 40, 43, 44, 47, 48,
                       50, 51, 54, 55, 57, 58, 67, 68, 69,
                       25, 26, 28, 30, 32, 33, 36, 38, 41, 42, 45, 46, 49, 52, 53, 56, 59, 60,
-                      3, 5, 10, 23, 61, 24, 20, 62, 63, 64, 65, 66, 13, 12, 16, 17, 70 }) do RAISED[id] = true end
+                      3, 5, 10, 23, 61, 24, 20, 62, 63, 64, 65, 66, 13, 12, 16, 17, 70, 37 }) do RAISED[id] = true end
 local function count(id) return callbacks[id] and #callbacks[id] or 0 end
 
 -- the C hooks ask only when someone listens: an X_INIT listener needs the X_UPDATE hook
@@ -351,6 +351,17 @@ function P.Input(hook, action, controller)
     if hook == 2 then return tonumber(r) end
     if type(r) == "boolean" then return r end
     return nil
+end
+
+-- POST_PICKUP_SELECTION (pickup, variant, subtype): {variant, subtype} replaces the choice
+-- (no filter on PC). Raised inside Pickup::Init, before the pickup's own fields are set.
+function P.PickupSelection(ptr, variant, subtype)
+    if count(37) == 0 then return nil end
+    local r = run(37, nil, P.entity_as(ptr, "EntityPickup"), variant, subtype)
+    if type(r) ~= "table" then return nil end
+    local v, s = tonumber(r[1]), tonumber(r[2])
+    if not (v and s) then return nil end
+    return math.floor(v), math.floor(s)
 end
 
 -- the pool callbacks; a number returned replaces the game's pick (PC order of arguments)

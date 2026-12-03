@@ -167,6 +167,9 @@ int main(int argc, char **argv) {
     int end_out = 0;
     luaport_on_pool(LUACB_POST_GAME_END, 0, 1, 0, 0, 0, &end_out);
     luaport_on_pool(LUACB_PRE_GAME_EXIT, 0, 1, 0, 0, 0, &end_out);
+    int sel_v = 20, sel_s = 1;
+    int sel = luaport_on_pickup_selection((unsigned long) players[0], &sel_v, &sel_s);
+    CHECK(sel == 1 && sel_v == 10 && sel_s == 3, "POST_PICKUP_SELECTION: %d %d.%d", sel, sel_v, sel_s);
     int award_out = 0;
     int award = luaport_on_pool(LUACB_PRE_SPAWN_CLEAN_AWARD, 0, 12345, 320, 280, 0, &award_out);
     CHECK(award == 1 && award_out == 1, "PRE_SPAWN_CLEAN_AWARD: %d %d", award, award_out);

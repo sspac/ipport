@@ -24,6 +24,7 @@ enum {
     LUACB_GET_CARD = 20, LUACB_PRE_GET_COLLECTIBLE = 62, LUACB_POST_GET_COLLECTIBLE = 63,
     LUACB_INPUT_ACTION = 13, LUACB_POST_CURSE_EVAL = 12,
     LUACB_POST_GAME_END = 16, LUACB_PRE_GAME_EXIT = 17, LUACB_PRE_SPAWN_CLEAN_AWARD = 70,
+    LUACB_POST_PICKUP_SELECTION = 37,
     LUACB_GET_PILL_COLOR = 64, LUACB_GET_PILL_EFFECT = 65, LUACB_GET_TRINKET = 66,
     LUACB_POST_FAMILIAR_RENDER = 25, LUACB_PRE_FAMILIAR_COLLISION = 26, LUACB_POST_NPC_RENDER = 28,
     LUACB_PRE_NPC_COLLISION = 30, LUACB_POST_PLAYER_RENDER = 32, LUACB_PRE_PLAYER_COLLISION = 33,
@@ -51,6 +52,8 @@ int luaport_on_collision(int cb, unsigned long e, unsigned long other, int low);
 int luaport_on_use(int cb, unsigned long player, int id, int flags, int slot, int extra);
 /* INPUT_ACTION (hook 0 pressed, 1 triggered, 2 value): 1 and *out when a mod answered */
 int luaport_on_input(int hook, int action, int controller, float *out);
+/* POST_PICKUP_SELECTION: 1 when a mod replaced the variant / subtype (written back) */
+int luaport_on_pickup_selection(unsigned long pickup, int *variant, int *subtype);
 /* the GET_* pool callbacks: 1 and *out when a mod returned a replacement id */
 int luaport_on_pool(int cb, int result, int a, int b, int c, int d, int *out);
 /* PRE_ENTITY_SPAWN: 1 when a mod replaced type / variant / subtype / seed (written back) */
