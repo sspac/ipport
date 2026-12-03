@@ -35,7 +35,7 @@ ModCallbacks = ModCallbacks or {
     MC_POST_BOMB_RENDER = 59, MC_PRE_BOMB_COLLISION = 60, MC_POST_FIRE_TEAR = 61, MC_PRE_GET_COLLECTIBLE = 62,
     MC_POST_GET_COLLECTIBLE = 63, MC_GET_PILL_COLOR = 64, MC_GET_PILL_EFFECT = 65, MC_GET_TRINKET = 66,
     MC_POST_ENTITY_REMOVE = 67, MC_POST_ENTITY_KILL = 68, MC_PRE_NPC_UPDATE = 69, MC_PRE_SPAWN_CLEAN_AWARD = 70,
-    MC_PRE_ROOM_ENTITY_SPAWN = 71,
+    MC_PRE_ROOM_ENTITY_SPAWN = 71, MC_PRE_ENTITY_DEVOLVE = 72, MC_PRE_MOD_UNLOAD = 73,
 }
 CacheFlag = CacheFlag or {
     CACHE_DAMAGE = 1, CACHE_FIREDELAY = 2, CACHE_SHOTSPEED = 4, CACHE_RANGE = 8, CACHE_SPEED = 16,
@@ -176,7 +176,7 @@ local RAISED = {}
 for _, id in ipairs({ 0, 1, 2, 4, 6, 7, 8, 9, 11, 15, 18, 19, 27, 29, 31, 34, 35, 39, 40, 43, 44, 47, 48,
                       50, 51, 54, 55, 57, 58, 67, 68, 69,
                       25, 26, 28, 30, 32, 33, 36, 38, 41, 42, 45, 46, 49, 52, 53, 56, 59, 60,
-                      3, 5, 10, 23, 61, 24, 20, 62, 63, 64, 65, 66, 13, 12, 16, 17, 70, 37 }) do RAISED[id] = true end
+                      3, 5, 10, 23, 61, 24, 20, 62, 63, 64, 65, 66, 13, 12, 16, 17, 70, 37, 72 }) do RAISED[id] = true end
 local function count(id) return callbacks[id] and #callbacks[id] or 0 end
 
 -- the C hooks ask only when someone listens: an X_INIT listener needs the X_UPDATE hook

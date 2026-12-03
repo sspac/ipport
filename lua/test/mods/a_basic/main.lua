@@ -167,6 +167,7 @@ mod:AddCallback(ModCallbacks.MC_POST_PICKUP_SELECTION, function(_, pickup, v, st
     check(pickup ~= nil and v == 20, "POST_PICKUP_SELECTION args")
     if v == 20 then return { 10, 3 } end
 end)
+mod:AddCallback(ModCallbacks.MC_PRE_ENTITY_DEVOLVE, function(_, e) return e ~= nil end)
 local prio = {}
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)

@@ -421,6 +421,12 @@ static void vt_scan(void) {
  * before anything is loaded for them; 0x715178 has three other callers (the shop re-roll at
  * 0x716e00, 0x71676c, 0x65a82c), which raise nothing.
  */
+/*
+ * Game::DevolveEnemy 0x895180 (game, entity), measured 2026-12-03: the D10 (UseActiveItem's
+ * case 285, jump table 0x953e24 -> 0x58b298) collects the active enemies and calls it for
+ * each at 0x58b328; its other caller is 0x8568a0. PRE_ENTITY_DEVOLVE true leaves the entity.
+ */
+#define FN_DEVOLVE          0x895180
 #define FN_PICKUP_INIT      0x716bb4
 #define FN_PICKUP_SELECT    0x715178
 #define AT_INIT_SELECTED    0x716d60
@@ -489,6 +495,14 @@ static unsigned long w_game_continue(unsigned long a0, unsigned long a1, unsigne
                                      unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
     luaport_run_continued = 1;
     return o_game_continue(a0, a1, a2, a3, a4, a5, a6, a7);
+}
+
+static fn8 o_devolve;
+
+static unsigned long w_devolve(unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3,
+                               unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
+    if (a1 && luaport_wants(LUACB_PRE_ENTITY_DEVOLVE) && luaport_on_entity(LUACB_PRE_ENTITY_DEVOLVE, a1)) return 0;
+    return o_devolve(a0, a1, a2, a3, a4, a5, a6, a7);
 }
 
 static fn8 o_pickup_init;
@@ -671,6 +685,7 @@ void shim_lua_install(unsigned char *base) {
     if ((p = chain_start("Game::Update", FN_GAME_UPDATE, (void *) w_game_update))) o_game_update = (fn8) p;
     if ((p = chain_start("Player::EvaluateItems", FN_EVALUATE_ITEMS, (void *) w_evaluate))) o_evaluate = (void (*)(unsigned long)) p;
     if ((p = chain_start("Game::Spawn", FN_GAME_SPAWN, (void *) w_spawn))) o_spawn = (fn_spawn) p;
+    if ((p = chain_start("Game::DevolveEnemy", FN_DEVOLVE, (void *) w_devolve))) o_devolve = (fn8) p;
     if ((p = chain_start("Pickup::Init", FN_PICKUP_INIT, (void *) w_pickup_init))) o_pickup_init = (fn8) p;
     if ((p = chain_start("the pickup selection", FN_PICKUP_SELECT, (void *) w_pickup_select))) o_pickup_select = (fn_select) p;
     if ((p = chain_start("Room::SpawnClearAward", FN_CLEAR_AWARD, (void *) w_clear_award))) o_clear_award = (fn8) p;
