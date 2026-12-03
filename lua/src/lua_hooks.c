@@ -384,6 +384,19 @@ static void vt_scan(void) {
  * reached by the game's wrappers 0x671c5c / 0x671c6c / 0x671c7c and directly (menus): 282,
  * 385 and 34 callers. No layer hooks their starts (loader.c rewrites some call sites only).
  */
+/*
+ * Curses (measured 2026-12-03): the new floor's builder 0x6d7d40 (level in x19 = Game) rolls
+ * them into Level+0xc from 0x6d8104 (cleared) to 0x6d82d0 (Black Candle, the seed effects,
+ * the Lost), then generates the layout. Its first call after the roll that we can hook at
+ * the start is 0x753a38 (Game+0x21b78) at 0x6d82f0 (returns to 0x6d82f4); its other caller
+ * 0x6db6f4 is the continue path, which restores curses rather than rolling them. So
+ * POST_CURSE_EVAL comes from there, after every curse is known, before the layout
+ * (0x6d8c6c and on) that Curse of the Labyrinth changes.
+ */
+#define FN_AFTER_CURSES     0x753a38
+#define AT_CURSES_ROLLED    0x6d82f4
+#define AFTER_CURSES_ARG    0x21b78
+#define LEVEL_CURSES        0x0c
 #define FN_ACTION_PRESSED   0x8b64f8
 #define FN_ACTION_TRIGGERED 0x8b6600
 #define FN_ACTION_VALUE     0x8b6728
@@ -414,6 +427,19 @@ static unsigned long w_spawn(unsigned long game, int type, int variant, const fl
     if (luaport_wants(LUACB_PRE_ENTITY_SPAWN))
         luaport_on_pre_spawn(&type, &variant, &subtype, &seed, pos, vel, spawner);
     return o_spawn(game, type, variant, pos, vel, spawner, subtype, seed, flag);
+}
+
+typedef unsigned long (*fn_after_curses)(unsigned long, unsigned long, unsigned long, unsigned long);
+static fn_after_curses o_after_curses;
+
+static unsigned long w_after_curses(unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3) {
+    if ((unsigned long) __builtin_return_address(0) - (unsigned long) g_base == AT_CURSES_ROLLED
+        && luaport_wants(LUACB_POST_CURSE_EVAL)) {
+        unsigned *curses = (unsigned *) (a0 - AFTER_CURSES_ARG + LEVEL_CURSES);
+        int out;
+        if (luaport_on_pool(LUACB_POST_CURSE_EVAL, (int) *curses, 0, 0, 0, 0, &out)) *curses = (unsigned) out;
+    }
+    return o_after_curses(a0, a1, a2, a3);
 }
 
 typedef int (*fn_action)(unsigned long, int, int, int *);
@@ -534,6 +560,7 @@ void shim_lua_install(unsigned char *base) {
     if ((p = chain_start("Game::Update", FN_GAME_UPDATE, (void *) w_game_update))) o_game_update = (fn8) p;
     if ((p = chain_start("Player::EvaluateItems", FN_EVALUATE_ITEMS, (void *) w_evaluate))) o_evaluate = (void (*)(unsigned long)) p;
     if ((p = chain_start("Game::Spawn", FN_GAME_SPAWN, (void *) w_spawn))) o_spawn = (fn_spawn) p;
+    if ((p = chain_start("the call after the curse roll", FN_AFTER_CURSES, (void *) w_after_curses))) o_after_curses = (fn_after_curses) p;
     if ((p = chain_start("Input::IsActionPressed", FN_ACTION_PRESSED, (void *) w_action_pressed))) o_action_pressed = (fn_action) p;
     if ((p = chain_start("Input::IsActionTriggered", FN_ACTION_TRIGGERED, (void *) w_action_triggered))) o_action_triggered = (fn_action) p;
     if ((p = chain_start("Input::GetActionValue", FN_ACTION_VALUE, (void *) w_action_value))) o_action_value = (fn_action_value) p;

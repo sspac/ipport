@@ -155,6 +155,7 @@ mod:AddCallback(ModCallbacks.MC_INPUT_ACTION, function(_, ent, hook, action)
     return false
 end, InputHook.IS_ACTION_TRIGGERED)
 mod:AddCallback(ModCallbacks.MC_INPUT_ACTION, function(_, ent, hook, action) return 0.5 end, InputHook.GET_ACTION_VALUE)
+mod:AddCallback(ModCallbacks.MC_POST_CURSE_EVAL, function(_, curses) return curses | LevelCurse.CURSE_OF_THE_LOST end)
 local prio = {}
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)

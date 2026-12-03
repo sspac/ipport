@@ -163,6 +163,8 @@ int main(int argc, char **argv) {
     int card_same = luaport_on_pool(LUACB_GET_CARD, 5, 99, 1, 1, 0, &pool_out);
     int pill = luaport_on_pool(LUACB_GET_PILL_EFFECT, 2, 4, 0, 0, 0, &pool_out);
     int pill_id = pool_out;
+    int curse_out = 0;
+    int curse = luaport_on_pool(LUACB_POST_CURSE_EVAL, 1, 0, 0, 0, 0, &curse_out);
     float in_v = -1;
     int in_free = luaport_on_input(0, 4, 0, &in_v);
     int in_block = luaport_on_input(1, 4, 0, &in_v);
@@ -192,6 +194,7 @@ int main(int argc, char **argv) {
     CHECK(pill == 1 && pill_id == 7, "GET_PILL_EFFECT: %d %d", pill, pill_id);
     CHECK(in_free == 0 && in_block == 1 && in_block_v == 0.0f && in_val == 1 && in_v == 0.5f,
           "INPUT_ACTION: %d %d %g %d %g", in_free, in_block, (double) in_block_v, in_val, (double) in_v);
+    CHECK(curse == 1 && curse_out == 5, "POST_CURSE_EVAL: %d %d", curse, curse_out);
     CHECK(keep == 0, "TAKE_DMG returning false did not cancel");
     CHECK(spawned_type == 5, "Isaac.Spawn did not spawn the pickup");
     CHECK(*(float *) (ents[0] + 0x334) == 1.5f, "NPC velocity write: %f", *(float *) (ents[0] + 0x334));
