@@ -99,6 +99,9 @@ static void *chain_start(const char *name, unsigned long off, void *mine) {
 
 /* ---------- the hooks ---------- */
 
+static int g_image_closed;                         /* set at the first game step: vtable writes then open the page */
+static void vt_scan(void);
+
 typedef unsigned long (*fn8)(unsigned long, unsigned long, unsigned long, unsigned long,
                              unsigned long, unsigned long, unsigned long, unsigned long);
 static fn8 o_game_update;
@@ -211,7 +214,6 @@ static int prot_of(unsigned long p) {
  * first seen in a run) its page is opened for the write and given back the
  * protection it had - vtables are data, so no cache flush is needed.
  */
-static int g_image_closed;
 static int put_word(unsigned long *at, unsigned long v) {
     if (!g_image_closed) { *at = v; return 1; }
     unsigned long page = (unsigned long) at & ~4095UL;
