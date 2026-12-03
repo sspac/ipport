@@ -103,6 +103,12 @@ Keyboard = Keyboard or {
     KEY_MENU = 348,
 }
 
+GridEntityType = GridEntityType or { GRID_NULL = 0, GRID_DECORATION = 1, GRID_ROCK = 2, GRID_ROCKB = 3,
+    GRID_ROCKT = 4, GRID_ROCK_BOMB = 5, GRID_ROCK_ALT = 6, GRID_PIT = 7, GRID_SPIKES = 8, GRID_SPIKES_ONOFF = 9,
+    GRID_SPIDERWEB = 10, GRID_LOCK = 11, GRID_TNT = 12, GRID_FIREPLACE = 13, GRID_POOP = 14, GRID_WALL = 15,
+    GRID_DOOR = 16, GRID_TRAPDOOR = 17, GRID_STAIRS = 18, GRID_GRAVITY = 19, GRID_PRESSURE_PLATE = 20,
+    GRID_STATUE = 21, GRID_ROCK_SS = 22, GRID_TELEPORTER = 23, GRID_PILLAR = 24, GRID_ROCK_SPIKED = 25,
+    GRID_ROCK_ALT2 = 26, GRID_ROCK_GOLD = 27 }
 RoomShape = RoomShape or { ROOMSHAPE_1x1 = 1, ROOMSHAPE_IH = 2, ROOMSHAPE_IV = 3, ROOMSHAPE_1x2 = 4, ROOMSHAPE_IIV = 5,
     ROOMSHAPE_2x1 = 6, ROOMSHAPE_IIH = 7, ROOMSHAPE_2x2 = 8, ROOMSHAPE_LTL = 9, ROOMSHAPE_LTR = 10, ROOMSHAPE_LBL = 11,
     ROOMSHAPE_LBR = 12, NUM_ROOMSHAPES = 13 }
@@ -311,6 +317,7 @@ local GAME_ROOMS, DESC_BYTES, DESC_CONFIG = 0x18, 0x100, 0x10       -- spawner_t
 local GAME_ROOM_COUNT, GAME_ROOM, GAME_ROOM_INDEX, GAME_DIMENSION = 0x21510, 0x21550, 0x21558, 0x21560
 
 local function i32(p, off) return ffi.cast("int32_t *", ffi.cast("uint8_t *", p) + off)[0] end
+-- a pointer field as a key number (P.addr): for comparing, never for reading through
 local function ptr(p, off) return P.addr(ffi.cast("uintptr_t *", ffi.cast("uint8_t *", p) + off)[0]) end
 
 -- a new floor regenerates its rooms: the stage, its type and the room configs it picked
@@ -322,9 +329,10 @@ local function level_key(g)
 end
 
 local function room_key(g)
-    local room = ptr(g, GAME_ROOM)
-    local desc = room ~= 0 and ptr(ffi.cast("uint8_t *", room), 8) or 0
-    return string.format("%d:%d:%x", i32(g, GAME_ROOM_INDEX), i32(g, GAME_DIMENSION), desc)
+    -- the Room is a heap object: its pointer is read as a pointer, never through a number
+    local room = ffi.cast("uint8_t **", ffi.cast("uint8_t *", g) + GAME_ROOM)[0]
+    local desc = room ~= nil and ptr(room, 8) or 0
+    return string.format("%d:%d:%.0f", i32(g, GAME_ROOM_INDEX), i32(g, GAME_DIMENSION), desc)
 end
 
 local last_frame, last_game, last_level, last_room = -1, nil, nil, nil

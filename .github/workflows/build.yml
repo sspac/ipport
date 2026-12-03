@@ -36,13 +36,6 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           if [ "${{ inputs.variant }}" = "release" ]; then ./gradlew --no-daemon assembleRelease; else ./gradlew --no-daemon assembleDebug; fi
-      - name: TEMP symbolize a crash
-        run: |
-          B="$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          for so in $(find port/app/build -name libisaacport.so); do
-            echo "== $so"; "$B/llvm-readelf" -lW "$so" | grep -E "LOAD" | head -3
-            "$B/llvm-addr2line" -f -C -i -e "$so" 0x2a8a20 0x2b63fc 0x251284 0x266f3c 0x129d34 0x12aa4c
-          done
       - name: Collect the parts
         run: |
           APK=$(ls port/app/build/outputs/apk/*/app-*.apk | head -n1)

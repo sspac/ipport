@@ -104,8 +104,14 @@ function P.virtual(obj, slot, ctype)
 end
 
 -- Pointer -> plain number key (arm64 user addresses fit a double's 53 bits).
+-- A pointer as a plain Lua number: for table keys, hashes and comparisons ONLY.
+-- Android tags heap pointers in the top byte (0xb4...): such a value does not fit a
+-- double, so the tag is dropped here (user addresses are below 2^48 and stay exact).
+-- Never turn this number back into a pointer: read pointers as pointers
+-- (ffi.cast("uint8_t **", p)[0]) so the tag, which the memory may require, survives.
+local ADDR_MASK = 0x00ffffffffffffffULL
 function P.addr(p)
-    return tonumber(ffi.cast("uintptr_t", p))
+    return tonumber(bit.band(ffi.cast("uint64_t", ffi.cast("uintptr_t", p)), ADDR_MASK))
 end
 
 function P.isnull(p)

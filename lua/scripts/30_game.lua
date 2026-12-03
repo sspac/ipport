@@ -269,7 +269,7 @@ function Level:GetCurrentRoomDesc()
     local d = ptr_at(ffi.cast("uint8_t *", room) + 8)
     if d == nil then return nil end
     local base = gp(GAME_ROOMS)
-    local list = math.floor(tonumber(ffi.cast("intptr_t", d) - ffi.cast("intptr_t", base)) / DESC_BYTES)
+    local list = math.floor((P.addr(d) - P.addr(base)) / DESC_BYTES)   -- tags dropped on both sides
     return setmetatable({ _p = d, _list = list }, desc_mt)
 end
 function Level:GetRoomByIdx(idx) return descriptor(idx, idx >= 0 and idx or nil) end

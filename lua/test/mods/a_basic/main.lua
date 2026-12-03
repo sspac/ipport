@@ -18,6 +18,14 @@ local rng = RNG(); rng:SetSeed(55, 35)
 local r1 = rng:RandomInt(10); check(r1 >= 0 and r1 < 10, "RNG:RandomInt")
 check(Color(1, 0, 0, 1).G == 0, "Color")
 check(7 // 2 == 3 and (6 | 1) == 7, "Lua 5.3 operators (the fork)")
+local json = require("json")
+local jt = json.decode(json.encode({ a = { 1, 2, 3 }, b = "x\n\"y", c = true, d = 1.5 }))
+check(jt.a[3] == 3 and jt.b == "x\n\"y" and jt.c == true and jt.d == 1.5, "json round trip")
+check(json.decode('{"k":[],"u":"\\u00e9"}').u == "\195\169", "json decode")
+check(GridEntityType.GRID_ROCK == 2, "GridEntityType")
+-- Android heap pointers carry a tag in the top byte: keys drop it and stay exact
+local ffi = require("ffi")
+check(__PORT.addr(ffi.cast("void *", 0xb400007aea62ec48ULL)) == 0x7aea62ec48, "tagged pointer key")
 
 local frames, peffect, npc_updates, npc_inits, started, player_inits = 0, 0, 0, 0, 0, 0
 
