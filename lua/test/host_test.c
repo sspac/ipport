@@ -167,6 +167,9 @@ int main(int argc, char **argv) {
     int end_out = 0;
     luaport_on_pool(LUACB_POST_GAME_END, 0, 1, 0, 0, 0, &end_out);
     luaport_on_pool(LUACB_PRE_GAME_EXIT, 0, 1, 0, 0, 0, &end_out);
+    int award_out = 0;
+    int award = luaport_on_pool(LUACB_PRE_SPAWN_CLEAN_AWARD, 0, 12345, 320, 280, 0, &award_out);
+    CHECK(award == 1 && award_out == 1, "PRE_SPAWN_CLEAN_AWARD: %d %d", award, award_out);
     int curse_out = 0;
     int curse = luaport_on_pool(LUACB_POST_CURSE_EVAL, 1, 0, 0, 0, 0, &curse_out);
     float in_v = -1;

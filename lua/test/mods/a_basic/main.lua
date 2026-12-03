@@ -159,6 +159,10 @@ mod:AddCallback(ModCallbacks.MC_POST_CURSE_EVAL, function(_, curses) return curs
 local ends = {}
 mod:AddCallback(ModCallbacks.MC_POST_GAME_END, function(_, over) ends[#ends + 1] = "end" .. tostring(over) end)
 mod:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT, function(_, save) ends[#ends + 1] = "exit" .. tostring(save) end)
+mod:AddCallback(ModCallbacks.MC_PRE_SPAWN_CLEAN_AWARD, function(_, rng, pos)
+    check(rng:GetSeed() == 12345 and pos.X == 320 and pos.Y == 280, "PRE_SPAWN_CLEAN_AWARD args")
+    return true
+end)
 local prio = {}
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)

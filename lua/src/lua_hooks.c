@@ -406,6 +406,19 @@ static void vt_scan(void) {
 #define FN_GAME_EXIT        0x88d7ac
 #define GAME_IN_RUN         0x1cf43e
 #define FN_GAME_CONTINUE    0x88ba54
+/*
+ * Room::SpawnClearAward 0x59e6fc (room), measured 2026-12-03; the room clear 0x59e470 calls
+ * it (and two others). Its RNG is the descriptor's award seed, shift 35 (0x59e724..0x59e734:
+ * [[room+8]+0x6c]); its position is the grid index (h/2)*w + w/2, or for the L shapes 9..12
+ * (config +0x5c) the fixed indices 328, 315, 132, 119 (jump table 0x9546a8), placed at
+ * x = (i % w) * 40 + 40, y = (i / w) * 40 + 120 (0x59e77c..0x59e7a0). It also starts the big
+ * chest, the trophy and the Beast's ending: PRE_SPAWN_CLEAN_AWARD returning true skips it all, as on PC.
+ */
+#define FN_CLEAR_AWARD      0x59e6fc
+#define ROOM_DESC           0x08
+#define ROOM_GRID_W         0x14
+#define ROOM_GRID_H         0x18
+#define DESC_AWARD_SEED     0x6c
 #define FN_AFTER_CURSES     0x753a38
 #define AT_CURSES_ROLLED    0x6d82f4
 #define AFTER_CURSES_ARG    0x21b78
@@ -466,6 +479,32 @@ static unsigned long w_game_continue(unsigned long a0, unsigned long a1, unsigne
                                      unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
     luaport_run_continued = 1;
     return o_game_continue(a0, a1, a2, a3, a4, a5, a6, a7);
+}
+
+static fn8 o_clear_award;
+
+static unsigned long w_clear_award(unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3,
+                                   unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
+    if (a0 && luaport_wants(LUACB_PRE_SPAWN_CLEAN_AWARD)) {
+        unsigned long desc = *(const unsigned long *) (a0 + ROOM_DESC);
+        int w = *(const int *) (a0 + ROOM_GRID_W), h = *(const int *) (a0 + ROOM_GRID_H);
+        if (desc && w > 0 && h > 0) {
+            unsigned seed = *(const unsigned *) (desc + DESC_AWARD_SEED);
+            unsigned long cfg = *(const unsigned long *) (desc + 0x10);
+            int shape = cfg ? *(const int *) (cfg + 0x5c) : 0, i;
+            switch (shape) {
+            case 9:  i = 328; break;
+            case 10: i = 315; break;
+            case 11: i = 132; break;
+            case 12: i = 119; break;
+            default: i = (h / 2) * w + w / 2; break;
+            }
+            int out;
+            if (luaport_on_pool(LUACB_PRE_SPAWN_CLEAN_AWARD, 0, (int) seed, (i % w) * 40 + 40, (i / w) * 40 + 120, 0, &out)
+                && out == 1) return 0;
+        }
+    }
+    return o_clear_award(a0, a1, a2, a3, a4, a5, a6, a7);
 }
 
 typedef unsigned long (*fn_after_curses)(unsigned long, unsigned long, unsigned long, unsigned long);
@@ -599,6 +638,7 @@ void shim_lua_install(unsigned char *base) {
     if ((p = chain_start("Game::Update", FN_GAME_UPDATE, (void *) w_game_update))) o_game_update = (fn8) p;
     if ((p = chain_start("Player::EvaluateItems", FN_EVALUATE_ITEMS, (void *) w_evaluate))) o_evaluate = (void (*)(unsigned long)) p;
     if ((p = chain_start("Game::Spawn", FN_GAME_SPAWN, (void *) w_spawn))) o_spawn = (fn_spawn) p;
+    if ((p = chain_start("Room::SpawnClearAward", FN_CLEAR_AWARD, (void *) w_clear_award))) o_clear_award = (fn8) p;
     if ((p = chain_start("Game::End", FN_GAME_END, (void *) w_game_end))) o_game_end = (fn8) p;
     if ((p = chain_start("Game::Exit", FN_GAME_EXIT, (void *) w_game_exit))) o_game_exit = (fn8) p;
     if ((p = chain_start("Game::Continue", FN_GAME_CONTINUE, (void *) w_game_continue))) o_game_continue = (fn8) p;
