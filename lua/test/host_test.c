@@ -169,6 +169,9 @@ int main(int argc, char **argv) {
     luaport_on_pool(LUACB_PRE_GAME_EXIT, 0, 1, 0, 0, 0, &end_out);
     int devolve_kept = luaport_on_entity(LUACB_PRE_ENTITY_DEVOLVE, (unsigned long) ents[0]);
     CHECK(devolve_kept == 1, "PRE_ENTITY_DEVOLVE should cancel");
+    int rt = 10, rv = 0, rs = 0;
+    int rsw = luaport_on_room_spawn(&rt, &rv, &rs, 52, 99);
+    CHECK(rsw == 1 && rt == 13 && rv == 0 && rs == 0, "PRE_ROOM_ENTITY_SPAWN: %d %d.%d.%d", rsw, rt, rv, rs);
     int sel_v = 20, sel_s = 1;
     int sel = luaport_on_pickup_selection((unsigned long) players[0], &sel_v, &sel_s);
     CHECK(sel == 1 && sel_v == 10 && sel_s == 3, "POST_PICKUP_SELECTION: %d %d.%d", sel, sel_v, sel_s);

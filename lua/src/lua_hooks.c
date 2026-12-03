@@ -427,6 +427,15 @@ static void vt_scan(void) {
  * each at 0x58b328; its other caller is 0x8568a0. PRE_ENTITY_DEVOLVE true leaves the entity.
  */
 #define FN_DEVOLVE          0x895180
+/*
+ * Room::SpawnEntity 0x59bee4 (room, gridIndex, entry*, seed, x4, x5), measured 2026-12-03:
+ * entry is the layout's { u32 type; u16 variant; u16 subtype; u32 x }, copied to the stack
+ * at its start (0x59bf38..0x59bf44) and not read again; the game's own swaps (0x59af20) come
+ * after. Callers: the room's first visit 0x5a4358 and 0x5afca8, 0x5c9624, 0x89569c.
+ * PRE_ROOM_ENTITY_SPAWN hands the function a changed copy, the layout itself is left alone.
+ */
+#define FN_ROOM_SPAWN       0x59bee4
+struct room_entry { unsigned type; unsigned short variant, subtype; unsigned x; };
 #define FN_PICKUP_INIT      0x716bb4
 #define FN_PICKUP_SELECT    0x715178
 #define AT_INIT_SELECTED    0x716d60
@@ -495,6 +504,22 @@ static unsigned long w_game_continue(unsigned long a0, unsigned long a1, unsigne
                                      unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
     luaport_run_continued = 1;
     return o_game_continue(a0, a1, a2, a3, a4, a5, a6, a7);
+}
+
+static fn8 o_room_spawn;
+
+static unsigned long w_room_spawn(unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3,
+                                  unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
+    struct room_entry copy;
+    if (a2 && luaport_wants(LUACB_PRE_ROOM_ENTITY_SPAWN)) {
+        memcpy(&copy, (const void *) a2, sizeof(copy));
+        int t = (int) copy.type, v = copy.variant, s = copy.subtype;
+        if (luaport_on_room_spawn(&t, &v, &s, (int) a1, (unsigned) a3)) {
+            copy.type = (unsigned) t; copy.variant = (unsigned short) v; copy.subtype = (unsigned short) s;
+            a2 = (unsigned long) &copy;
+        }
+    }
+    return o_room_spawn(a0, a1, a2, a3, a4, a5, a6, a7);
 }
 
 static fn8 o_devolve;
@@ -685,6 +710,7 @@ void shim_lua_install(unsigned char *base) {
     if ((p = chain_start("Game::Update", FN_GAME_UPDATE, (void *) w_game_update))) o_game_update = (fn8) p;
     if ((p = chain_start("Player::EvaluateItems", FN_EVALUATE_ITEMS, (void *) w_evaluate))) o_evaluate = (void (*)(unsigned long)) p;
     if ((p = chain_start("Game::Spawn", FN_GAME_SPAWN, (void *) w_spawn))) o_spawn = (fn_spawn) p;
+    if ((p = chain_start("Room::SpawnEntity", FN_ROOM_SPAWN, (void *) w_room_spawn))) o_room_spawn = (fn8) p;
     if ((p = chain_start("Game::DevolveEnemy", FN_DEVOLVE, (void *) w_devolve))) o_devolve = (fn8) p;
     if ((p = chain_start("Pickup::Init", FN_PICKUP_INIT, (void *) w_pickup_init))) o_pickup_init = (fn8) p;
     if ((p = chain_start("the pickup selection", FN_PICKUP_SELECT, (void *) w_pickup_select))) o_pickup_select = (fn_select) p;

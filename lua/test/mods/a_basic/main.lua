@@ -168,6 +168,10 @@ mod:AddCallback(ModCallbacks.MC_POST_PICKUP_SELECTION, function(_, pickup, v, st
     if v == 20 then return { 10, 3 } end
 end)
 mod:AddCallback(ModCallbacks.MC_PRE_ENTITY_DEVOLVE, function(_, e) return e ~= nil end)
+mod:AddCallback(ModCallbacks.MC_PRE_ROOM_ENTITY_SPAWN, function(_, t, v, st, grid, seed)
+    check(grid == 52 and seed == 99, "PRE_ROOM_ENTITY_SPAWN args")
+    if t == 10 then return { 13, 0, 0 } end
+end)
 local prio = {}
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)
