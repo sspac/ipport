@@ -342,12 +342,73 @@ static void vt_scan(void) {
 }
 
 /* at load, before the image is closed; loader.c calls it after the Fiend Folio installs */
+/*
+ * Using things (measured in the image, 2026-12-03):
+ *   0x580a28  Player::UseActiveItem (player, item, useFlags, slot, varData): 70 callers;
+ *             the dice room / Dice Shard call it with (105 The D6, 1, -1, 0), the player's
+ *             own use with flags | 4 (USE_OWNED) - PC's UseActiveItem(item, flags, slot, var)
+ *   0x54338c  Player::UseCard (player, card, useFlags): picks a random one of the 97 cards in
+ *             one challenge; the pocket use (0x52aa5c) records it for Echo Chamber first
+ *   0x53c15c  Player::UsePill (player, effect, color, useFlags): the pocket use at 0x52ab9c
+ *   0x50f0a4  Player::FireTear: spawns the tear (type 2), casts it, returns it; 22 callers.
+ *             Arguments in x0..x3 and s0..s2: passed through untouched (fn_pass)
+ */
+#define FN_USE_ITEM    0x580a28
+#define FN_USE_CARD    0x54338c
+#define FN_USE_PILL    0x53c15c
+#define FN_FIRE_TEAR   0x50f0a4
+
+typedef unsigned long (*fn_use5)(unsigned long, int, int, int, int);
+typedef unsigned long (*fn_use4)(unsigned long, int, int, int);
+typedef unsigned long (*fn_use3)(unsigned long, int, int);
+/* every integer and float argument register, for a function whose exact list is not needed */
+typedef unsigned long (*fn_pass)(unsigned long, unsigned long, unsigned long, unsigned long,
+                                 unsigned long, unsigned long, unsigned long, unsigned long,
+                                 double, double, double, double, double, double, double, double);
+static fn_use5 o_use_item;
+static fn_use3 o_use_card;
+static fn_use4 o_use_pill;
+static fn_pass o_fire_tear;
+
+static unsigned long w_use_item(unsigned long pl, int item, int flags, int slot, int var) {
+    if (luaport_wants(LUACB_PRE_USE_ITEM) && luaport_on_use(LUACB_PRE_USE_ITEM, pl, item, flags, slot, var) == 1)
+        return 0;                                  /* PRE_USE_ITEM returned true: the item is not used */
+    unsigned long r = o_use_item(pl, item, flags, slot, var);
+    if (luaport_wants(LUACB_USE_ITEM)) luaport_on_use(LUACB_USE_ITEM, pl, item, flags, slot, var);
+    return r;
+}
+
+static unsigned long w_use_card(unsigned long pl, int card, int flags) {
+    unsigned long r = o_use_card(pl, card, flags);
+    if (luaport_wants(LUACB_USE_CARD)) luaport_on_use(LUACB_USE_CARD, pl, card, flags, -1, 0);
+    return r;
+}
+
+static unsigned long w_use_pill(unsigned long pl, int effect, int color, int flags) {
+    unsigned long r = o_use_pill(pl, effect, color, flags);
+    if (luaport_wants(LUACB_USE_PILL)) luaport_on_use(LUACB_USE_PILL, pl, effect, flags, -1, color);
+    return r;
+}
+
+static unsigned long w_fire_tear(unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3,
+                                 unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7,
+                                 double f0, double f1, double f2, double f3, double f4, double f5, double f6, double f7) {
+    unsigned long tear = o_fire_tear(a0, a1, a2, a3, a4, a5, a6, a7, f0, f1, f2, f3, f4, f5, f6, f7);
+    if (tear && luaport_wants(LUACB_POST_FIRE_TEAR) && *(const int *) (tear + ENT_TYPE) == 2)
+        luaport_on_entity(LUACB_POST_FIRE_TEAR, tear);
+    return tear;
+}
+
 void shim_lua_install(unsigned char *base) {
     g_base = base;
     luaport_set_base(base);
     void *p;
     if ((p = chain_start("Game::Update", FN_GAME_UPDATE, (void *) w_game_update))) o_game_update = (fn8) p;
     if ((p = chain_start("Player::EvaluateItems", FN_EVALUATE_ITEMS, (void *) w_evaluate))) o_evaluate = (void (*)(unsigned long)) p;
+    if ((p = chain_start("Player::UseActiveItem", FN_USE_ITEM, (void *) w_use_item))) o_use_item = (fn_use5) p;
+    if ((p = chain_start("Player::UseCard", FN_USE_CARD, (void *) w_use_card))) o_use_card = (fn_use3) p;
+    if ((p = chain_start("Player::UsePill", FN_USE_PILL, (void *) w_use_pill))) o_use_pill = (fn_use4) p;
+    if ((p = chain_start("Player::FireTear", FN_FIRE_TEAR, (void *) w_fire_tear))) o_fire_tear = (fn_pass) p;
     vt_register((unsigned long) base + PLAYER_VTABLE, "Player");
     vt_register((unsigned long) base + FAMILIAR_VTABLE, "Familiar");
     vt_register((unsigned long) base + NPC_VTABLE, "NPC");

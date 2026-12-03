@@ -146,6 +146,11 @@ int main(int argc, char **argv) {
     luaport_on_cache((unsigned long) players[0], 1);       /* CACHE_DAMAGE */
     int col_nil = luaport_on_collision(LUACB_PRE_NPC_COLLISION, (unsigned long) ents[0], (unsigned long) players[0], 1);
     int col_true = luaport_on_collision(LUACB_PRE_PLAYER_COLLISION, (unsigned long) players[0], (unsigned long) ents[0], 0);
+    int pre_use_block = luaport_on_use(LUACB_PRE_USE_ITEM, (unsigned long) players[0], 45, 4, 0, 0);
+    int pre_use_free = luaport_on_use(LUACB_PRE_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
+    luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
+    luaport_on_use(LUACB_USE_CARD, (unsigned long) players[0], 1, 0, -1, 0);
+    luaport_on_use(LUACB_USE_PILL, (unsigned long) players[0], 2, 0, -1, 3);
     int keep = luaport_on_damage((unsigned long) ents[0], 2.0f, 0, (unsigned long) players[0], 0);
     frame();
     /* the gaper dies, the spawned pickup leaves the room, and the player walks into the other room and back */
@@ -161,6 +166,7 @@ int main(int argc, char **argv) {
     CHECK(*(int *) (players[0] + 0x16e0) == 6, "AddCoins: %d", *(int *) (players[0] + 0x16e0));
     CHECK(*(int *) (players[0] + 0x16c4) == 2, "AddSoulHearts: %d", *(int *) (players[0] + 0x16c4));
     CHECK(col_nil == -1 && col_true == 1, "PRE_*_COLLISION results: %d %d", col_nil, col_true);
+    CHECK(pre_use_block == 1 && pre_use_free == -1, "PRE_USE_ITEM results: %d %d", pre_use_block, pre_use_free);
     CHECK(keep == 0, "TAKE_DMG returning false did not cancel");
     CHECK(spawned_type == 5, "Isaac.Spawn did not spawn the pickup");
     CHECK(*(float *) (ents[0] + 0x334) == 1.5f, "NPC velocity write: %f", *(float *) (ents[0] + 0x334));
@@ -178,7 +184,7 @@ int main(int argc, char **argv) {
     CHECK(strstr(log, "mod FAILED: b_broken"), "b_broken failure not reported");
     CHECK(!strstr(log, "c_disabled"), "c_disabled should be skipped");
     CHECK(strstr(log, "[a_basic-test] OK"), "the test mod's own checks did not all pass");
-    CHECK(strstr(log, "not on the Android port yet: callback 3"), "unsupported callback not logged");
+    CHECK(strstr(log, "not on the Android port yet: callback 21"), "unsupported callback not logged");
     printf("\n----- lua-log.txt -----\n%s-----\n", log);
     printf(fails ? "HOST TEST: %d FAILED\n" : "HOST TEST: all passed\n", fails);
     return fails != 0;

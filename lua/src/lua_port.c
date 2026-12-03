@@ -45,7 +45,7 @@ static lua_State *L;
 static int g_state;                /* 0 not tried, 1 running, -1 off */
 static int g_have_update;
 static int g_depth;                /* nested calls (a callback that hurts an entity runs TakeDamage again) */
-static int r_render_entity = LUA_NOREF, r_collision = LUA_NOREF;
+static int r_render_entity = LUA_NOREF, r_collision = LUA_NOREF, r_use = LUA_NOREF;
 static int r_pre_update = LUA_NOREF, r_update = LUA_NOREF, r_render = LUA_NOREF, r_entity = LUA_NOREF, r_cache = LUA_NOREF, r_damage = LUA_NOREF;
 
 void luaport_set_base(unsigned char *base) { g_base = base; }
@@ -218,6 +218,7 @@ static void vm_start(void) {
     r_pre_update = get_entry("PreUpdate");
     r_render_entity = get_entry("EntityRender");
     r_collision = get_entry("Collision");
+    r_use = get_entry("Use");
     r_update = get_entry("Update");
     r_render = get_entry("Render");
     r_entity = get_entry("Entity");
@@ -276,6 +277,20 @@ int luaport_on_collision(int cb, unsigned long e, unsigned long other, int low) 
     if (other) lua_pushlightuserdata(L, (void *) other); else lua_pushnil(L);
     lua_pushboolean(L, low);
     if (!call_ref(r_collision, 4, 1)) return -1;
+    int r = lua_isboolean(L, -1) ? lua_toboolean(L, -1) : -1;
+    lua_pop(L, 1);
+    return r;
+}
+
+int luaport_on_use(int cb, unsigned long player, int id, int flags, int slot, int extra) {
+    if (g_state != 1 || r_use == LUA_NOREF || !player || g_depth > 8) return -1;
+    lua_pushinteger(L, cb);
+    lua_pushlightuserdata(L, (void *) player);
+    lua_pushinteger(L, id);
+    lua_pushinteger(L, flags);
+    lua_pushinteger(L, slot);
+    lua_pushinteger(L, extra);
+    if (!call_ref(r_use, 6, 1)) return -1;
     int r = lua_isboolean(L, -1) ? lua_toboolean(L, -1) : -1;
     lua_pop(L, 1);
     return r;

@@ -94,7 +94,7 @@ mod:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, function(_, e, amount, flags, s
     return false
 end)
 
-mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() end)   -- not raised yet: logged
+mod:AddCallback(ModCallbacks.MC_GET_SHADER_PARAMS, function() end)   -- not raised yet: logged
 
 local new_rooms, new_levels, order, kills, deaths, removed = 0, 0, {}, 0, 0, 0
 mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
@@ -124,6 +124,15 @@ mod:AddCallback(ModCallbacks.MC_PRE_PLAYER_COLLISION, function(_, p, other, low)
     check(other and other.Type == 10 and low == false, "PLAYER_COLLISION args")
     return true
 end)
+local used = {}
+mod:AddCallback(ModCallbacks.MC_PRE_USE_ITEM, function(_, item, rng, p, flags, slot, var)
+    check(rng and rng:RandomInt(10) >= 0 and p.Type == 1, "PRE_USE_ITEM args")
+    return true
+end, 45)
+mod:AddCallback(ModCallbacks.MC_USE_ITEM, function(_, item, rng, p, flags, slot) used[#used + 1] = "item" .. item end, 105)
+mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() error("filtered: not item 105") end, 106)
+mod:AddCallback(ModCallbacks.MC_USE_CARD, function(_, card, p, flags) used[#used + 1] = "card" .. card end)
+mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect, p, flags) used[#used + 1] = "pill" .. effect end, 2)
 local prio = {}
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)
@@ -143,6 +152,7 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
         check(table.concat(order, ",", 1, 3) == "level,room,started", "PC order " .. table.concat(order, ","))
         check(kills == 1 and deaths == 1, "KILL / NPC_DEATH " .. kills .. " " .. deaths)
         check(removed == 1, "REMOVE " .. removed)
+        check(table.concat(used, ",") == "item105,card1,pill2", "USE_* " .. table.concat(used, ","))
         check(npc_renders >= 7 and collided == 1, "NPC_RENDER / NPC_COLLISION " .. npc_renders .. " " .. collided)
         check(prio[1] == "early" and prio[2] == "late", "priority order")
         if #errors == 0 then Isaac.DebugString("[a_basic-test] OK")

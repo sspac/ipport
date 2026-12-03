@@ -175,7 +175,8 @@ for host, init in pairs(INIT_OF) do NEEDS[init] = host end
 local RAISED = {}
 for _, id in ipairs({ 0, 1, 2, 4, 6, 7, 8, 9, 11, 15, 18, 19, 27, 29, 31, 34, 35, 39, 40, 43, 44, 47, 48,
                       50, 51, 54, 55, 57, 58, 67, 68, 69,
-                      25, 26, 28, 30, 32, 33, 36, 38, 41, 42, 45, 46, 49, 52, 53, 56, 59, 60 }) do RAISED[id] = true end
+                      25, 26, 28, 30, 32, 33, 36, 38, 41, 42, 45, 46, 49, 52, 53, 56, 59, 60,
+                      3, 5, 10, 23, 61 }) do RAISED[id] = true end
 local function count(id) return callbacks[id] and #callbacks[id] or 0 end
 
 -- the C hooks ask only when someone listens: an X_INIT listener needs the X_UPDATE hook
@@ -313,6 +314,24 @@ function P.Collision(id, ptr, other, low)
     local f = FILTER[id]
     local r = run(id, f and e[f], e, P.entity(other), low)
     if r == true or r == false then return r end
+    return nil
+end
+
+-- USE_ITEM / PRE_USE_ITEM (item, rng, player, flags, slot, varData), USE_CARD (card, player, flags),
+-- USE_PILL (effect, player, flags); each filtered by its id. PRE_USE_ITEM: true stops the use.
+-- USE_ITEM's own return (show the animation, discharge) is not applied: the game has used it already.
+function P.Use(id, ptr, what, flags, slot, extra)
+    if not callbacks[id] or #callbacks[id] == 0 then return nil end
+    local player = P.entity(ptr)
+    if not player then return nil end
+    local r
+    if id == 3 or id == 23 then
+        local rng = RNG(); rng:SetSeed(math.max(1, api.random() % 0x7fffffff), 35)
+        r = run(id, what, what, rng, player, flags, slot, extra)
+    else
+        r = run(id, what, what, player, flags)
+    end
+    if id == 23 and r == true then return true end
     return nil
 end
 
