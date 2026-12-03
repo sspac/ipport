@@ -227,7 +227,7 @@ int main(int argc, char **argv) {
     CHECK(strstr(log, "mod FAILED: b_broken"), "b_broken failure not reported");
     CHECK(!strstr(log, "c_disabled"), "c_disabled should be skipped");
     CHECK(strstr(log, "[a_basic-test] OK"), "the test mod's own checks did not all pass");
-    CHECK(strstr(log, "not on the Android port yet: callback 21"), "unsupported callback not logged");
+    CHECK(strstr(log, "callback 21 never fires here"), "unsupported callback not logged");
     printf("\n----- lua-log.txt -----\n%s-----\n", log);
     printf(fails ? "HOST TEST: %d FAILED\n" : "HOST TEST: all passed\n", fails);
     return fails != 0;

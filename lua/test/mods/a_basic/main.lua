@@ -94,7 +94,7 @@ mod:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, function(_, e, amount, flags, s
     return false
 end)
 
-mod:AddCallback(ModCallbacks.MC_GET_SHADER_PARAMS, function() end)   -- not raised yet: logged
+mod:AddCallback(ModCallbacks.MC_GET_SHADER_PARAMS, function() end)   -- never raised: logged with the reason
 
 local new_rooms, new_levels, order, kills, deaths, removed = 0, 0, {}, 0, 0, 0
 mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()

@@ -186,13 +186,25 @@ local function refresh_wants(id)
     api.set_wants(host, n > 0 and 1 or 0)
 end
 
+-- callbacks the game itself never reaches on this port, and why (logged instead of "not yet")
+local NEVER = {
+    [14] = "MC_LEVEL_GENERATOR is not called by the PC game either",
+    [21] = "MC_GET_SHADER_PARAMS: the iOS game has no shaders.xml (no mod shaders)",
+    [22] = "MC_EXECUTE_CMD: the iOS game has no debug console",
+    [73] = "MC_PRE_MOD_UNLOAD: Lua mods are never unloaded or reloaded on the port",
+}
+
 function Isaac.AddCallback(mod, id, fn, param)
     if type(fn) ~= "function" then error("AddCallback: the callback is not a function", 2) end
     if type(id) ~= "number" then error("AddCallback: bad callback id " .. tostring(id), 2) end
     if not RAISED[id] and not P.missing["callback " .. id] then
         P.missing["callback " .. id] = true
-        P.log(string.format("not on the Android port yet: callback %d (%s registered it; it will not fire)",
-            id, mod and mod.Name or "?"))
+        if NEVER[id] then
+            P.log(string.format("callback %d never fires here (%s registered it): %s", id, mod and mod.Name or "?", NEVER[id]))
+        else
+            P.log(string.format("not on the Android port yet: callback %d (%s registered it; it will not fire)",
+                id, mod and mod.Name or "?"))
+        end
     end
     local list = callbacks[id] or {}
     callbacks[id] = list

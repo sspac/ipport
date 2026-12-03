@@ -63,7 +63,8 @@ once as `not on the Android port yet: <name>` and returns `nil`; the mod keeps r
 
 ## What works
 
-Callbacks raised (PC ids):
+Every PC (vanilla, non-REPENTOGON) callback id 0..73 is raised except four the game
+itself never reaches here (see the end of the table). Callbacks raised (PC ids):
 
 | id | callback | from |
 |---|---|---|
@@ -77,9 +78,25 @@ Callbacks raised (PC ids):
 | 8 | `MC_EVALUATE_CACHE` (one call per flag, after the game's own evaluation) | Player::EvaluateItems |
 | 11 | `MC_ENTITY_TAKE_DMG` (false cancels), every entity class, players too | TakeDamage slot |
 | 18 / 19 | `MC_POST_NEW_LEVEL` / `MC_POST_NEW_ROOM` | before the first game step of the new floor / room |
-| 15 | `MC_POST_GAME_STARTED` (`isContinued` is always false) | new run, after NEW_LEVEL and NEW_ROOM as on PC |
+| 15 | `MC_POST_GAME_STARTED` (`isContinued` true after Continue) | new run, after NEW_LEVEL and NEW_ROOM as on PC; Game::Continue 0x88ba54 |
 | 68 / 29 | `MC_POST_ENTITY_KILL` / `MC_POST_NPC_DEATH` | the entity's dead flag, seen after the game step |
 | 67 | `MC_POST_ENTITY_REMOVE` (a snapshot: Type, Variant, SubType, Position, GetData...) | the entity left the room's list |
+| 25 26 28 30 32 33 36 38 41 42 45 46 49 52 53 56 59 60 | `POST_<class>_RENDER` / `PRE_<class>_COLLISION` (true: no collision, false: collide but skip the class's code) | Render slot 6 / HandleCollision slot 23 |
+| 23 / 3 | `MC_PRE_USE_ITEM` (true: not used) / `MC_USE_ITEM` | Player::UseActiveItem 0x580a28 |
+| 5 / 10 | `MC_USE_CARD` / `MC_USE_PILL` | Player::UseCard 0x54338c / UsePill 0x53c15c |
+| 61 | `MC_POST_FIRE_TEAR` | Player::FireTear 0x50f0a4 |
+| 24 | `MC_PRE_ENTITY_SPAWN` ({Type, Variant, SubType[, Seed]} replaces) | Game::Spawn 0x88fcbc, every entity |
+| 71 | `MC_PRE_ROOM_ENTITY_SPAWN` ({Type, Variant, SubType} replaces, grid entities too) | Room::SpawnEntity 0x59bee4 |
+| 62 / 63 | `MC_PRE_GET_COLLECTIBLE` / `MC_POST_GET_COLLECTIBLE` | ItemPool::GetCollectible 0x877ea8 |
+| 20 / 66 | `MC_GET_CARD` / `MC_GET_TRINKET` | ItemPool::GetCard 0x879148 / GetTrinket 0x878c04 |
+| 64 / 65 | `MC_GET_PILL_COLOR` / `MC_GET_PILL_EFFECT` | ItemPool::GetPill 0x879b20 / GetPillEffect 0x879bf0 |
+| 37 | `MC_POST_PICKUP_SELECTION` ({Variant, SubType} replaces) | the selection 0x715178 inside Pickup::Init 0x716bb4 |
+| 13 | `MC_INPUT_ACTION` (entity = the player on that controller) | the input system 0x8b64f8 / 0x8b6600 / 0x8b6728 |
+| 12 | `MC_POST_CURSE_EVAL` | after the curse roll of the floor builder 0x6d7d40, before the layout |
+| 16 / 17 | `MC_POST_GAME_END` / `MC_PRE_GAME_EXIT` | Game::End 0x88d310 / the way out of the run 0x88d7ac |
+| 70 | `MC_PRE_SPAWN_CLEAN_AWARD` (true skips the award) | Room::SpawnClearAward 0x59e6fc |
+| 72 | `MC_PRE_ENTITY_DEVOLVE` (true keeps the entity) | Game::DevolveEnemy 0x895180 (the D10) |
+| 14 21 22 73 | never: `LEVEL_GENERATOR` (not called on PC either), `GET_SHADER_PARAMS` (no shaders.xml in the iOS game), `EXECUTE_CMD` (no debug console), `PRE_MOD_UNLOAD` (mods are never unloaded) | logged with the reason |
 
 Update and TakeDamage are Entity virtuals (vtable slots 4 and 9): one wrapper serves
 every class. The five classes the port measured are hooked at load; any other class
@@ -107,19 +124,18 @@ stats and the item, heart and pickup functions.
 Enums when `enums.lua` is absent: ModCallbacks, CacheFlag, EntityType, ButtonAction,
 EntityFlag, collision classes, Keyboard, RoomShape, RoomType, GridRooms, LevelStage,
 StageType, LevelCurse, PickupVariant, DamageFlag, DoorSlot, Direction, PlayerType,
-UseFlag, ActiveSlot, CallbackPriority. `CollectibleType`, `TrinketType`, `Card`,
+UseFlag, ActiveSlot, CallbackPriority, InputHook, GridEntityType. `json` (`require("json")`). `CollectibleType`, `TrinketType`, `Card`,
 `PillEffect`, `SoundEffect` and `Music` need the PC `enums.lua`.
 
 ## What is missing (next steps)
 
 These need offsets measured in the game image (`work/isaac.arm64`):
 
-- callbacks: `USE_ITEM`, `PRE_USE_ITEM`, `USE_CARD`, `USE_PILL`, `PRE_*_COLLISION`,
-  per-entity render callbacks, `POST_FIRE_TEAR`, `PRE_GAME_EXIT`, `POST_CURSE_EVAL`,
-  `INPUT_ACTION`, `PRE_ENTITY_SPAWN`, `GET_SHADER_PARAMS`, the pool/pickup selection ones;
+- `USE_ITEM`'s return value (PC: a table to skip the discharge / the animation) is not
+  applied yet;
 - `RoomDescriptor.VisitedCount`, `DisplayFlags` and the rest; `Room:GetDoor`, `GetGridEntity`;
 - `Entity:Kill/Die`, `ItemConfig`, `ItemPool`, `HUD`, `Seeds`, `Isaac.GetItemIdByName`;
-- `isContinued`; INIT callbacks fire at the entity's first update, NEW_ROOM / NEW_LEVEL
+- INIT callbacks fire at the entity's first update, NEW_ROOM / NEW_LEVEL
   at the first game step of the room (one step after PC), KILL when the dead flag is
   first seen after a step;
 - `RNG` is not bit-identical to the PC game's.
@@ -135,9 +151,10 @@ These need offsets measured in the game image (`work/isaac.arm64`):
 4. Expose it in the PC shape in `20_entity.lua` / `30_game.lua`.
 5. Add a check to `test/mods/a_basic/main.lua` and a fake to `test/host_test.c`.
 
-Adding a callback: a hook in `lua_hooks.c` (vtable slot via `chain_slot`, function start
-via `chain_start`, which refuses PC-relative first words), an id in `lua_port.h`, and
-the id in `RAISED` (plus `FILTER` when it has one) in `40_mods.lua`.
+Adding a callback: a hook in `lua_hooks.c` (vtable slot via `vt_register`, function start
+via `chain_start`, which refuses PC-relative first words; when only one call site of a
+shared function matters, compare `__builtin_return_address(0)` with that site), an id in
+`lua_port.h`, and the id in `RAISED` (plus `FILTER` when it has one) in `40_mods.lua`.
 
 ## Notes for the port's maintainers
 
