@@ -376,6 +376,17 @@ static void vt_scan(void) {
  *   0x879b20  ItemPool::GetPill (pool, seed) -> colour (1..13 by RandomInt(13) + 1, 14 gold)
  *   0x879bf0  ItemPool::GetPillEffect (pool, colour, player) -> effect (eid.c)
  */
+/*
+ * Input (measured 2026-12-03): the input system 0xac5528 answers through
+ *   0x8b64f8  IsActionPressed (input, action, controller or -1 for any, int *device_out)
+ *   0x8b6600  IsActionTriggered (same arguments)
+ *   0x8b6728  GetActionValue (same arguments) -> float
+ * reached by the game's wrappers 0x671c5c / 0x671c6c / 0x671c7c and directly (menus): 282,
+ * 385 and 34 callers. No layer hooks their starts (loader.c rewrites some call sites only).
+ */
+#define FN_ACTION_PRESSED   0x8b64f8
+#define FN_ACTION_TRIGGERED 0x8b6600
+#define FN_ACTION_VALUE     0x8b6728
 #define FN_GET_COLLECTIBLE 0x877ea8
 #define FN_GET_CARD        0x879148
 #define FN_GET_TRINKET     0x878c04
@@ -403,6 +414,38 @@ static unsigned long w_spawn(unsigned long game, int type, int variant, const fl
     if (luaport_wants(LUACB_PRE_ENTITY_SPAWN))
         luaport_on_pre_spawn(&type, &variant, &subtype, &seed, pos, vel, spawner);
     return o_spawn(game, type, variant, pos, vel, spawner, subtype, seed, flag);
+}
+
+typedef int (*fn_action)(unsigned long, int, int, int *);
+typedef float (*fn_action_value)(unsigned long, int, int, int *);
+static fn_action o_action_pressed, o_action_triggered;
+static fn_action_value o_action_value;
+static int g_in_input;                             /* a mod's own Input query inside the callback goes straight through */
+
+static int ask_input(int hook, int action, int controller, float *v) {
+    if (g_in_input || !luaport_wants(LUACB_INPUT_ACTION)) return 0;
+    g_in_input = 1;
+    int got = luaport_on_input(hook, action, controller, v);
+    g_in_input = 0;
+    return got;
+}
+
+static int w_action_pressed(unsigned long in, int action, int controller, int *dev) {
+    float v;
+    if (ask_input(0, action, controller, &v)) return v != 0.0f;
+    return o_action_pressed(in, action, controller, dev);
+}
+
+static int w_action_triggered(unsigned long in, int action, int controller, int *dev) {
+    float v;
+    if (ask_input(1, action, controller, &v)) return v != 0.0f;
+    return o_action_triggered(in, action, controller, dev);
+}
+
+static float w_action_value(unsigned long in, int action, int controller, int *dev) {
+    float v;
+    if (ask_input(2, action, controller, &v)) return v;
+    return o_action_value(in, action, controller, dev);
 }
 
 typedef int (*fn_get_coll)(unsigned long, int, unsigned, unsigned, int);
@@ -491,6 +534,9 @@ void shim_lua_install(unsigned char *base) {
     if ((p = chain_start("Game::Update", FN_GAME_UPDATE, (void *) w_game_update))) o_game_update = (fn8) p;
     if ((p = chain_start("Player::EvaluateItems", FN_EVALUATE_ITEMS, (void *) w_evaluate))) o_evaluate = (void (*)(unsigned long)) p;
     if ((p = chain_start("Game::Spawn", FN_GAME_SPAWN, (void *) w_spawn))) o_spawn = (fn_spawn) p;
+    if ((p = chain_start("Input::IsActionPressed", FN_ACTION_PRESSED, (void *) w_action_pressed))) o_action_pressed = (fn_action) p;
+    if ((p = chain_start("Input::IsActionTriggered", FN_ACTION_TRIGGERED, (void *) w_action_triggered))) o_action_triggered = (fn_action) p;
+    if ((p = chain_start("Input::GetActionValue", FN_ACTION_VALUE, (void *) w_action_value))) o_action_value = (fn_action_value) p;
     if ((p = chain_start("ItemPool::GetCollectible", FN_GET_COLLECTIBLE, (void *) w_get_coll))) o_get_coll = (fn_get_coll) p;
     if ((p = chain_start("ItemPool::GetCard", FN_GET_CARD, (void *) w_get_card))) o_get_card = (fn_get_card) p;
     if ((p = chain_start("ItemPool::GetTrinket", FN_GET_TRINKET, (void *) w_get_trinket))) o_get_trinket = (fn_get_trinket) p;

@@ -45,7 +45,7 @@ static lua_State *L;
 static int g_state;                /* 0 not tried, 1 running, -1 off */
 static int g_have_update;
 static int g_depth;                /* nested calls (a callback that hurts an entity runs TakeDamage again) */
-static int r_render_entity = LUA_NOREF, r_collision = LUA_NOREF, r_use = LUA_NOREF, r_pre_spawn = LUA_NOREF, r_pool = LUA_NOREF;
+static int r_render_entity = LUA_NOREF, r_collision = LUA_NOREF, r_use = LUA_NOREF, r_pre_spawn = LUA_NOREF, r_pool = LUA_NOREF, r_input = LUA_NOREF;
 static int r_pre_update = LUA_NOREF, r_update = LUA_NOREF, r_render = LUA_NOREF, r_entity = LUA_NOREF, r_cache = LUA_NOREF, r_damage = LUA_NOREF;
 
 void luaport_set_base(unsigned char *base) { g_base = base; }
@@ -221,6 +221,7 @@ static void vm_start(void) {
     r_use = get_entry("Use");
     r_pre_spawn = get_entry("PreSpawn");
     r_pool = get_entry("Pool");
+    r_input = get_entry("Input");
     r_update = get_entry("Update");
     r_render = get_entry("Render");
     r_entity = get_entry("Entity");
@@ -296,6 +297,20 @@ int luaport_on_use(int cb, unsigned long player, int id, int flags, int slot, in
     int r = lua_isboolean(L, -1) ? lua_toboolean(L, -1) : -1;
     lua_pop(L, 1);
     return r;
+}
+
+int luaport_on_input(int hook, int action, int controller, float *out) {
+    if (g_state != 1 || r_input == LUA_NOREF || g_depth > 8) return 0;
+    lua_pushinteger(L, hook);
+    lua_pushinteger(L, action);
+    lua_pushinteger(L, controller);
+    if (!call_ref(r_input, 3, 1)) return 0;
+    int got = 1;
+    if (lua_isboolean(L, -1)) *out = lua_toboolean(L, -1) ? 1.0f : 0.0f;
+    else if (lua_isnumber(L, -1)) *out = (float) lua_tonumber(L, -1);
+    else got = 0;
+    lua_pop(L, 1);
+    return got;
 }
 
 int luaport_on_pool(int cb, int result, int a, int b, int c, int d, int *out) {

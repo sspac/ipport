@@ -176,7 +176,7 @@ local RAISED = {}
 for _, id in ipairs({ 0, 1, 2, 4, 6, 7, 8, 9, 11, 15, 18, 19, 27, 29, 31, 34, 35, 39, 40, 43, 44, 47, 48,
                       50, 51, 54, 55, 57, 58, 67, 68, 69,
                       25, 26, 28, 30, 32, 33, 36, 38, 41, 42, 45, 46, 49, 52, 53, 56, 59, 60,
-                      3, 5, 10, 23, 61, 24, 20, 62, 63, 64, 65, 66 }) do RAISED[id] = true end
+                      3, 5, 10, 23, 61, 24, 20, 62, 63, 64, 65, 66, 13 }) do RAISED[id] = true end
 local function count(id) return callbacks[id] and #callbacks[id] or 0 end
 
 -- the C hooks ask only when someone listens: an X_INIT listener needs the X_UPDATE hook
@@ -210,6 +210,7 @@ function Isaac.AddPriorityCallback(mod, id, priority, fn, param)
     if not ok then error(err, 2) end
 end
 CallbackPriority = CallbackPriority or { IMPORTANT = -200, EARLY = -100, DEFAULT = 0, LATE = 100 }
+InputHook = InputHook or { IS_ACTION_PRESSED = 0, IS_ACTION_TRIGGERED = 1, GET_ACTION_VALUE = 2 }
 
 function Isaac.RemoveCallback(mod, id, fn)
     local list = callbacks[id]
@@ -332,6 +333,23 @@ function P.Use(id, ptr, what, flags, slot, extra)
         r = run(id, what, what, player, flags)
     end
     if id == 23 and r == true then return true end
+    return nil
+end
+
+-- INPUT_ACTION (entity, hook, action), filtered by InputHook as on PC: the entity is the
+-- player seated on that controller, nil for a query about any device (menus)
+function P.Input(hook, action, controller)
+    if count(13) == 0 then return nil end
+    local ent
+    if controller >= 0 and api.game() ~= nil then
+        for i = 0, api.player_count() - 1 do
+            local p = Isaac.GetPlayer(i)
+            if p and p.ControllerIndex == controller then ent = p break end
+        end
+    end
+    local r = run(13, hook, ent, hook, action)
+    if hook == 2 then return tonumber(r) end
+    if type(r) == "boolean" then return r end
     return nil
 end
 

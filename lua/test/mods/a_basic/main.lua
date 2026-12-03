@@ -150,6 +150,11 @@ end)
 mod:AddCallback(ModCallbacks.MC_GET_PILL_EFFECT, function(_, effect, colour)
     if effect == 2 and colour == 4 then return 7 end
 end)
+mod:AddCallback(ModCallbacks.MC_INPUT_ACTION, function(_, ent, hook, action)
+    check(ent and ent.Type == 1 and action == 4, "INPUT_ACTION args")
+    return false
+end, InputHook.IS_ACTION_TRIGGERED)
+mod:AddCallback(ModCallbacks.MC_INPUT_ACTION, function(_, ent, hook, action) return 0.5 end, InputHook.GET_ACTION_VALUE)
 local prio = {}
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)

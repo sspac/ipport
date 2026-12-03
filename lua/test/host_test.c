@@ -163,6 +163,11 @@ int main(int argc, char **argv) {
     int card_same = luaport_on_pool(LUACB_GET_CARD, 5, 99, 1, 1, 0, &pool_out);
     int pill = luaport_on_pool(LUACB_GET_PILL_EFFECT, 2, 4, 0, 0, 0, &pool_out);
     int pill_id = pool_out;
+    float in_v = -1;
+    int in_free = luaport_on_input(0, 4, 0, &in_v);
+    int in_block = luaport_on_input(1, 4, 0, &in_v);
+    float in_block_v = in_v;
+    int in_val = luaport_on_input(2, 4, 0, &in_v);
     int keep = luaport_on_damage((unsigned long) ents[0], 2.0f, 0, (unsigned long) players[0], 0);
     frame();
     /* the gaper dies, the spawned pickup leaves the room, and the player walks into the other room and back */
@@ -185,6 +190,8 @@ int main(int argc, char **argv) {
     CHECK(post_coll == 1 && post_coll_id == 1, "POST_GET_COLLECTIBLE: %d %d", post_coll, post_coll_id);
     CHECK(card_same == 0, "GET_CARD with nil should keep the card");
     CHECK(pill == 1 && pill_id == 7, "GET_PILL_EFFECT: %d %d", pill, pill_id);
+    CHECK(in_free == 0 && in_block == 1 && in_block_v == 0.0f && in_val == 1 && in_v == 0.5f,
+          "INPUT_ACTION: %d %d %g %d %g", in_free, in_block, (double) in_block_v, in_val, (double) in_v);
     CHECK(keep == 0, "TAKE_DMG returning false did not cancel");
     CHECK(spawned_type == 5, "Isaac.Spawn did not spawn the pickup");
     CHECK(*(float *) (ents[0] + 0x334) == 1.5f, "NPC velocity write: %f", *(float *) (ents[0] + 0x334));
