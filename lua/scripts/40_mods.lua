@@ -348,6 +348,7 @@ local function new_run()
 end
 
 function P.PreUpdate()
+    if not P.mods_loaded or P.mods_loaded == 0 then return end   -- no mod: the game step is left alone
     local g = api.game()
     if g == nil then return end
     local frame = Game():GetFrameCount()
@@ -432,6 +433,7 @@ local function track_entities()
 end
 
 function P.Update()
+    if not P.mods_loaded or P.mods_loaded == 0 then return end
     if api.game() == nil then return end
     track_entities()
     run(1, nil)
@@ -547,6 +549,7 @@ function P.Start()
             current_root, current_folder = nil, nil
         end
     end
+    P.mods_loaded = loaded
     P.banner = string.format("Lua: %d mod(s) loaded%s", loaded, failed > 0 and string.format(", %d failed (luamods/lua-log.txt)", failed) or "")
     P.log(P.banner)
 end

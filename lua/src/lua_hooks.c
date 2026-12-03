@@ -241,7 +241,17 @@ static void vt_register(unsigned long vt, const char *name) {
 }
 
 /* every update: classes not seen before, from the room's live entities */
+static const int ENTITY_CBS[] = {
+    LUACB_NPC_UPDATE, LUACB_PRE_NPC_UPDATE, LUACB_POST_PEFFECT_UPDATE, LUACB_POST_PLAYER_UPDATE,
+    LUACB_FAMILIAR_UPDATE, LUACB_POST_PICKUP_UPDATE, LUACB_POST_PROJECTILE_UPDATE, LUACB_POST_TEAR_UPDATE,
+    LUACB_POST_BOMB_UPDATE, LUACB_POST_LASER_UPDATE, LUACB_POST_KNIFE_UPDATE, LUACB_POST_EFFECT_UPDATE,
+    LUACB_ENTITY_TAKE_DMG,
+};
+
 static void vt_scan(void) {
+    int wanted = 0;                                /* no mod asks for an entity callback: no vtable is touched */
+    for (unsigned i = 0; i < sizeof(ENTITY_CBS) / sizeof(ENTITY_CBS[0]); i++) wanted |= luaport_wants(ENTITY_CBS[i]);
+    if (!wanted) return;
     unsigned long list = shim_eid_list_now();
     if (!list) return;
     const unsigned long *arr = *(const unsigned long *const *) (list + LIST_ARRAY);
