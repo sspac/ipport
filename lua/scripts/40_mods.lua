@@ -176,7 +176,7 @@ local RAISED = {}
 for _, id in ipairs({ 0, 1, 2, 4, 6, 7, 8, 9, 11, 15, 18, 19, 27, 29, 31, 34, 35, 39, 40, 43, 44, 47, 48,
                       50, 51, 54, 55, 57, 58, 67, 68, 69,
                       25, 26, 28, 30, 32, 33, 36, 38, 41, 42, 45, 46, 49, 52, 53, 56, 59, 60,
-                      3, 5, 10, 23, 61 }) do RAISED[id] = true end
+                      3, 5, 10, 23, 61, 24, 20, 62, 63, 64, 65, 66 }) do RAISED[id] = true end
 local function count(id) return callbacks[id] and #callbacks[id] or 0 end
 
 -- the C hooks ask only when someone listens: an X_INIT listener needs the X_UPDATE hook
@@ -333,6 +333,36 @@ function P.Use(id, ptr, what, flags, slot, extra)
     end
     if id == 23 and r == true then return true end
     return nil
+end
+
+-- the pool callbacks; a number returned replaces the game's pick (PC order of arguments)
+local function seeded(seed)
+    local rng = RNG()
+    rng:SetSeed(seed ~= 0 and (seed % 0x100000000) or math.max(1, api.random() % 0x7fffffff), 35)
+    return rng
+end
+function P.Pool(id, result, a, b, c, d)
+    if count(id) == 0 then return nil end
+    local r
+    if id == 62 then r = run(62, nil, a, b ~= 0, c % 0x100000000)                    -- poolType, decrease, seed
+    elseif id == 63 then r = run(63, nil, result, a, b ~= 0, c % 0x100000000)        -- selected, poolType, decrease, seed
+    elseif id == 20 then r = run(20, nil, seeded(a), result, b ~= 0, c ~= 0, d ~= 0) -- rng, card, playing, runes, onlyRunes
+    elseif id == 64 then r = run(64, nil, a % 0x100000000)                           -- seed
+    elseif id == 65 then r = run(65, nil, result, a)                                 -- effect, colour
+    elseif id == 66 then r = run(66, nil, result, seeded(0))                         -- trinket, rng
+    end
+    r = tonumber(r)
+    return r and math.floor(r) or nil
+end
+
+-- PRE_ENTITY_SPAWN (no filter on PC): a table {Type, Variant, SubType[, Seed]} replaces the spawn
+function P.PreSpawn(t, v, st, px, py, vx, vy, spawner, seed)
+    if count(24) == 0 then return nil end
+    local r = run(24, nil, t, v, st, Vector(px, py), Vector(vx, vy), spawner and P.entity(spawner) or nil, seed)
+    if type(r) ~= "table" then return nil end
+    local nt, nv, ns = tonumber(r[1]), tonumber(r[2]), tonumber(r[3])
+    if not (nt and nv and ns) then return nil end
+    return math.floor(nt), math.floor(nv), math.floor(ns), math.floor(tonumber(r[4]) or seed)
 end
 
 function P.Cache(ptr, flag)

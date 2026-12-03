@@ -133,6 +133,23 @@ mod:AddCallback(ModCallbacks.MC_USE_ITEM, function(_, item, rng, p, flags, slot)
 mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() error("filtered: not item 105") end, 106)
 mod:AddCallback(ModCallbacks.MC_USE_CARD, function(_, card, p, flags) used[#used + 1] = "card" .. card end)
 mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect, p, flags) used[#used + 1] = "pill" .. effect end, 2)
+mod:AddCallback(ModCallbacks.MC_PRE_ENTITY_SPAWN, function(_, t, v, st, pos, vel, spawner, seed)
+    check(pos.X == 10 and pos.Y == 20 and spawner == nil, "PRE_ENTITY_SPAWN args")
+    if t == 5 and v == 100 then return { 5, 350, 2 } end
+end)
+mod:AddCallback(ModCallbacks.MC_PRE_GET_COLLECTIBLE, function(_, pool, decrease, seed)
+    check(decrease == true and seed == 77, "PRE_GET_COLLECTIBLE args")
+    if pool == 3 then return 245 end
+end)
+mod:AddCallback(ModCallbacks.MC_POST_GET_COLLECTIBLE, function(_, sel, pool, decrease, seed)
+    if sel == 118 then return 1 end
+end)
+mod:AddCallback(ModCallbacks.MC_GET_CARD, function(_, rng, card, playing, runes, only)
+    check(rng:RandomInt(5) >= 0 and card == 5 and playing and runes and not only, "GET_CARD args")
+end)
+mod:AddCallback(ModCallbacks.MC_GET_PILL_EFFECT, function(_, effect, colour)
+    if effect == 2 and colour == 4 then return 7 end
+end)
 local prio = {}
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)

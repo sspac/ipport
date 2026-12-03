@@ -151,6 +151,18 @@ int main(int argc, char **argv) {
     luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
     luaport_on_use(LUACB_USE_CARD, (unsigned long) players[0], 1, 0, -1, 0);
     luaport_on_use(LUACB_USE_PILL, (unsigned long) players[0], 2, 0, -1, 3);
+    int st = 5, sv = 100, ss = 1; unsigned sseed = 7; float spos[2] = { 10, 20 }, svel[2] = { 0, 0 };
+    int swapped = luaport_on_pre_spawn(&st, &sv, &ss, &sseed, spos, svel, 0);
+    int st2 = 5, sv2 = 20, ss2 = 1; unsigned sseed2 = 9;
+    int kept = luaport_on_pre_spawn(&st2, &sv2, &ss2, &sseed2, spos, svel, 0);
+    int pool_out = 0;
+    int pre_coll = luaport_on_pool(LUACB_PRE_GET_COLLECTIBLE, 0, 3, 1, 77, 0, &pool_out);
+    int pre_coll_id = pool_out;
+    int post_coll = luaport_on_pool(LUACB_POST_GET_COLLECTIBLE, 118, 0, 1, 77, 0, &pool_out);
+    int post_coll_id = pool_out;
+    int card_same = luaport_on_pool(LUACB_GET_CARD, 5, 99, 1, 1, 0, &pool_out);
+    int pill = luaport_on_pool(LUACB_GET_PILL_EFFECT, 2, 4, 0, 0, 0, &pool_out);
+    int pill_id = pool_out;
     int keep = luaport_on_damage((unsigned long) ents[0], 2.0f, 0, (unsigned long) players[0], 0);
     frame();
     /* the gaper dies, the spawned pickup leaves the room, and the player walks into the other room and back */
@@ -167,6 +179,12 @@ int main(int argc, char **argv) {
     CHECK(*(int *) (players[0] + 0x16c4) == 2, "AddSoulHearts: %d", *(int *) (players[0] + 0x16c4));
     CHECK(col_nil == -1 && col_true == 1, "PRE_*_COLLISION results: %d %d", col_nil, col_true);
     CHECK(pre_use_block == 1 && pre_use_free == -1, "PRE_USE_ITEM results: %d %d", pre_use_block, pre_use_free);
+    CHECK(swapped == 1 && st == 5 && sv == 350 && ss == 2 && sseed == 7, "PRE_ENTITY_SPAWN swap: %d %d.%d.%d seed %u", swapped, st, sv, ss, sseed);
+    CHECK(kept == 0 && sv2 == 20 && sseed2 == 9, "PRE_ENTITY_SPAWN kept: %d %d", kept, sv2);
+    CHECK(pre_coll == 1 && pre_coll_id == 245, "PRE_GET_COLLECTIBLE: %d %d", pre_coll, pre_coll_id);
+    CHECK(post_coll == 1 && post_coll_id == 1, "POST_GET_COLLECTIBLE: %d %d", post_coll, post_coll_id);
+    CHECK(card_same == 0, "GET_CARD with nil should keep the card");
+    CHECK(pill == 1 && pill_id == 7, "GET_PILL_EFFECT: %d %d", pill, pill_id);
     CHECK(keep == 0, "TAKE_DMG returning false did not cancel");
     CHECK(spawned_type == 5, "Isaac.Spawn did not spawn the pickup");
     CHECK(*(float *) (ents[0] + 0x334) == 1.5f, "NPC velocity write: %f", *(float *) (ents[0] + 0x334));

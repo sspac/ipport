@@ -20,6 +20,9 @@ enum {
     LUACB_POST_EFFECT_UPDATE = 55,
     LUACB_POST_BOMB_UPDATE = 58,
     LUACB_USE_ITEM = 3, LUACB_USE_CARD = 5, LUACB_USE_PILL = 10, LUACB_PRE_USE_ITEM = 23, LUACB_POST_FIRE_TEAR = 61,
+    LUACB_PRE_ENTITY_SPAWN = 24,
+    LUACB_GET_CARD = 20, LUACB_PRE_GET_COLLECTIBLE = 62, LUACB_POST_GET_COLLECTIBLE = 63,
+    LUACB_GET_PILL_COLOR = 64, LUACB_GET_PILL_EFFECT = 65, LUACB_GET_TRINKET = 66,
     LUACB_POST_FAMILIAR_RENDER = 25, LUACB_PRE_FAMILIAR_COLLISION = 26, LUACB_POST_NPC_RENDER = 28,
     LUACB_PRE_NPC_COLLISION = 30, LUACB_POST_PLAYER_RENDER = 32, LUACB_PRE_PLAYER_COLLISION = 33,
     LUACB_POST_PICKUP_RENDER = 36, LUACB_PRE_PICKUP_COLLISION = 38, LUACB_POST_TEAR_RENDER = 41,
@@ -44,6 +47,11 @@ void luaport_on_entity_render(int cb, unsigned long e, float x, float y);   /* P
 int luaport_on_collision(int cb, unsigned long e, unsigned long other, int low);
 /* USE_ITEM / PRE_USE_ITEM / USE_CARD / USE_PILL: -1 nil, 0 false, 1 true */
 int luaport_on_use(int cb, unsigned long player, int id, int flags, int slot, int extra);
+/* the GET_* pool callbacks: 1 and *out when a mod returned a replacement id */
+int luaport_on_pool(int cb, int result, int a, int b, int c, int d, int *out);
+/* PRE_ENTITY_SPAWN: 1 when a mod replaced type / variant / subtype / seed (written back) */
+int luaport_on_pre_spawn(int *type, int *variant, int *subtype, unsigned *seed,
+                         const float *pos, const float *vel, unsigned long spawner);
 void luaport_on_cache(unsigned long player, unsigned flag);
 int  luaport_on_damage(unsigned long e, float amount, unsigned long long flags, unsigned long src, int countdown); /* 0: cancel */
 void luaport_log(const char *line);

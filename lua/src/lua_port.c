@@ -45,7 +45,7 @@ static lua_State *L;
 static int g_state;                /* 0 not tried, 1 running, -1 off */
 static int g_have_update;
 static int g_depth;                /* nested calls (a callback that hurts an entity runs TakeDamage again) */
-static int r_render_entity = LUA_NOREF, r_collision = LUA_NOREF, r_use = LUA_NOREF;
+static int r_render_entity = LUA_NOREF, r_collision = LUA_NOREF, r_use = LUA_NOREF, r_pre_spawn = LUA_NOREF, r_pool = LUA_NOREF;
 static int r_pre_update = LUA_NOREF, r_update = LUA_NOREF, r_render = LUA_NOREF, r_entity = LUA_NOREF, r_cache = LUA_NOREF, r_damage = LUA_NOREF;
 
 void luaport_set_base(unsigned char *base) { g_base = base; }
@@ -219,6 +219,8 @@ static void vm_start(void) {
     r_render_entity = get_entry("EntityRender");
     r_collision = get_entry("Collision");
     r_use = get_entry("Use");
+    r_pre_spawn = get_entry("PreSpawn");
+    r_pool = get_entry("Pool");
     r_update = get_entry("Update");
     r_render = get_entry("Render");
     r_entity = get_entry("Entity");
@@ -294,6 +296,44 @@ int luaport_on_use(int cb, unsigned long player, int id, int flags, int slot, in
     int r = lua_isboolean(L, -1) ? lua_toboolean(L, -1) : -1;
     lua_pop(L, 1);
     return r;
+}
+
+int luaport_on_pool(int cb, int result, int a, int b, int c, int d, int *out) {
+    if (g_state != 1 || r_pool == LUA_NOREF || g_depth > 8) return 0;
+    lua_pushinteger(L, cb);
+    lua_pushinteger(L, result);
+    lua_pushinteger(L, a);
+    lua_pushinteger(L, b);
+    lua_pushinteger(L, c);
+    lua_pushinteger(L, d);
+    if (!call_ref(r_pool, 6, 1)) return 0;
+    int got = lua_isnumber(L, -1);
+    if (got) *out = (int) lua_tointeger(L, -1);
+    lua_pop(L, 1);
+    return got;
+}
+
+int luaport_on_pre_spawn(int *type, int *variant, int *subtype, unsigned *seed,
+                         const float *pos, const float *vel, unsigned long spawner) {
+    if (g_state != 1 || r_pre_spawn == LUA_NOREF || g_depth > 8) return 0;
+    lua_pushinteger(L, *type);
+    lua_pushinteger(L, *variant);
+    lua_pushinteger(L, *subtype);
+    lua_pushnumber(L, pos ? pos[0] : 0); lua_pushnumber(L, pos ? pos[1] : 0);
+    lua_pushnumber(L, vel ? vel[0] : 0); lua_pushnumber(L, vel ? vel[1] : 0);
+    if (spawner) lua_pushlightuserdata(L, (void *) spawner); else lua_pushnil(L);
+    lua_pushinteger(L, (lua_Integer) *seed);
+    if (!call_ref(r_pre_spawn, 9, 4)) return 0;
+    int changed = 0;
+    if (lua_isnumber(L, -4)) {                     /* nil: keep the spawn as it is */
+        *type = (int) lua_tointeger(L, -4);
+        *variant = (int) lua_tointeger(L, -3);
+        *subtype = (int) lua_tointeger(L, -2);
+        *seed = (unsigned) lua_tointeger(L, -1);
+        changed = 1;
+    }
+    lua_pop(L, 4);
+    return changed;
 }
 
 void luaport_on_cache(unsigned long player, unsigned flag) {

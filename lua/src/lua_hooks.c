@@ -357,6 +357,30 @@ static void vt_scan(void) {
 #define FN_USE_CARD    0x54338c
 #define FN_USE_PILL    0x53c15c
 #define FN_FIRE_TEAR   0x50f0a4
+/*
+ *   0x88fcbc  Game::Spawn (game, type, variant, pos*, vel*, spawner, subtype, seed, flag):
+ *             2259 callers; the entity factory 0x88ff84 has no other caller, so every
+ *             entity is made here (FF's ffheart.c hooks it too: we chain in front of it)
+ */
+#define FN_GAME_SPAWN  0x88fcbc
+/*
+ * The item pool (Game + 0x242c0), measured 2026-12-03:
+ *   0x877ea8  ItemPool::GetCollectible (pool, poolType, seed, flags, defaultItem): logs
+ *             "ItemPool::GetCollectible Seed is 0"; flags bit 0 keeps the item in the pool
+ *             (0x878278 skips the removed-set write), bit 1 bans actives (the No! trinket,
+ *             0x877f30); it calls itself for the fallback pool (0x878350)
+ *   0x879148  ItemPool::GetCard (pool, seed, specialChance, runeChance, playingChance, x);
+ *             the PC-shaped GetCard(seed, playing, runes, onlyRunes) 0x879af0 maps onto it:
+ *             onlyRunes -> special 0 rune 1, runes -> rune 10, playing -> playing 10
+ *   0x878c04  ItemPool::GetTrinket (pool, dontAdvanceRNG): the count at +0xa28, the RNG +0x8d4
+ *   0x879b20  ItemPool::GetPill (pool, seed) -> colour (1..13 by RandomInt(13) + 1, 14 gold)
+ *   0x879bf0  ItemPool::GetPillEffect (pool, colour, player) -> effect (eid.c)
+ */
+#define FN_GET_COLLECTIBLE 0x877ea8
+#define FN_GET_CARD        0x879148
+#define FN_GET_TRINKET     0x878c04
+#define FN_GET_PILL        0x879b20
+#define FN_GET_PILL_EFFECT 0x879bf0
 
 typedef unsigned long (*fn_use5)(unsigned long, int, int, int, int);
 typedef unsigned long (*fn_use4)(unsigned long, int, int, int);
@@ -369,6 +393,67 @@ static fn_use5 o_use_item;
 static fn_use3 o_use_card;
 static fn_use4 o_use_pill;
 static fn_pass o_fire_tear;
+
+typedef unsigned long (*fn_spawn)(unsigned long, int, int, const float *, const float *,
+                                  unsigned long, int, unsigned, int);
+static fn_spawn o_spawn;
+
+static unsigned long w_spawn(unsigned long game, int type, int variant, const float *pos, const float *vel,
+                             unsigned long spawner, int subtype, unsigned seed, int flag) {
+    if (luaport_wants(LUACB_PRE_ENTITY_SPAWN))
+        luaport_on_pre_spawn(&type, &variant, &subtype, &seed, pos, vel, spawner);
+    return o_spawn(game, type, variant, pos, vel, spawner, subtype, seed, flag);
+}
+
+typedef int (*fn_get_coll)(unsigned long, int, unsigned, unsigned, int);
+typedef int (*fn_get_card)(unsigned long, unsigned, int, int, int, int);
+typedef int (*fn_get_trinket)(unsigned long, int);
+typedef int (*fn_get_pill)(unsigned long, unsigned);
+typedef int (*fn_get_pill_effect)(unsigned long, int, unsigned long);
+static fn_get_coll o_get_coll;
+static fn_get_card o_get_card;
+static fn_get_trinket o_get_trinket;
+static fn_get_pill o_get_pill;
+static fn_get_pill_effect o_get_pill_effect;
+static int g_coll_depth;                           /* the fallback pool's inner call raises nothing */
+
+static int w_get_coll(unsigned long pool, int type, unsigned seed, unsigned flags, int def) {
+    int out, decrease = !(flags & 1);
+    if (g_coll_depth) return o_get_coll(pool, type, seed, flags, def);
+    if (luaport_wants(LUACB_PRE_GET_COLLECTIBLE)
+        && luaport_on_pool(LUACB_PRE_GET_COLLECTIBLE, 0, type, decrease, (int) seed, 0, &out)) return out;
+    g_coll_depth++;
+    int r = o_get_coll(pool, type, seed, flags, def);
+    g_coll_depth--;
+    if (luaport_wants(LUACB_POST_GET_COLLECTIBLE)
+        && luaport_on_pool(LUACB_POST_GET_COLLECTIBLE, r, type, decrease, (int) seed, 0, &out)) return out;
+    return r;
+}
+
+static int w_get_card(unsigned long pool, unsigned seed, int special, int rune, int playing, int x) {
+    int r = o_get_card(pool, seed, special, rune, playing, x), out;
+    if (luaport_wants(LUACB_GET_CARD)
+        && luaport_on_pool(LUACB_GET_CARD, r, (int) seed, playing != 0, rune != 0, special == 0, &out)) return out;
+    return r;
+}
+
+static int w_get_trinket(unsigned long pool, int keep_rng) {
+    int r = o_get_trinket(pool, keep_rng), out;
+    if (luaport_wants(LUACB_GET_TRINKET) && luaport_on_pool(LUACB_GET_TRINKET, r, 0, 0, 0, 0, &out)) return out;
+    return r;
+}
+
+static int w_get_pill(unsigned long pool, unsigned seed) {
+    int r = o_get_pill(pool, seed), out;
+    if (luaport_wants(LUACB_GET_PILL_COLOR) && luaport_on_pool(LUACB_GET_PILL_COLOR, r, (int) seed, 0, 0, 0, &out)) return out;
+    return r;
+}
+
+static int w_get_pill_effect(unsigned long pool, int colour, unsigned long player) {
+    int r = o_get_pill_effect(pool, colour, player), out;
+    if (luaport_wants(LUACB_GET_PILL_EFFECT) && luaport_on_pool(LUACB_GET_PILL_EFFECT, r, colour, 0, 0, 0, &out)) return out;
+    return r;
+}
 
 static unsigned long w_use_item(unsigned long pl, int item, int flags, int slot, int var) {
     if (luaport_wants(LUACB_PRE_USE_ITEM) && luaport_on_use(LUACB_PRE_USE_ITEM, pl, item, flags, slot, var) == 1)
@@ -405,6 +490,12 @@ void shim_lua_install(unsigned char *base) {
     void *p;
     if ((p = chain_start("Game::Update", FN_GAME_UPDATE, (void *) w_game_update))) o_game_update = (fn8) p;
     if ((p = chain_start("Player::EvaluateItems", FN_EVALUATE_ITEMS, (void *) w_evaluate))) o_evaluate = (void (*)(unsigned long)) p;
+    if ((p = chain_start("Game::Spawn", FN_GAME_SPAWN, (void *) w_spawn))) o_spawn = (fn_spawn) p;
+    if ((p = chain_start("ItemPool::GetCollectible", FN_GET_COLLECTIBLE, (void *) w_get_coll))) o_get_coll = (fn_get_coll) p;
+    if ((p = chain_start("ItemPool::GetCard", FN_GET_CARD, (void *) w_get_card))) o_get_card = (fn_get_card) p;
+    if ((p = chain_start("ItemPool::GetTrinket", FN_GET_TRINKET, (void *) w_get_trinket))) o_get_trinket = (fn_get_trinket) p;
+    if ((p = chain_start("ItemPool::GetPill", FN_GET_PILL, (void *) w_get_pill))) o_get_pill = (fn_get_pill) p;
+    if ((p = chain_start("ItemPool::GetPillEffect", FN_GET_PILL_EFFECT, (void *) w_get_pill_effect))) o_get_pill_effect = (fn_get_pill_effect) p;
     if ((p = chain_start("Player::UseActiveItem", FN_USE_ITEM, (void *) w_use_item))) o_use_item = (fn_use5) p;
     if ((p = chain_start("Player::UseCard", FN_USE_CARD, (void *) w_use_card))) o_use_card = (fn_use3) p;
     if ((p = chain_start("Player::UsePill", FN_USE_PILL, (void *) w_use_pill))) o_use_pill = (fn_use4) p;
