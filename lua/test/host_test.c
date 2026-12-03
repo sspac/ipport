@@ -142,6 +142,7 @@ int main(int argc, char **argv) {
     luaport_hooks_ready(1);
     shim_lua_setup(dir);
 
+    { extern int luaport_run_continued; luaport_run_continued = 1; }   /* the run came from Continue */
     for (int i = 0; i < 5; i++) frame();
     luaport_on_cache((unsigned long) players[0], 1);       /* CACHE_DAMAGE */
     int col_nil = luaport_on_collision(LUACB_PRE_NPC_COLLISION, (unsigned long) ents[0], (unsigned long) players[0], 1);
@@ -163,6 +164,9 @@ int main(int argc, char **argv) {
     int card_same = luaport_on_pool(LUACB_GET_CARD, 5, 99, 1, 1, 0, &pool_out);
     int pill = luaport_on_pool(LUACB_GET_PILL_EFFECT, 2, 4, 0, 0, 0, &pool_out);
     int pill_id = pool_out;
+    int end_out = 0;
+    luaport_on_pool(LUACB_POST_GAME_END, 0, 1, 0, 0, 0, &end_out);
+    luaport_on_pool(LUACB_PRE_GAME_EXIT, 0, 1, 0, 0, 0, &end_out);
     int curse_out = 0;
     int curse = luaport_on_pool(LUACB_POST_CURSE_EVAL, 1, 0, 0, 0, 0, &curse_out);
     float in_v = -1;

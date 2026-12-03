@@ -393,6 +393,19 @@ static void vt_scan(void) {
  * POST_CURSE_EVAL comes from there, after every curse is known, before the layout
  * (0x6d8c6c and on) that Curse of the Labyrinth changes.
  */
+/*
+ * The run's ends (measured 2026-12-03, see mods.c and spawner.c for the callers):
+ *   0x88d310  Game::End (game, ending): ending 1 is the death (0x568dcc, after the
+ *             game-over jingle 0x5d), 8 / 14 / ... the victories
+ *   0x88d7ac  the way out of the run (game, save): returns at once while the
+ *             run byte Game+0x1cf43e is 0; save is 1 from the pause menu (0x886614)
+ *   0x88ba54  Continue (a run read back from the save); a new run is 0x88b144
+ */
+#define FN_GAME_END         0x88d310
+#define ENDING_DEATH        1
+#define FN_GAME_EXIT        0x88d7ac
+#define GAME_IN_RUN         0x1cf43e
+#define FN_GAME_CONTINUE    0x88ba54
 #define FN_AFTER_CURSES     0x753a38
 #define AT_CURSES_ROLLED    0x6d82f4
 #define AFTER_CURSES_ARG    0x21b78
@@ -427,6 +440,32 @@ static unsigned long w_spawn(unsigned long game, int type, int variant, const fl
     if (luaport_wants(LUACB_PRE_ENTITY_SPAWN))
         luaport_on_pre_spawn(&type, &variant, &subtype, &seed, pos, vel, spawner);
     return o_spawn(game, type, variant, pos, vel, spawner, subtype, seed, flag);
+}
+
+extern int luaport_run_continued;                  /* lua_api.c: read once by GAME_STARTED */
+static fn8 o_game_end, o_game_exit, o_game_continue;
+
+static unsigned long w_game_end(unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3,
+                                unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
+    unsigned long r = o_game_end(a0, a1, a2, a3, a4, a5, a6, a7);
+    int out;
+    if (luaport_wants(LUACB_POST_GAME_END))
+        luaport_on_pool(LUACB_POST_GAME_END, 0, (int) a1 == ENDING_DEATH, 0, 0, 0, &out);
+    return r;
+}
+
+static unsigned long w_game_exit(unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3,
+                                 unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
+    int out;
+    if (a0 && *(const unsigned char *) (a0 + GAME_IN_RUN) && luaport_wants(LUACB_PRE_GAME_EXIT))
+        luaport_on_pool(LUACB_PRE_GAME_EXIT, 0, (a1 & 0xff) != 0, 0, 0, 0, &out);
+    return o_game_exit(a0, a1, a2, a3, a4, a5, a6, a7);
+}
+
+static unsigned long w_game_continue(unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3,
+                                     unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
+    luaport_run_continued = 1;
+    return o_game_continue(a0, a1, a2, a3, a4, a5, a6, a7);
 }
 
 typedef unsigned long (*fn_after_curses)(unsigned long, unsigned long, unsigned long, unsigned long);
@@ -560,6 +599,9 @@ void shim_lua_install(unsigned char *base) {
     if ((p = chain_start("Game::Update", FN_GAME_UPDATE, (void *) w_game_update))) o_game_update = (fn8) p;
     if ((p = chain_start("Player::EvaluateItems", FN_EVALUATE_ITEMS, (void *) w_evaluate))) o_evaluate = (void (*)(unsigned long)) p;
     if ((p = chain_start("Game::Spawn", FN_GAME_SPAWN, (void *) w_spawn))) o_spawn = (fn_spawn) p;
+    if ((p = chain_start("Game::End", FN_GAME_END, (void *) w_game_end))) o_game_end = (fn8) p;
+    if ((p = chain_start("Game::Exit", FN_GAME_EXIT, (void *) w_game_exit))) o_game_exit = (fn8) p;
+    if ((p = chain_start("Game::Continue", FN_GAME_CONTINUE, (void *) w_game_continue))) o_game_continue = (fn8) p;
     if ((p = chain_start("the call after the curse roll", FN_AFTER_CURSES, (void *) w_after_curses))) o_after_curses = (fn_after_curses) p;
     if ((p = chain_start("Input::IsActionPressed", FN_ACTION_PRESSED, (void *) w_action_pressed))) o_action_pressed = (fn_action) p;
     if ((p = chain_start("Input::IsActionTriggered", FN_ACTION_TRIGGERED, (void *) w_action_triggered))) o_action_triggered = (fn_action) p;

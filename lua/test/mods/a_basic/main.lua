@@ -31,7 +31,7 @@ local frames, peffect, npc_updates, npc_inits, started, player_inits = 0, 0, 0, 
 
 mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, continued)
     started = started + 1
-    check(continued == false, "GAME_STARTED arg")
+    check(continued == true, "GAME_STARTED isContinued")
 end)
 
 mod:AddCallback(ModCallbacks.MC_POST_PLAYER_INIT, function(_, p) player_inits = player_inits + 1 end)
@@ -156,6 +156,9 @@ mod:AddCallback(ModCallbacks.MC_INPUT_ACTION, function(_, ent, hook, action)
 end, InputHook.IS_ACTION_TRIGGERED)
 mod:AddCallback(ModCallbacks.MC_INPUT_ACTION, function(_, ent, hook, action) return 0.5 end, InputHook.GET_ACTION_VALUE)
 mod:AddCallback(ModCallbacks.MC_POST_CURSE_EVAL, function(_, curses) return curses | LevelCurse.CURSE_OF_THE_LOST end)
+local ends = {}
+mod:AddCallback(ModCallbacks.MC_POST_GAME_END, function(_, over) ends[#ends + 1] = "end" .. tostring(over) end)
+mod:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT, function(_, save) ends[#ends + 1] = "exit" .. tostring(save) end)
 local prio = {}
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)
@@ -175,6 +178,7 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
         check(table.concat(order, ",", 1, 3) == "level,room,started", "PC order " .. table.concat(order, ","))
         check(kills == 1 and deaths == 1, "KILL / NPC_DEATH " .. kills .. " " .. deaths)
         check(removed == 1, "REMOVE " .. removed)
+        check(table.concat(ends, ",") == "endtrue,exittrue", "GAME_END / GAME_EXIT " .. table.concat(ends, ","))
         check(table.concat(used, ",") == "item105,card1,pill2", "USE_* " .. table.concat(used, ","))
         check(npc_renders >= 7 and collided == 1, "NPC_RENDER / NPC_COLLISION " .. npc_renders .. " " .. collided)
         check(prio[1] == "early" and prio[2] == "late", "priority order")

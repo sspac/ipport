@@ -50,6 +50,7 @@ struct PortApi {
     void (*set_wants)(int, int);
     int (*key_state)(int, int);
     void *(*base)(void);
+    int (*continued)(void);
 };
 ]]
 

@@ -176,7 +176,7 @@ local RAISED = {}
 for _, id in ipairs({ 0, 1, 2, 4, 6, 7, 8, 9, 11, 15, 18, 19, 27, 29, 31, 34, 35, 39, 40, 43, 44, 47, 48,
                       50, 51, 54, 55, 57, 58, 67, 68, 69,
                       25, 26, 28, 30, 32, 33, 36, 38, 41, 42, 45, 46, 49, 52, 53, 56, 59, 60,
-                      3, 5, 10, 23, 61, 24, 20, 62, 63, 64, 65, 66, 13, 12 }) do RAISED[id] = true end
+                      3, 5, 10, 23, 61, 24, 20, 62, 63, 64, 65, 66, 13, 12, 16, 17 }) do RAISED[id] = true end
 local function count(id) return callbacks[id] and #callbacks[id] or 0 end
 
 -- the C hooks ask only when someone listens: an X_INIT listener needs the X_UPDATE hook
@@ -369,6 +369,8 @@ function P.Pool(id, result, a, b, c, d)
     elseif id == 65 then r = run(65, nil, result, a)                                 -- effect, colour
     elseif id == 66 then r = run(66, nil, result, seeded(0))                         -- trinket, rng
     elseif id == 12 then r = run(12, nil, result)                                    -- curses
+    elseif id == 16 then run(16, nil, a ~= 0) return nil                             -- isGameOver
+    elseif id == 17 then run(17, nil, a ~= 0) return nil                             -- shouldSave
     end
     r = tonumber(r)
     return r and math.floor(r) or nil
@@ -443,7 +445,8 @@ function P.PreUpdate()
     if g == nil then return end
     local frame = Game():GetFrameCount()
     local ga = P.addr(g)
-    local started = ga ~= last_game or frame < last_frame
+    local continued = api.continued() ~= 0          -- Game::Continue ran since the last step
+    local started = continued or ga ~= last_game or frame < last_frame
     if started then new_run() end
     last_game, last_frame = ga, frame
     if callbacks[9] and #callbacks[9] > 0 then
@@ -459,7 +462,7 @@ function P.PreUpdate()
     if lk ~= last_level then last_level = lk; last_room = nil; run(18, nil) end
     local rk = room_key(g)
     if rk ~= last_room then last_room = rk; run(19, nil) end
-    if started then run(15, nil, false) end      -- isContinued: the port cannot tell a continue yet
+    if started then run(15, nil, continued) end
 end
 
 -- what is left of an entity once it is gone: the fields a REMOVE callback reads
