@@ -30,6 +30,8 @@
  *   vtable +8*4     Update of Player 0xa8c0b8, Familiar 0xa904b0, NPC 0xa8dd60,
  *                   Pickup 0xa8e760, Projectile 0xa8dc68 (ffminion.c, rangefix.c);
  *                   every other entity class is found at run time (vt_scan)
+ *   vtable +8*6     Render (this, Vector *offset), +8*23 HandleCollision (this, other, bool low)
+ *                   (measured in the image: see SLOT_RENDER, SLOT_COLLISION)
  *   vtable +8*9     TakeDamage (this, float amount, u64 flags, EntityRef *, int countdown)
  *                   (ffminion.c, on the NPC vtable); EntityRef+0x28 is the source entity
  *   +0x1958         Player cache flags; EvaluateItems clears them (statsplus.c)
@@ -56,7 +58,9 @@ void shim_hook(void *at, void *to);
 #define PICKUP_VTABLE       0xa8e760
 #define PROJ_VTABLE         0xa8dc68
 #define SLOT_UPDATE         4
+#define SLOT_RENDER         6       /* (this, Vector *offset): calls WorldToScreen; every class overrides it */
 #define SLOT_TAKE_DAMAGE    9
+#define SLOT_COLLISION      23      /* the pickup's is 0x71e310 (spawner.c FN_PICKUP_COLLIDE); called at 0x832cdc */
 #define PLAYER_CACHE_FLAGS  0x1958
 #define REF_SOURCE          0x28
 
@@ -141,7 +145,9 @@ unsigned long shim_eid_list_now(void);
 
 typedef void (*fn_update)(unsigned long);
 typedef int (*fn_take)(unsigned long, float, unsigned long long, void *, int);
-struct vt { unsigned long vt; fn_update update; fn_take take; };
+typedef void (*fn_render)(unsigned long, const float *);
+typedef int (*fn_collide)(unsigned long, unsigned long, int);
+struct vt { unsigned long vt; fn_update update; fn_take take; fn_render render; fn_collide collide; };
 static struct vt g_vt[MAX_VT];
 static int g_nvt;
 static int g_vt_full_said;
@@ -191,6 +197,60 @@ static int w_take(unsigned long e, float amount, unsigned long long flags, void 
     return t->take(e, amount, flags, ref, countdown);
 }
 
+/* POST_<class>_RENDER / PRE_<class>_COLLISION by entity type; -1 none (lasers and effects do not collide on PC) */
+static int render_cb(int type) {
+    switch (type) {
+    case 1: return LUACB_POST_PLAYER_RENDER;
+    case 2: return LUACB_POST_TEAR_RENDER;
+    case 3: return LUACB_POST_FAMILIAR_RENDER;
+    case 4: return LUACB_POST_BOMB_RENDER;
+    case 5: return LUACB_POST_PICKUP_RENDER;
+    case 7: return LUACB_POST_LASER_RENDER;
+    case 8: return LUACB_POST_KNIFE_RENDER;
+    case 9: return LUACB_POST_PROJECTILE_RENDER;
+    case 1000: return LUACB_POST_EFFECT_RENDER;
+    default: return type >= 10 && type < 1000 ? LUACB_POST_NPC_RENDER : -1;
+    }
+}
+static int collision_cb(int type) {
+    switch (type) {
+    case 1: return LUACB_PRE_PLAYER_COLLISION;
+    case 2: return LUACB_PRE_TEAR_COLLISION;
+    case 3: return LUACB_PRE_FAMILIAR_COLLISION;
+    case 4: return LUACB_PRE_BOMB_COLLISION;
+    case 5: return LUACB_PRE_PICKUP_COLLISION;
+    case 8: return LUACB_PRE_KNIFE_COLLISION;
+    case 9: return LUACB_PRE_PROJECTILE_COLLISION;
+    default: return type >= 10 && type < 1000 ? LUACB_PRE_NPC_COLLISION : -1;
+    }
+}
+
+/* Render (slot 6): (this, const Vector *offset); the room calls it again for water reflections */
+static void w_render(unsigned long e, const float *offset) {
+    struct vt *t = vt_find(*(const unsigned long *) e);
+    if (!t || !t->render) return;
+    t->render(e, offset);
+    int cb = render_cb(*(const int *) (e + ENT_TYPE));
+    if (cb >= 0 && luaport_wants(cb)) luaport_on_entity_render(cb, e, offset ? offset[0] : 0, offset ? offset[1] : 0);
+}
+
+/*
+ * HandleCollision (slot 23): (this, Entity *other, bool low) -> true when there is no
+ * physical collision. The game asks both sides, a(b, 1) | b(a, 0) (0x832cdc), so a PRE
+ * callback runs once per side as on PC: true ignores the collision, false collides
+ * without the class's own code, nil leaves it to the game.
+ */
+static int w_collide(unsigned long e, unsigned long other, int low) {
+    struct vt *t = vt_find(*(const unsigned long *) e);
+    if (!t || !t->collide) return 1;
+    int cb = collision_cb(*(const int *) (e + ENT_TYPE));
+    if (cb >= 0 && luaport_wants(cb)) {
+        int r = luaport_on_collision(cb, e, other, low & 1);
+        if (r >= 0) return r;
+    }
+    return t->collide(e, other, low);
+}
+
 /* the protection of the page holding p, from /proc/self/maps; -1 unknown */
 static int prot_of(unsigned long p) {
     FILE *f = fopen("/proc/self/maps", "r");
@@ -231,13 +291,18 @@ static void vt_register(unsigned long vt, const char *name) {
     if (g_nvt >= MAX_VT) { if (!g_vt_full_said++) LOG("lua: more than %d entity classes - the rest are not hooked", MAX_VT); return; }
     unsigned long *slots = (unsigned long *) vt;
     unsigned long up = slots[SLOT_UPDATE], tk = slots[SLOT_TAKE_DAMAGE];
-    if (!up || !tk || up == (unsigned long) w_update || tk == (unsigned long) w_take) return;
+    unsigned long rd = slots[SLOT_RENDER], co = slots[SLOT_COLLISION];
+    if (!up || !tk || !rd || !co || up == (unsigned long) w_update || tk == (unsigned long) w_take) return;
     struct vt *t = &g_vt[g_nvt];
     t->vt = vt; t->update = (fn_update) up; t->take = (fn_take) tk;
+    t->render = (fn_render) rd; t->collide = (fn_collide) co;
     g_nvt++;                                       /* registered BEFORE the slots point at the wrappers */
     int ok = put_word(&slots[SLOT_UPDATE], (unsigned long) w_update);
     ok &= put_word(&slots[SLOT_TAKE_DAMAGE], (unsigned long) w_take);
-    LOG("lua: %s vtable %#lx chained (update, take damage)%s", name, vt - (unsigned long) g_base, ok ? "" : " - FAILED to write");
+    ok &= put_word(&slots[SLOT_RENDER], (unsigned long) w_render);
+    ok &= put_word(&slots[SLOT_COLLISION], (unsigned long) w_collide);
+    LOG("lua: %s vtable %#lx chained (update, render, take damage, collision)%s", name,
+        vt - (unsigned long) g_base, ok ? "" : " - FAILED to write");
 }
 
 /* every update: classes not seen before, from the room's live entities */
@@ -246,6 +311,11 @@ static const int ENTITY_CBS[] = {
     LUACB_FAMILIAR_UPDATE, LUACB_POST_PICKUP_UPDATE, LUACB_POST_PROJECTILE_UPDATE, LUACB_POST_TEAR_UPDATE,
     LUACB_POST_BOMB_UPDATE, LUACB_POST_LASER_UPDATE, LUACB_POST_KNIFE_UPDATE, LUACB_POST_EFFECT_UPDATE,
     LUACB_ENTITY_TAKE_DMG,
+    LUACB_POST_FAMILIAR_RENDER, LUACB_PRE_FAMILIAR_COLLISION, LUACB_POST_NPC_RENDER, LUACB_PRE_NPC_COLLISION,
+    LUACB_POST_PLAYER_RENDER, LUACB_PRE_PLAYER_COLLISION, LUACB_POST_PICKUP_RENDER, LUACB_PRE_PICKUP_COLLISION,
+    LUACB_POST_TEAR_RENDER, LUACB_PRE_TEAR_COLLISION, LUACB_POST_PROJECTILE_RENDER, LUACB_PRE_PROJECTILE_COLLISION,
+    LUACB_POST_LASER_RENDER, LUACB_POST_KNIFE_RENDER, LUACB_PRE_KNIFE_COLLISION, LUACB_POST_EFFECT_RENDER,
+    LUACB_POST_BOMB_RENDER, LUACB_PRE_BOMB_COLLISION,
 };
 
 static void vt_scan(void) {

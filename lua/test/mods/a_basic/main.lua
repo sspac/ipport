@@ -114,6 +114,16 @@ mod:AddCallback(ModCallbacks.MC_POST_ENTITY_REMOVE, function(_, e)
     removed = removed + 1
     check(e.Type == 5 and e.Variant == 20 and not e:Exists(), "REMOVE snapshot")
 end)
+local npc_renders, collided = 0, 0
+mod:AddCallback(ModCallbacks.MC_POST_NPC_RENDER, function(_, npc, offset)
+    npc_renders = npc_renders + 1
+    check(offset and offset.X == 0, "NPC_RENDER offset")
+end, 10)
+mod:AddCallback(ModCallbacks.MC_PRE_NPC_COLLISION, function(_, npc, other, low) collided = collided + 1 end)
+mod:AddCallback(ModCallbacks.MC_PRE_PLAYER_COLLISION, function(_, p, other, low)
+    check(other and other.Type == 10 and low == false, "PLAYER_COLLISION args")
+    return true
+end)
 local prio = {}
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)
@@ -133,6 +143,7 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
         check(table.concat(order, ",", 1, 3) == "level,room,started", "PC order " .. table.concat(order, ","))
         check(kills == 1 and deaths == 1, "KILL / NPC_DEATH " .. kills .. " " .. deaths)
         check(removed == 1, "REMOVE " .. removed)
+        check(npc_renders >= 7 and collided == 1, "NPC_RENDER / NPC_COLLISION " .. npc_renders .. " " .. collided)
         check(prio[1] == "early" and prio[2] == "late", "priority order")
         if #errors == 0 then Isaac.DebugString("[a_basic-test] OK")
         else Isaac.DebugString("[a_basic-test] FAILED: " .. table.concat(errors, "; ")) end

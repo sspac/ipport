@@ -19,6 +19,12 @@ enum {
     LUACB_POST_KNIFE_UPDATE = 51,
     LUACB_POST_EFFECT_UPDATE = 55,
     LUACB_POST_BOMB_UPDATE = 58,
+    LUACB_POST_FAMILIAR_RENDER = 25, LUACB_PRE_FAMILIAR_COLLISION = 26, LUACB_POST_NPC_RENDER = 28,
+    LUACB_PRE_NPC_COLLISION = 30, LUACB_POST_PLAYER_RENDER = 32, LUACB_PRE_PLAYER_COLLISION = 33,
+    LUACB_POST_PICKUP_RENDER = 36, LUACB_PRE_PICKUP_COLLISION = 38, LUACB_POST_TEAR_RENDER = 41,
+    LUACB_PRE_TEAR_COLLISION = 42, LUACB_POST_PROJECTILE_RENDER = 45, LUACB_PRE_PROJECTILE_COLLISION = 46,
+    LUACB_POST_LASER_RENDER = 49, LUACB_POST_KNIFE_RENDER = 52, LUACB_PRE_KNIFE_COLLISION = 53,
+    LUACB_POST_EFFECT_RENDER = 56, LUACB_POST_BOMB_RENDER = 59, LUACB_PRE_BOMB_COLLISION = 60,
     LUACB_PRE_NPC_UPDATE = 69,
     LUACB_MAX = 256
 };
@@ -32,6 +38,9 @@ void luaport_on_pre_update(void);                    /* before the game step: ne
 void luaport_on_update(void);
 void luaport_on_render(void);
 int  luaport_on_entity(int cb, unsigned long e);      /* the callbacks' result: 1 when one returned true */
+void luaport_on_entity_render(int cb, unsigned long e, float x, float y);   /* POST_<class>_RENDER */
+/* PRE_<class>_COLLISION: -1 nil (the game's own code), 0 false, 1 true */
+int luaport_on_collision(int cb, unsigned long e, unsigned long other, int low);
 void luaport_on_cache(unsigned long player, unsigned flag);
 int  luaport_on_damage(unsigned long e, float amount, unsigned long long flags, unsigned long src, int countdown); /* 0: cancel */
 void luaport_log(const char *line);

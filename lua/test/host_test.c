@@ -96,6 +96,10 @@ static void frame(void) {
             if (luaport_wants(LUACB_NPC_UPDATE)) luaport_on_entity(LUACB_NPC_UPDATE, (unsigned long) ents[i]);
         }
     }
+    for (int i = 0; i < nents; i++) {
+        int t = *(int *) (ents[i] + 0x38);
+        if (t >= 10 && t < 1000 && luaport_wants(LUACB_POST_NPC_RENDER)) luaport_on_entity_render(LUACB_POST_NPC_RENDER, (unsigned long) ents[i], 0, 0);
+    }
     shim_lua_render();
 }
 
@@ -140,6 +144,8 @@ int main(int argc, char **argv) {
 
     for (int i = 0; i < 5; i++) frame();
     luaport_on_cache((unsigned long) players[0], 1);       /* CACHE_DAMAGE */
+    int col_nil = luaport_on_collision(LUACB_PRE_NPC_COLLISION, (unsigned long) ents[0], (unsigned long) players[0], 1);
+    int col_true = luaport_on_collision(LUACB_PRE_PLAYER_COLLISION, (unsigned long) players[0], (unsigned long) ents[0], 0);
     int keep = luaport_on_damage((unsigned long) ents[0], 2.0f, 0, (unsigned long) players[0], 0);
     frame();
     /* the gaper dies, the spawned pickup leaves the room, and the player walks into the other room and back */
@@ -154,6 +160,7 @@ int main(int argc, char **argv) {
     CHECK(*(float *) (players[0] + 0x1844) > 3.5f + 1.9f, "EVALUATE_CACHE did not add damage: %f", *(float *) (players[0] + 0x1844));
     CHECK(*(int *) (players[0] + 0x16e0) == 6, "AddCoins: %d", *(int *) (players[0] + 0x16e0));
     CHECK(*(int *) (players[0] + 0x16c4) == 2, "AddSoulHearts: %d", *(int *) (players[0] + 0x16c4));
+    CHECK(col_nil == -1 && col_true == 1, "PRE_*_COLLISION results: %d %d", col_nil, col_true);
     CHECK(keep == 0, "TAKE_DMG returning false did not cancel");
     CHECK(spawned_type == 5, "Isaac.Spawn did not spawn the pickup");
     CHECK(*(float *) (ents[0] + 0x334) == 1.5f, "NPC velocity write: %f", *(float *) (ents[0] + 0x334));

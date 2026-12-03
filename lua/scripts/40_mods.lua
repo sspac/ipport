@@ -174,7 +174,8 @@ for host, init in pairs(INIT_OF) do NEEDS[init] = host end
 -- what the port can raise at all (others are accepted and logged once: the mod still loads)
 local RAISED = {}
 for _, id in ipairs({ 0, 1, 2, 4, 6, 7, 8, 9, 11, 15, 18, 19, 27, 29, 31, 34, 35, 39, 40, 43, 44, 47, 48,
-                      50, 51, 54, 55, 57, 58, 67, 68, 69 }) do RAISED[id] = true end
+                      50, 51, 54, 55, 57, 58, 67, 68, 69,
+                      25, 26, 28, 30, 32, 33, 36, 38, 41, 42, 45, 46, 49, 52, 53, 56, 59, 60 }) do RAISED[id] = true end
 local function count(id) return callbacks[id] and #callbacks[id] or 0 end
 
 -- the C hooks ask only when someone listens: an X_INIT listener needs the X_UPDATE hook
@@ -267,6 +268,10 @@ local FILTER = {
     [35] = "Variant", [34] = "Variant", [44] = "Variant", [43] = "Variant", [40] = "Variant", [39] = "Variant",
     [58] = "Variant", [57] = "Variant", [48] = "Variant", [47] = "Variant", [51] = "Variant", [50] = "Variant",
     [55] = "Variant", [54] = "Variant",
+    [28] = "Type", [30] = "Type",                                       -- NPC render / collision
+    [25] = "Variant", [26] = "Variant", [32] = "Variant", [33] = "Variant", [36] = "Variant", [38] = "Variant",
+    [41] = "Variant", [42] = "Variant", [45] = "Variant", [46] = "Variant", [49] = "Variant", [52] = "Variant",
+    [53] = "Variant", [56] = "Variant", [59] = "Variant", [60] = "Variant",
 }
 
 local seen = {}                 -- [init callback] = { [address] = entity Index }
@@ -292,6 +297,23 @@ function P.Entity(id, ptr)
     local f = FILTER[id]
     local r = run(id, f and e[f], e)
     return r == true
+end
+
+function P.EntityRender(id, ptr, x, y)
+    if not callbacks[id] or #callbacks[id] == 0 then return end
+    local e = P.entity(ptr)
+    if e then local f = FILTER[id]; run(id, f and e[f], e, Vector(x, y)) end
+end
+
+-- nil: the game's own collision code; true: no collision; false: collide, skip the class's code
+function P.Collision(id, ptr, other, low)
+    if not callbacks[id] or #callbacks[id] == 0 then return nil end
+    local e = P.entity(ptr)
+    if not e then return nil end
+    local f = FILTER[id]
+    local r = run(id, f and e[f], e, P.entity(other), low)
+    if r == true or r == false then return r end
+    return nil
 end
 
 function P.Cache(ptr, flag)
