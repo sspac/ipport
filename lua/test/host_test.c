@@ -77,6 +77,9 @@ static void f_hud_text(unsigned long h, const char *name, const char *desc, int 
 }
 static unsigned char item1[0x100];
 static unsigned long f_coll_cfg(unsigned long cfg, int id) { (void) cfg; return id == 1 ? (unsigned long) item1 : 0; }
+static unsigned char card5[0x78], pill3[0x58];
+static unsigned long f_card_cfg(unsigned long cfg, int id) { (void) cfg; return id == 5 ? (unsigned long) card5 : 0; }
+static unsigned long f_pill_cfg(unsigned long cfg, int id) { (void) cfg; return id == 3 ? (unsigned long) pill3 : 0; }
 static int pool_flags = -1;
 static int f_pool_coll(unsigned long pool, int type, unsigned seed, unsigned flags, int def) {
     (void) pool; (void) seed; (void) def; pool_flags = (int) flags; return type == 0 ? 33 : 0;
@@ -157,6 +160,15 @@ int main(int argc, char **argv) {
     /* the collectibles vector: two entries */
     static unsigned long coll_vec[2];
     *(unsigned long **) (manager + 0x55f30) = coll_vec; *(unsigned long **) (manager + 0x55f38) = coll_vec + 2;
+    /* card 5 "The Hermit" (hud "10_TheHermit", tarot), pill effect 3 "Bad Trip" (class 3-) */
+    place(0x73f8b4, f_card_cfg); place(0x73f88c, f_pill_cfg);
+    static unsigned long card_vec[6], pill_vec[4];
+    *(unsigned long **) (manager + 0x55f30 + 0x48) = card_vec; *(unsigned long **) (manager + 0x55f30 + 0x50) = card_vec + 6;
+    *(unsigned long **) (manager + 0x55f30 + 0x60) = pill_vec; *(unsigned long **) (manager + 0x55f30 + 0x68) = pill_vec + 4;
+    *(int *) (card5 + 0) = 5; memcpy(card5 + 0x08, "The Hermit", 10); card5[0x08 + 23] = 10;
+    memcpy(card5 + 0x38, "10_TheHermit", 12); card5[0x38 + 23] = 12; *(int *) (card5 + 0x58) = 0;
+    *(int *) (pill3 + 0) = 3; memcpy(pill3 + 0x08, "Bad Trip", 8); pill3[0x08 + 23] = 8;
+    pill3[0x4c] = 3; pill3[0x4d] = 2;
     /* seeds: start seed 12345, seed effect 10 in a one-node set */
     *(unsigned *) (game + 0x25d40 + 4) = 12345;
     static unsigned char node[0x20];

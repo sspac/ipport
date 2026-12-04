@@ -114,10 +114,7 @@ function Isaac.FindInRadius(pos, radius, _partitions)
     return out
 end
 
-function Isaac.GetItemIdByName(_) return P.missing_fn("Isaac.GetItemIdByName")() or -1 end
 function Isaac.GetPlayerTypeByName(_) return P.missing_fn("Isaac.GetPlayerTypeByName")() or -1 end
-function Isaac.GetCardIdByName(_) return P.missing_fn("Isaac.GetCardIdByName")() or -1 end
-function Isaac.GetTrinketIdByName(_) return P.missing_fn("Isaac.GetTrinketIdByName")() or -1 end
 function Isaac.GetEntityTypeByName(_) return P.missing_fn("Isaac.GetEntityTypeByName")() or 0 end
 function Isaac.GetEntityVariantByName(_) return P.missing_fn("Isaac.GetEntityVariantByName")() or -1 end
 function Isaac.ExecuteCommand(_) return P.missing_fn("Isaac.ExecuteCommand")() or "" end
@@ -400,6 +397,7 @@ local function read_field(p, f)
     local t = f[1]
     if t == "i32" then return ffi.cast("int32_t *", b)[0]
     elseif t == "u16" then return ffi.cast("uint16_t *", b)[0]
+    elseif t == "u8" then return b[0]
     elseif t == "bool" then return b[0] ~= 0
     elseif t == "u64" then return tonumber(ffi.cast("uint64_t *", b)[0])
     else return P.cxx_string(b) end
@@ -427,12 +425,40 @@ end
 function ItemConfigItem.HasTags(self, tags) return and64(self.Tags, tags) == tags end
 function ItemConfigItem.IsAvailable(self) return not self.Hidden end
 
--- cards and pill effects: only the id is measured (their reader 0x73dc00 builds them from locals)
-local SmallConfig = {}
-SmallConfig.__index = function(self, k)
-    if k == "ID" then return rawget(self, "_id") end
-    return P.missing_fn(rawget(self, "_kind") .. "." .. tostring(k))()
+-- cards and pill effects, from the pocketitems.xml reader 0x73dd40 (measured 2026-12-03): a card is
+-- 0x78 bytes (new at 0x73e250), a pill effect 0x58 (0x73e340); +0 id, +4 achievement, +8 name,
+-- +0x20 description; "class" "3+" is a digit and a sign byte (1 '+', 2 '-'). CardType keeps the
+-- reader's order: tarot, suit, rune, special, object, tarot_reverse (0..5), as PC's CardType.
+local CARD_FIELDS = {
+    ID = { "i32", 0x00 }, AchievementID = { "i32", 0x04 }, Name = { "str", 0x08 }, Description = { "str", 0x20 },
+    HudAnim = { "str", 0x38 }, GreedModeAllowed = { "bool", 0x50 }, PickupSubtype = { "i32", 0x54 },
+    CardType = { "i32", 0x58 }, AnnouncerVoice = { "i32", 0x5c }, AnnouncerDelay = { "i32", 0x60 },
+    MimicCharge = { "i32", 0x64 },
+}
+local PILL_FIELDS = {
+    ID = { "i32", 0x00 }, AchievementID = { "i32", 0x04 }, Name = { "str", 0x08 }, Description = { "str", 0x20 },
+    GreedModeAllowed = { "bool", 0x38 }, AnnouncerVoice = { "i32", 0x3c }, AnnouncerVoiceSuper = { "i32", 0x40 },
+    AnnouncerDelay = { "i32", 0x44 }, MimicCharge = { "i32", 0x48 }, EffectClass = { "u8", 0x4c },
+    EffectSubClass = { "u8", 0x4d },
+}
+local function small_config(name, fields, methods)
+    local mt = { __name = name }
+    mt.__index = function(self, k)
+        if methods[k] then return methods[k] end
+        local f = fields[k]
+        if f then return read_field(rawget(self, "_p"), f) end
+        return P.missing_fn(name .. "." .. tostring(k))()
+    end
+    mt.__newindex = function(_, k) error(name .. "." .. tostring(k) .. " cannot be written on the Android port", 2) end
+    return function(p) return p and setmetatable({ _p = p }, mt) or nil end
 end
+local CARDTYPE_RUNE = 2
+local wrap_card = small_config("ItemConfigCard", CARD_FIELDS, {
+    IsCard = function(self) return self.CardType ~= CARDTYPE_RUNE end,
+    IsRune = function(self) return self.CardType == CARDTYPE_RUNE end,
+    IsAvailable = function() return true end,
+})
+local wrap_pill = small_config("ItemConfigPillEffect", PILL_FIELDS, { IsAvailable = function() return true end })
 
 local function cfg_base() local m = api.manager(); return m ~= nil and ffi.cast("uint8_t *", m) + MGR_ITEM_CONFIG or nil end
 local function cfg_get(kind, id)
@@ -458,8 +484,8 @@ local function wrap_item(p) return p and setmetatable({ _p = p }, ItemConfigItem
 function ItemConfig:GetCollectible(id) return wrap_item(cfg_get("coll", id)) end
 function ItemConfig:GetTrinket(id) return wrap_item(cfg_get("trinket", id)) end
 function ItemConfig:GetNullItem(id) return wrap_item(cfg_get("null", id)) end
-function ItemConfig:GetCard(id) return cfg_get("card", id) and setmetatable({ _id = id, _kind = "ItemConfigCard" }, SmallConfig) or nil end
-function ItemConfig:GetPillEffect(id) return cfg_get("pill", id) and setmetatable({ _id = id, _kind = "ItemConfigPillEffect" }, SmallConfig) or nil end
+function ItemConfig:GetCard(id) return wrap_card(cfg_get("card", id)) end
+function ItemConfig:GetPillEffect(id) return wrap_pill(cfg_get("pill", id)) end
 function ItemConfig.IsValidCollectible(id) return P.fn(0x73f904, "bool (*)(int)")(id) end
 
 -- GetCollectibles() and the rest: a list with .Size and :Get(i), as on PC
@@ -475,8 +501,27 @@ end
 function ItemConfig:GetCollectibles() return cfg_list("coll", wrap_item) end
 function ItemConfig:GetTrinkets() return cfg_list("trinket", wrap_item) end
 function ItemConfig:GetNullItems() return cfg_list("null", wrap_item) end
-function ItemConfig:GetCards() return cfg_list("card", function(p) return p and setmetatable({ _id = -1, _kind = "ItemConfigCard" }, SmallConfig) end) end
-function ItemConfig:GetPillEffects() return cfg_list("pill", function(p) return p and setmetatable({ _id = -1, _kind = "ItemConfigPillEffect" }, SmallConfig) end) end
+function ItemConfig:GetCards() return cfg_list("card", wrap_card) end
+function ItemConfig:GetPillEffects() return cfg_list("pill", wrap_pill) end
+
+-- Isaac.Get*ByName: a walk over the loaded config, the way PC answers (-1 when nothing matches).
+-- Cards are looked up by their hud name first (PC's parameter is cardHudName), then by name.
+local function find_by(kind, wrap, name, keys)
+    if type(name) ~= "string" then return -1 end
+    local list = cfg_list(kind, wrap)
+    for _, key in ipairs(keys) do
+        for i = 0, list.Size - 1 do
+            local e = list:Get(i)
+            if e and e[key] == name then return e.ID end
+        end
+    end
+    return -1
+end
+function Isaac.GetItemIdByName(name) return find_by("coll", wrap_item, name, { "Name" }) end
+function Isaac.GetTrinketIdByName(name) return find_by("trinket", wrap_item, name, { "Name" }) end
+function Isaac.GetCardIdByName(name) return find_by("card", wrap_card, name, { "HudAnim", "Name" }) end
+function Isaac.GetPillEffectByName(name) return find_by("pill", wrap_pill, name, { "Name" }) end
+function Isaac.GetCostumeIdByPath(_) return P.missing_fn("Isaac.GetCostumeIdByPath")() or -1 end
 setmetatable(ItemConfig, { __index = function(_, k) return P.missing_fn("ItemConfig:" .. tostring(k)) end })
 function Isaac.GetItemConfig() return ItemConfig end
 
