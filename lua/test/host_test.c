@@ -71,6 +71,10 @@ static void f_sfx(unsigned long m, int id, int delay, int loop, float vol, float
 static int f_grid_index(unsigned long r, const float *p) { (void) r; return (int) (p[0] / 40) + 15 * (int) (p[1] / 40); }
 
 static unsigned f_curses(unsigned long g) { return *(unsigned *) (g + 0x0c); }
+static char hud_text[64]; static int hud_has_desc = -1;
+static void f_hud_text(unsigned long h, const char *name, const char *desc, int x3, int has) {
+    (void) h; (void) desc; (void) x3; snprintf(hud_text, sizeof(hud_text), "%s", name); hud_has_desc = has;
+}
 static unsigned char item1[0x100];
 static unsigned long f_coll_cfg(unsigned long cfg, int id) { (void) cfg; return id == 1 ? (unsigned long) item1 : 0; }
 static int pool_flags = -1;
@@ -144,7 +148,7 @@ int main(int argc, char **argv) {
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
-    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll);
+    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x6ec3c4, f_hud_text);
     /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
     *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
     memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;
@@ -207,6 +211,7 @@ int main(int argc, char **argv) {
     int in_block = luaport_on_input(1, 4, 0, &in_v);
     float in_block_v = in_v;
     int in_val = luaport_on_input(2, 4, 0, &in_v);
+    CHECK(strcmp(hud_text, "Hola") == 0 && hud_has_desc == 1, "HUD:ShowItemText: %s %d", hud_text, hud_has_desc);
     CHECK(pool_flags == 0, "ItemPool:GetCollectible with decrease: flags %d", pool_flags);
     int keep = luaport_on_damage((unsigned long) ents[0], 2.0f, 0, (unsigned long) players[0], 0);
     frame();

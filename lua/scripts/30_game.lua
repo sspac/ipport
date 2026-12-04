@@ -344,7 +344,24 @@ function MusicManager() return music end
 
 -- ---------- the managers the port does not have yet ----------
 
-function GameObj:GetHUD() return P.stub_object("HUD") end
+-- ---------- HUD (Game + 0x47fe0: Game's constructor runs HUD::Init 0x6ead20 there, 0x88ada4) ----------
+-- 0x6ec3c4 (hud, const char *name, const char *desc, x3, hasDesc): every game caller passes
+-- x3 = 0 and the level-name streak (0x6da9d8) hasDesc = desc not empty; x3 picks "TextIn"
+-- over "Text" (0x6ec510) and is not known to be PC's "paper" style, so it stays 0.
+-- 0x6ec784 (hud, player, item config item): the item pickup's own streak.
+local GAME_HUD = 0x47fe0
+local hud = api_object("HUD", {})
+local function hud_ptr() local g = api.game(); return g ~= nil and ffi.cast("uint8_t *", g) + GAME_HUD or nil end
+function hud:ShowItemText(a, b)
+    local h = hud_ptr(); if h == nil then return end
+    if type(a) == "string" then
+        local desc = type(b) == "string" and b or ""
+        P.fn(0x6ec3c4, "void (*)(void *, const char *, const char *, int, int)")(h, a, desc, 0, desc ~= "" and 1 or 0)
+    elseif a ~= nil and type(b) == "table" and rawget(b, "_p") then
+        P.fn(0x6ec784, "void (*)(void *, void *, void *)")(h, a, rawget(b, "_p"))
+    end
+end
+function GameObj:GetHUD() return hud end
 
 -- ---------- ItemConfig (Manager + 0x55f30, measured 2026-12-03) ----------
 -- Getters (config, id) -> item: collectible 0x73f7f4 (negative ids: the glitched items),

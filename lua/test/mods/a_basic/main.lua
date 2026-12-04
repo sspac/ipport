@@ -65,7 +65,7 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
         check(Isaac.GetPlayer(0):GetData().mark == "x", "GetData persists")
         check(p:GetPtrHash() == Isaac.GetPlayer(0):GetPtrHash(), "GetPtrHash")
         SFXManager():Play(1)
-        Game():GetHUD():ShowItemText("x")   -- not on the port: logged, returns nil
+        Game():GetHUD():SetVisible(false)   -- not on the port: logged, returns nil
         mod:SaveData("hello")
         check(mod:HasData() and mod:LoadData() == "hello", "SaveData / LoadData")
     end
@@ -184,6 +184,7 @@ do
     check(sd:GetStartSeed() == 12345 and sd:GetStartSeedString() == "B91Y 9THH", "Seeds start " .. sd:GetStartSeedString())
     check(Seeds.Seed2String(1) == "B911 99AC" and Seeds.Seed2String(3141592653) == "0W13 XND3"
         and Seeds.Seed2String(4294967295) == "8AJJ AAYH" and Seeds.Seed2String(2882400018) == "YSTK BVV9", "Seed2String")
+    Game():GetHUD():ShowItemText("Hola", "desde Lua")
     check(sd:HasSeedEffect(10) and not sd:HasSeedEffect(3), "HasSeedEffect")
 end
 local prio = {}
