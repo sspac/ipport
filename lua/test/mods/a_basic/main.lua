@@ -18,12 +18,20 @@ local rng = RNG(); rng:SetSeed(55, 35)
 local r1 = rng:RandomInt(10); check(r1 >= 0 and r1 < 10, "RNG:RandomInt")
 check(Color(1, 0, 0, 1).G == 0, "Color")
 check(7 // 2 == 3 and (6 | 1) == 7, "Lua 5.3 operators (the fork)")
+local json = require("json")
+local jt = json.decode(json.encode({ a = { 1, 2, 3 }, b = "x\n\"y", c = true, d = 1.5 }))
+check(jt.a[3] == 3 and jt.b == "x\n\"y" and jt.c == true and jt.d == 1.5, "json round trip")
+check(json.decode('{"k":[],"u":"\\u00e9"}').u == "\195\169", "json decode")
+check(GridEntityType.GRID_ROCK == 2, "GridEntityType")
+-- Android heap pointers carry a tag in the top byte: keys drop it and stay exact
+local ffi = require("ffi")
+check(__PORT.addr(ffi.cast("void *", 0xb400007aea62ec48ULL)) == 0x7aea62ec48, "tagged pointer key")
 
 local frames, peffect, npc_updates, npc_inits, started, player_inits = 0, 0, 0, 0, 0, 0
 
 mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, continued)
     started = started + 1
-    check(continued == false, "GAME_STARTED arg")
+    check(continued == true, "GAME_STARTED isContinued")
 end)
 
 mod:AddCallback(ModCallbacks.MC_POST_PLAYER_INIT, function(_, p) player_inits = player_inits + 1 end)
@@ -56,7 +64,8 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
         local d = p:GetData(); d.mark = "x"
         check(Isaac.GetPlayer(0):GetData().mark == "x", "GetData persists")
         check(p:GetPtrHash() == Isaac.GetPlayer(0):GetPtrHash(), "GetPtrHash")
-        SFXManager():Play(1)            -- not on the port: logged, returns nil
+        SFXManager():Play(1)
+        Game():GetHUD():SetVisible(false)   -- not on the port: logged, returns nil
         mod:SaveData("hello")
         check(mod:HasData() and mod:LoadData() == "hello", "SaveData / LoadData")
     end
@@ -85,7 +94,102 @@ mod:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, function(_, e, amount, flags, s
     return false
 end)
 
-mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function() end)   -- not raised yet: logged
+mod:AddCallback(ModCallbacks.MC_GET_SHADER_PARAMS, function() end)   -- never raised: logged with the reason
+
+local new_rooms, new_levels, order, kills, deaths, removed = 0, 0, {}, 0, 0, 0
+mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
+    new_rooms = new_rooms + 1; order[#order + 1] = "room"
+    if new_rooms > 1 then return end
+    check(Game():GetLevel():GetCurrentRoomIndex() == 84, "GetCurrentRoomIndex")
+    local d = Game():GetLevel():GetCurrentRoomDesc()
+    check(d and d.GridIndex == 84 and d.SafeGridIndex == 84 and d.Data.Type == RoomType.ROOM_DEFAULT
+          and d.Data.Shape == RoomShape.ROOMSHAPE_1x1, "GetCurrentRoomDesc")
+    check(Game():GetLevel():GetRooms().Size == 2, "GetRooms")
+end)
+mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function() new_levels = new_levels + 1; order[#order + 1] = "level" end)
+mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function() order[#order + 1] = "started" end)
+mod:AddCallback(ModCallbacks.MC_POST_ENTITY_KILL, function(_, e) kills = kills + 1 end, 10)
+mod:AddCallback(ModCallbacks.MC_POST_NPC_DEATH, function(_, e) deaths = deaths + 1 end)
+mod:AddCallback(ModCallbacks.MC_POST_ENTITY_REMOVE, function(_, e)
+    removed = removed + 1
+    check(e.Type == 5 and e.Variant == 20 and not e:Exists(), "REMOVE snapshot")
+end)
+local npc_renders, collided = 0, 0
+mod:AddCallback(ModCallbacks.MC_POST_NPC_RENDER, function(_, npc, offset)
+    npc_renders = npc_renders + 1
+    check(offset and offset.X == 0, "NPC_RENDER offset")
+end, 10)
+mod:AddCallback(ModCallbacks.MC_PRE_NPC_COLLISION, function(_, npc, other, low) collided = collided + 1 end)
+mod:AddCallback(ModCallbacks.MC_PRE_PLAYER_COLLISION, function(_, p, other, low)
+    check(other and other.Type == 10 and low == false, "PLAYER_COLLISION args")
+    return true
+end)
+local used = {}
+mod:AddCallback(ModCallbacks.MC_PRE_USE_ITEM, function(_, item, rng, p, flags, slot, var)
+    check(rng and rng:RandomInt(10) >= 0 and p.Type == 1, "PRE_USE_ITEM args")
+    return true
+end, 45)
+mod:AddCallback(ModCallbacks.MC_USE_ITEM, function(_, item, rng, p, flags, slot) used[#used + 1] = "item" .. item end, 105)
+mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() error("filtered: not item 105") end, 106)
+mod:AddCallback(ModCallbacks.MC_USE_CARD, function(_, card, p, flags) used[#used + 1] = "card" .. card end)
+mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect, p, flags) used[#used + 1] = "pill" .. effect end, 2)
+mod:AddCallback(ModCallbacks.MC_PRE_ENTITY_SPAWN, function(_, t, v, st, pos, vel, spawner, seed)
+    check(pos.X == 10 and pos.Y == 20 and spawner == nil, "PRE_ENTITY_SPAWN args")
+    if t == 5 and v == 100 then return { 5, 350, 2 } end
+end)
+mod:AddCallback(ModCallbacks.MC_PRE_GET_COLLECTIBLE, function(_, pool, decrease, seed)
+    check(decrease == true and seed == 77, "PRE_GET_COLLECTIBLE args")
+    if pool == 3 then return 245 end
+end)
+mod:AddCallback(ModCallbacks.MC_POST_GET_COLLECTIBLE, function(_, sel, pool, decrease, seed)
+    if sel == 118 then return 1 end
+end)
+mod:AddCallback(ModCallbacks.MC_GET_CARD, function(_, rng, card, playing, runes, only)
+    check(rng:RandomInt(5) >= 0 and card == 5 and playing and runes and not only, "GET_CARD args")
+end)
+mod:AddCallback(ModCallbacks.MC_GET_PILL_EFFECT, function(_, effect, colour)
+    if effect == 2 and colour == 4 then return 7 end
+end)
+mod:AddCallback(ModCallbacks.MC_INPUT_ACTION, function(_, ent, hook, action)
+    check(ent and ent.Type == 1 and action == 4, "INPUT_ACTION args")
+    return false
+end, InputHook.IS_ACTION_TRIGGERED)
+mod:AddCallback(ModCallbacks.MC_INPUT_ACTION, function(_, ent, hook, action) return 0.5 end, InputHook.GET_ACTION_VALUE)
+mod:AddCallback(ModCallbacks.MC_POST_CURSE_EVAL, function(_, curses) return curses | LevelCurse.CURSE_OF_THE_LOST end)
+local ends = {}
+mod:AddCallback(ModCallbacks.MC_POST_GAME_END, function(_, over) ends[#ends + 1] = "end" .. tostring(over) end)
+mod:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT, function(_, save) ends[#ends + 1] = "exit" .. tostring(save) end)
+mod:AddCallback(ModCallbacks.MC_PRE_SPAWN_CLEAN_AWARD, function(_, rng, pos)
+    check(rng:GetSeed() == 12345 and pos.X == 320 and pos.Y == 280, "PRE_SPAWN_CLEAN_AWARD args")
+    return true
+end)
+mod:AddCallback(ModCallbacks.MC_POST_PICKUP_SELECTION, function(_, pickup, v, st)
+    check(pickup ~= nil and v == 20, "POST_PICKUP_SELECTION args")
+    if v == 20 then return { 10, 3 } end
+end)
+mod:AddCallback(ModCallbacks.MC_PRE_ENTITY_DEVOLVE, function(_, e) return e ~= nil end)
+mod:AddCallback(ModCallbacks.MC_PRE_ROOM_ENTITY_SPAWN, function(_, t, v, st, grid, seed)
+    check(grid == 52 and seed == 99, "PRE_ROOM_ENTITY_SPAWN args")
+    if t == 10 then return { 13, 0, 0 } end
+end)
+do
+    local item = Isaac.GetItemConfig():GetCollectible(1)
+    check(item and item.Name == "The Sad Onion" and item.Quality == 1 and item.ShopPrice == 15, "ItemConfig item")
+    check(item:IsCollectible() and item:HasTags(ItemConfig.TAG_TEARS_UP) and item:HasTags(ItemConfig.TAG_NO_EDEN)
+        and not item:HasTags(ItemConfig.TAG_QUEST), "ItemConfigItem tags")
+    check(Isaac.GetItemConfig():GetCollectible(2) == nil and Isaac.GetItemConfig():GetCollectibles().Size == 2, "ItemConfig list")
+    check(Game():GetItemPool():GetCollectible(0, true, 5) == 33, "ItemPool:GetCollectible")
+    local sd = Game():GetSeeds()
+    -- expected strings from the game's own 0x5722c4 run in an emulator
+    check(sd:GetStartSeed() == 12345 and sd:GetStartSeedString() == "B91Y 9THH", "Seeds start " .. sd:GetStartSeedString())
+    check(Seeds.Seed2String(1) == "B911 99AC" and Seeds.Seed2String(3141592653) == "0W13 XND3"
+        and Seeds.Seed2String(4294967295) == "8AJJ AAYH" and Seeds.Seed2String(2882400018) == "YSTK BVV9", "Seed2String")
+    Game():GetHUD():ShowItemText("Hola", "desde Lua")
+    check(sd:HasSeedEffect(10) and not sd:HasSeedEffect(3), "HasSeedEffect")
+end
+local prio = {}
+mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
+mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)
 
 local rendered = 0
 mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
@@ -98,6 +202,14 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
         check(npc_inits == 1, "NPC_INIT once " .. npc_inits)
         check(started == 1, "GAME_STARTED once " .. started)
         check(player_inits == 1, "PLAYER_INIT once " .. player_inits)
+        check(new_levels == 1 and new_rooms == 2, "NEW_LEVEL / NEW_ROOM counts " .. new_levels .. " " .. new_rooms)
+        check(table.concat(order, ",", 1, 3) == "level,room,started", "PC order " .. table.concat(order, ","))
+        check(kills == 1 and deaths == 1, "KILL / NPC_DEATH " .. kills .. " " .. deaths)
+        check(removed == 1, "REMOVE " .. removed)
+        check(table.concat(ends, ",") == "endtrue,exittrue", "GAME_END / GAME_EXIT " .. table.concat(ends, ","))
+        check(table.concat(used, ",") == "item105,card1,pill2", "USE_* " .. table.concat(used, ","))
+        check(npc_renders >= 7 and collided == 1, "NPC_RENDER / NPC_COLLISION " .. npc_renders .. " " .. collided)
+        check(prio[1] == "early" and prio[2] == "late", "priority order")
         if #errors == 0 then Isaac.DebugString("[a_basic-test] OK")
         else Isaac.DebugString("[a_basic-test] FAILED: " .. table.concat(errors, "; ")) end
     end

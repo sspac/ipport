@@ -49,6 +49,8 @@ struct PortApi {
     int (*grid_spawn)(int, int, int, unsigned, int);
     void (*set_wants)(int, int);
     int (*key_state)(int, int);
+    void *(*base)(void);
+    int (*continued)(void);
 };
 ]]
 
@@ -84,9 +86,33 @@ function P.stub_object(name)
     })
 end
 
+-- A game function by its image offset, typed for an FFI call (only offsets the port measured).
+local fn_cache = {}
+function P.fn(off, ctype)
+    local k = off .. ctype
+    local f = fn_cache[k]
+    if f == nil then
+        f = ffi.cast(ctype, ffi.cast("uint8_t *", P.api.base()) + off)
+        fn_cache[k] = f
+    end
+    return f
+end
+
+-- A virtual of an object: slot n of the vtable at its first word.
+function P.virtual(obj, slot, ctype)
+    local vt = ffi.cast("void ***", obj)[0]
+    return ffi.cast(ctype, vt[slot])
+end
+
 -- Pointer -> plain number key (arm64 user addresses fit a double's 53 bits).
+-- A pointer as a plain Lua number: for table keys, hashes and comparisons ONLY.
+-- Android tags heap pointers in the top byte (0xb4...): such a value does not fit a
+-- double, so the tag is dropped here (user addresses are below 2^48 and stay exact).
+-- Never turn this number back into a pointer: read pointers as pointers
+-- (ffi.cast("uint8_t **", p)[0]) so the tag, which the memory may require, survives.
+local ADDR_MASK = 0x00ffffffffffffffULL
 function P.addr(p)
-    return tonumber(ffi.cast("uintptr_t", p))
+    return tonumber(bit.band(ffi.cast("uint64_t", ffi.cast("uintptr_t", p)), ADDR_MASK))
 end
 
 function P.isnull(p)

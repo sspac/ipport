@@ -64,7 +64,23 @@ static void f_draw(unsigned long font, const char *t, void *c, int box, int cent
 }
 static int f_width(unsigned long font, const char *t) { (void) font; return (int) strlen(t) * 6; }
 static int f_action(unsigned long z, int a, int c) { (void) z; (void) c; return a == 8; }
+static int sfx_played = -1;
+static void f_sfx(unsigned long m, int id, int delay, int loop, float vol, float pitch, float pan) {
+    (void) m; (void) delay; (void) loop; (void) vol; (void) pitch; (void) pan; sfx_played = id;
+}
 static int f_grid_index(unsigned long r, const float *p) { (void) r; return (int) (p[0] / 40) + 15 * (int) (p[1] / 40); }
+
+static unsigned f_curses(unsigned long g) { return *(unsigned *) (g + 0x0c); }
+static char hud_text[64]; static int hud_has_desc = -1;
+static void f_hud_text(unsigned long h, const char *name, const char *desc, int x3, int has) {
+    (void) h; (void) desc; (void) x3; snprintf(hud_text, sizeof(hud_text), "%s", name); hud_has_desc = has;
+}
+static unsigned char item1[0x100];
+static unsigned long f_coll_cfg(unsigned long cfg, int id) { (void) cfg; return id == 1 ? (unsigned long) item1 : 0; }
+static int pool_flags = -1;
+static int f_pool_coll(unsigned long pool, int type, unsigned seed, unsigned flags, int def) {
+    (void) pool; (void) seed; (void) def; pool_flags = (int) flags; return type == 0 ? 33 : 0;
+}
 
 /* the image: movabs rax, fn; jmp rax at the offset */
 static void place(unsigned long off, void *fn) {
@@ -78,6 +94,7 @@ unsigned long shim_eid_list_now(void) { return (unsigned long) list; }
 int shim_eid_readable(const void *p, unsigned long n) { (void) n; return p != NULL; }
 
 static void frame(void) {
+    luaport_on_pre_update();
     *(int *) (game + 0x1af34c) += 1;
     luaport_on_update();
     for (int i = 0; i < nplayers; i++) {
@@ -90,6 +107,10 @@ static void frame(void) {
             if (luaport_wants(LUACB_PRE_NPC_UPDATE) && luaport_on_entity(LUACB_PRE_NPC_UPDATE, (unsigned long) ents[i])) continue;
             if (luaport_wants(LUACB_NPC_UPDATE)) luaport_on_entity(LUACB_NPC_UPDATE, (unsigned long) ents[i]);
         }
+    }
+    for (int i = 0; i < nents; i++) {
+        int t = *(int *) (ents[i] + 0x38);
+        if (t >= 10 && t < 1000 && luaport_wants(LUACB_POST_NPC_RENDER)) luaport_on_entity_render(LUACB_POST_NPC_RENDER, (unsigned long) ents[i], 0, 0);
     }
     shim_lua_render();
 }
@@ -104,6 +125,16 @@ int main(int argc, char **argv) {
     *(unsigned char **) (game + 0x21550) = room;
     *(int *) (room + 0x14) = 15; *(int *) (room + 0x18) = 9;
     *(int *) (game + 0x0c) = 0x40;      /* curse of the blind */
+    /* the floor: two rooms, the current one list index 0 at grid index 84, a 1x1 default room */
+    static unsigned char cfg0[0x100], cfg1[0x100];
+    *(int *) (cfg0 + 0x8) = 1; *(int *) (cfg0 + 0x5c) = 1;
+    *(int *) (cfg1 + 0x8) = 4; *(int *) (cfg1 + 0x5c) = 1;
+    *(int *) (game + 0x21510) = 2;
+    unsigned char *d0 = game + 0x18, *d1 = game + 0x18 + 0x100;
+    *(int *) (d0 + 0) = 84; *(int *) (d0 + 4) = 84; *(unsigned char **) (d0 + 0x10) = cfg0;
+    *(int *) (d1 + 0) = 71; *(int *) (d1 + 4) = 71; *(unsigned char **) (d1 + 0x10) = cfg1;
+    *(unsigned char **) (room + 8) = d0;
+    *(int *) (game + 0x21558) = 84;
 
     players[0] = new_entity(1, 0, 0, 320, 280); nplayers = 1;
     *(float *) (players[0] + 0x1844) = 3.5f;   /* Damage */
@@ -116,26 +147,102 @@ int main(int argc, char **argv) {
     place(0x4da574, f_player_at); place(0x88fcbc, f_spawn); place(0x7f1cc0, f_random);
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
-    place(0x5a18ac, f_grid_index);
+    place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
+    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x6ec3c4, f_hud_text);
+    /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
+    *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
+    memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;
+    *(int *) (item1 + 0xc8) = 1; *(unsigned long long *) (item1 + 0xc0) = (1ull << 32) | (1ull << 19);
+    *(unsigned short *) (item1 + 0x7e) = 15;
+    /* the collectibles vector: two entries */
+    static unsigned long coll_vec[2];
+    *(unsigned long **) (manager + 0x55f30) = coll_vec; *(unsigned long **) (manager + 0x55f38) = coll_vec + 2;
+    /* seeds: start seed 12345, seed effect 10 in a one-node set */
+    *(unsigned *) (game + 0x25d40 + 4) = 12345;
+    static unsigned char node[0x20];
+    *(int *) (node + 0x1c) = 10;
+    *(unsigned char **) (game + 0x25d40 + 0x60 + 8) = node;
 
     img[0xac59d8 + 65] = 1;                    /* KEY_A held, not held the update before */
     luaport_set_base(img);
     luaport_hooks_ready(1);
     shim_lua_setup(dir);
 
+    { extern int luaport_run_continued; luaport_run_continued = 1; }   /* the run came from Continue */
     for (int i = 0; i < 5; i++) frame();
     luaport_on_cache((unsigned long) players[0], 1);       /* CACHE_DAMAGE */
+    int col_nil = luaport_on_collision(LUACB_PRE_NPC_COLLISION, (unsigned long) ents[0], (unsigned long) players[0], 1);
+    int col_true = luaport_on_collision(LUACB_PRE_PLAYER_COLLISION, (unsigned long) players[0], (unsigned long) ents[0], 0);
+    int pre_use_block = luaport_on_use(LUACB_PRE_USE_ITEM, (unsigned long) players[0], 45, 4, 0, 0);
+    int pre_use_free = luaport_on_use(LUACB_PRE_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
+    luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
+    luaport_on_use(LUACB_USE_CARD, (unsigned long) players[0], 1, 0, -1, 0);
+    luaport_on_use(LUACB_USE_PILL, (unsigned long) players[0], 2, 0, -1, 3);
+    int st = 5, sv = 100, ss = 1; unsigned sseed = 7; float spos[2] = { 10, 20 }, svel[2] = { 0, 0 };
+    int swapped = luaport_on_pre_spawn(&st, &sv, &ss, &sseed, spos, svel, 0);
+    int st2 = 5, sv2 = 20, ss2 = 1; unsigned sseed2 = 9;
+    int kept = luaport_on_pre_spawn(&st2, &sv2, &ss2, &sseed2, spos, svel, 0);
+    int pool_out = 0;
+    int pre_coll = luaport_on_pool(LUACB_PRE_GET_COLLECTIBLE, 0, 3, 1, 77, 0, &pool_out);
+    int pre_coll_id = pool_out;
+    int post_coll = luaport_on_pool(LUACB_POST_GET_COLLECTIBLE, 118, 0, 1, 77, 0, &pool_out);
+    int post_coll_id = pool_out;
+    int card_same = luaport_on_pool(LUACB_GET_CARD, 5, 99, 1, 1, 0, &pool_out);
+    int pill = luaport_on_pool(LUACB_GET_PILL_EFFECT, 2, 4, 0, 0, 0, &pool_out);
+    int pill_id = pool_out;
+    int end_out = 0;
+    luaport_on_pool(LUACB_POST_GAME_END, 0, 1, 0, 0, 0, &end_out);
+    luaport_on_pool(LUACB_PRE_GAME_EXIT, 0, 1, 0, 0, 0, &end_out);
+    int devolve_kept = luaport_on_entity(LUACB_PRE_ENTITY_DEVOLVE, (unsigned long) ents[0]);
+    CHECK(devolve_kept == 1, "PRE_ENTITY_DEVOLVE should cancel");
+    int rt = 10, rv = 0, rs = 0;
+    int rsw = luaport_on_room_spawn(&rt, &rv, &rs, 52, 99);
+    CHECK(rsw == 1 && rt == 13 && rv == 0 && rs == 0, "PRE_ROOM_ENTITY_SPAWN: %d %d.%d.%d", rsw, rt, rv, rs);
+    int sel_v = 20, sel_s = 1;
+    int sel = luaport_on_pickup_selection((unsigned long) players[0], &sel_v, &sel_s);
+    CHECK(sel == 1 && sel_v == 10 && sel_s == 3, "POST_PICKUP_SELECTION: %d %d.%d", sel, sel_v, sel_s);
+    int award_out = 0;
+    int award = luaport_on_pool(LUACB_PRE_SPAWN_CLEAN_AWARD, 0, 12345, 320, 280, 0, &award_out);
+    CHECK(award == 1 && award_out == 1, "PRE_SPAWN_CLEAN_AWARD: %d %d", award, award_out);
+    int curse_out = 0;
+    int curse = luaport_on_pool(LUACB_POST_CURSE_EVAL, 1, 0, 0, 0, 0, &curse_out);
+    float in_v = -1;
+    int in_free = luaport_on_input(0, 4, 0, &in_v);
+    int in_block = luaport_on_input(1, 4, 0, &in_v);
+    float in_block_v = in_v;
+    int in_val = luaport_on_input(2, 4, 0, &in_v);
+    CHECK(strcmp(hud_text, "Hola") == 0 && hud_has_desc == 1, "HUD:ShowItemText: %s %d", hud_text, hud_has_desc);
+    CHECK(pool_flags == 0, "ItemPool:GetCollectible with decrease: flags %d", pool_flags);
     int keep = luaport_on_damage((unsigned long) ents[0], 2.0f, 0, (unsigned long) players[0], 0);
-    for (int i = 0; i < 3; i++) frame();
+    frame();
+    /* the gaper dies, the spawned pickup leaves the room, and the player walks into the other room and back */
+    ents[0][0x1c3] = 1;
+    frame();
+    int spawned_type = nents >= 2 ? *(int *) (ents[1] + 0x38) : -1;
+    nents = 1; *(int *) (list + 0x84) = 1;
+    *(int *) (game + 0x21558) = 71; *(unsigned char **) (room + 8) = d1;
+    frame();
 
     /* what the test mod (test/mods/a_basic) did, checked from C */
     CHECK(*(float *) (players[0] + 0x1844) > 3.5f + 1.9f, "EVALUATE_CACHE did not add damage: %f", *(float *) (players[0] + 0x1844));
     CHECK(*(int *) (players[0] + 0x16e0) == 6, "AddCoins: %d", *(int *) (players[0] + 0x16e0));
     CHECK(*(int *) (players[0] + 0x16c4) == 2, "AddSoulHearts: %d", *(int *) (players[0] + 0x16c4));
+    CHECK(col_nil == -1 && col_true == 1, "PRE_*_COLLISION results: %d %d", col_nil, col_true);
+    CHECK(pre_use_block == 1 && pre_use_free == -1, "PRE_USE_ITEM results: %d %d", pre_use_block, pre_use_free);
+    CHECK(swapped == 1 && st == 5 && sv == 350 && ss == 2 && sseed == 7, "PRE_ENTITY_SPAWN swap: %d %d.%d.%d seed %u", swapped, st, sv, ss, sseed);
+    CHECK(kept == 0 && sv2 == 20 && sseed2 == 9, "PRE_ENTITY_SPAWN kept: %d %d", kept, sv2);
+    CHECK(pre_coll == 1 && pre_coll_id == 245, "PRE_GET_COLLECTIBLE: %d %d", pre_coll, pre_coll_id);
+    CHECK(post_coll == 1 && post_coll_id == 1, "POST_GET_COLLECTIBLE: %d %d", post_coll, post_coll_id);
+    CHECK(card_same == 0, "GET_CARD with nil should keep the card");
+    CHECK(pill == 1 && pill_id == 7, "GET_PILL_EFFECT: %d %d", pill, pill_id);
+    CHECK(in_free == 0 && in_block == 1 && in_block_v == 0.0f && in_val == 1 && in_v == 0.5f,
+          "INPUT_ACTION: %d %d %g %d %g", in_free, in_block, (double) in_block_v, in_val, (double) in_v);
+    CHECK(curse == 1 && curse_out == 5, "POST_CURSE_EVAL: %d %d", curse, curse_out);
     CHECK(keep == 0, "TAKE_DMG returning false did not cancel");
-    CHECK(nents >= 2 && *(int *) (ents[1] + 0x38) == 5, "Isaac.Spawn did not spawn the pickup");
+    CHECK(spawned_type == 5, "Isaac.Spawn did not spawn the pickup");
     CHECK(*(float *) (ents[0] + 0x334) == 1.5f, "NPC velocity write: %f", *(float *) (ents[0] + 0x334));
     CHECK(drawn > 0, "nothing rendered");
+    CHECK(sfx_played == 1, "SFXManager:Play did not reach the game: %d", sfx_played);
     CHECK(has_calls > 0, "HasCollectible never reached the game");
     printf("last text drawn: %s\n", last_text);
 
@@ -148,7 +255,7 @@ int main(int argc, char **argv) {
     CHECK(strstr(log, "mod FAILED: b_broken"), "b_broken failure not reported");
     CHECK(!strstr(log, "c_disabled"), "c_disabled should be skipped");
     CHECK(strstr(log, "[a_basic-test] OK"), "the test mod's own checks did not all pass");
-    CHECK(strstr(log, "not on the Android port yet: callback 19"), "unsupported callback not logged");
+    CHECK(strstr(log, "callback 21 never fires here"), "unsupported callback not logged");
     printf("\n----- lua-log.txt -----\n%s-----\n", log);
     printf(fails ? "HOST TEST: %d FAILED\n" : "HOST TEST: all passed\n", fails);
     return fails != 0;

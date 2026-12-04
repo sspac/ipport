@@ -212,6 +212,12 @@ function P.entity(p)
     return ffi.cast(classes[cname].ptr, p)
 end
 
+-- an entity whose class is known before its Type is written (inside its own Init)
+function P.entity_as(p, cname)
+    if P.isnull(p) then return nil end
+    return ffi.cast(classes[cname].ptr, p)
+end
+
 local function base(self) return ffi.cast(Entity.ptr, self) end
 
 function Entity.methods.Exists(self) return self._exists ~= 0 end
@@ -223,7 +229,10 @@ function Entity.methods.ClearEntityFlags(self, f) self._flags = band(self._flags
 function Entity.methods.GetEntityFlags(self) return self._flags end
 function Entity.methods.IsEnemy(self) return self.Type >= 10 and self.Type < 1000 end
 function Entity.methods.IsVulnerableEnemy(self) return self:IsEnemy() and self.MaxHitPoints > 0 end
-function Entity.methods.IsActiveEnemy(self) return self:IsEnemy() and ffi.cast(classes.EntityNPC.ptr, self)._nodoors == 0 end
+-- the game's own test, the one a room counts for its clear (vtable +0x90, spawner.c VT_ACTIVE_ENEMY)
+function Entity.methods.IsActiveEnemy(self, include_dead)
+    return self:IsEnemy() and P.virtual(self, 0x90 / 8, "bool (*)(void *, bool)")(self, include_dead and true or false)
+end
 function Entity.methods.IsBoss(self) return P.missing_fn("Entity:IsBoss")() end
 function Entity.get.Parent(self) return P.entity(self._parent) end
 function Entity.set.Parent(self, v) self._parent = v end
@@ -231,21 +240,25 @@ function Entity.get.SpawnerEntity(self) return P.entity(self._spawner) end
 function Entity.get.SpawnerType(self) local s = self._spawner; return P.isnull(s) and 0 or ffi.cast(Entity.ptr, s).Type end
 
 -- PC: GetData() is a per-entity Lua table; kept here by address and dropped with the entity
-local data = {}
-P.entity_data = data
+-- (40_mods.lua forgets the tables of entities that left the room)
+local data, data_index = {}, {}
+P.entity_data, P.entity_data_index = data, data_index
 function Entity.methods.GetData(self)
-    local k = P.addr(self)
+    local k, idx = P.addr(self), self.Index
     local d = data[k]
-    if d == nil or d.__index_of ~= self.Index then
-        d = { __index_of = self.Index }
-        data[k] = d
+    if d == nil or data_index[k] ~= idx then
+        d = {}
+        data[k], data_index[k] = d, idx
     end
     return d
 end
 
 function Entity.methods.GetSprite(self) return P.sprite_at(ffi.cast("uint8_t *", self) + 0x50) end
-function Entity.methods.Remove(self) return P.missing_fn("Entity:Remove")() end
-function Entity.methods.Kill(self) return P.missing_fn("Entity:Kill")() end
+-- Remove, not kill: no death, no drops (vtable +0x58, spawner.c VT_REMOVE)
+function Entity.methods.Remove(self) P.virtual(self, 0x58 / 8, "void (*)(void *)")(self) end
+-- Kill: vtable slot 10 (+0x50). The base one 0x82df3c sets the dead byte +0x1c3 once and runs
+-- the death (0x82df94) unless slot 19 says no; NPCs override it (0x684790), as on PC.
+function Entity.methods.Kill(self) P.virtual(self, 0x50 / 8, "void (*)(void *)")(self) end
 
 -- the casts
 function Entity.methods.ToPlayer(self) return self.Type == 1 and cast("EntityPlayer", self) or nil end

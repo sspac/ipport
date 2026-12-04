@@ -8,7 +8,6 @@ local Vector_t = P.Vector_t
 local GAME_FRAME = 0x1af34c         -- statsplus.c
 local GAME_STAGE = 0x0              -- eid.c
 local GAME_STAGE_TYPE = 0x4
-local GAME_CURSES = 0x0c
 local GAME_DIFFICULTY = 0x24f9d8
 local ROOM_W, ROOM_H = 0x14, 0x18   -- ffminion.c / eid.c
 
@@ -24,7 +23,8 @@ end
 local Level = api_object("Level", {})
 function Level:GetStage() local g = api.game(); return g ~= nil and i32(g, GAME_STAGE) or 0 end
 function Level:GetStageType() local g = api.game(); return g ~= nil and i32(g, GAME_STAGE_TYPE) or 0 end
-function Level:GetCurses() local g = api.game(); return g ~= nil and u32(g, GAME_CURSES) or 0 end
+-- the game's getter 0x6d02c4 (Level = Game): it folds in the curses a seed effect forces on or off (eid.c)
+function Level:GetCurses() local g = api.game(); return g ~= nil and P.fn(0x6d02c4, "unsigned (*)(void *)")(g) or 0 end
 
 local Room = api_object("Room", {})
 function Room:GetGridIndex(pos) return api.grid_index(pos.X, pos.Y) end
@@ -206,13 +206,370 @@ function Sprite()
 end
 function P.sprite_at(ptr) return setmetatable({ ptr = ptr }, sprite_mt) end
 
+-- ---------- the floor's rooms (offsets and calls from spawner_teleport.c, spawner.c) ----------
+
+local GAME_ROOMS, DESC_BYTES = 0x18, 0x100
+local GAME_ROOM_COUNT, GAME_START_INDEX = 0x21510, 0x21514
+local GAME_ROOM_PTR, GAME_ROOM_INDEX, GAME_LAST_INDEX, GAME_DIMENSION, GAME_LEAVE_DOOR = 0x21550, 0x21558, 0x2155c, 0x21560, 0x2156c
+local GAME_PLAYERS = 0x25c40
+local DESC_GRID, DESC_SAFE, DESC_DIMENSION, DESC_CONFIG, DESC_DOORS, DESC_FLAGS = 0x0, 0x4, 0xc, 0x10, 0x20, 0x50
+local CFG_TYPE, CFG_SUBTYPE, CFG_SHAPE = 0x8, 0x10, 0x5c
+local FN_CHANGE_ROOM, FN_PLAYER_AT, FN_ROOM_CENTRE = 0x88f8cc, 0x4da574, 0x59e2ac
+local ANIM_TELEPORT = 3
+
+local function gp(off) local g = api.game(); return g ~= nil and ffi.cast("uint8_t *", g) + off or nil end
+local function ptr_at(p) return ffi.cast("uint8_t **", p)[0] end
+
+-- the descriptor of a list index; the rooms off the map (negative ids) follow the list at 0x1fa (GetRoomByIdx)
+local function desc_at(idx)
+    local base = gp(GAME_ROOMS)
+    if base == nil then return nil end
+    local list = idx >= 0 and idx or 0x1fa - idx
+    return base + list * DESC_BYTES
+end
+
+local RoomConfig = {}
+local cfg_mt = { __index = function(t, k)
+    local c = rawget(t, "_p")
+    if k == "Type" then return ffi.cast("int32_t *", c + CFG_TYPE)[0]
+    elseif k == "Subtype" then return ffi.cast("int32_t *", c + CFG_SUBTYPE)[0]
+    elseif k == "Shape" then return ffi.cast("int32_t *", c + CFG_SHAPE)[0] end
+    return P.missing_fn("RoomConfig." .. tostring(k))()
+end }
+
+local desc_mt = { __index = function(t, k)
+    local d = rawget(t, "_p")
+    if k == "GridIndex" then return ffi.cast("int32_t *", d + DESC_GRID)[0]
+    elseif k == "SafeGridIndex" then return ffi.cast("int32_t *", d + DESC_SAFE)[0]
+    elseif k == "ListIndex" then return rawget(t, "_list")
+    elseif k == "Flags" then return ffi.cast("uint32_t *", d + DESC_FLAGS)[0]
+    elseif k == "Clear" then return bit.band(ffi.cast("uint32_t *", d + DESC_FLAGS)[0], 1) ~= 0
+    elseif k == "Data" then
+        local c = ptr_at(d + DESC_CONFIG)
+        return c ~= nil and setmetatable({ _p = c }, cfg_mt) or nil
+    end
+    return P.missing_fn("RoomDescriptor." .. tostring(k))()
+end, __newindex = function(t, k, v)
+    local d = rawget(t, "_p")
+    if k == "Flags" then ffi.cast("uint32_t *", d + DESC_FLAGS)[0] = v
+    else P.missing_fn("RoomDescriptor." .. tostring(k) .. " (write)")() end
+end }
+
+local function descriptor(idx, list)
+    local d = desc_at(idx)
+    return d ~= nil and setmetatable({ _p = d, _list = list }, desc_mt) or nil
+end
+
+function Level:GetCurrentRoomIndex() local p = gp(GAME_ROOM_INDEX); return p ~= nil and ffi.cast("int32_t *", p)[0] or 0 end
+function Level:GetPreviousRoomIndex() local p = gp(GAME_LAST_INDEX); return p ~= nil and ffi.cast("int32_t *", p)[0] or 0 end
+function Level:GetStartingRoomIndex() local p = gp(GAME_START_INDEX); return p ~= nil and ffi.cast("int32_t *", p)[0] or 0 end
+function Level:GetCurrentRoomDesc()
+    local room = api.room()
+    if room == nil then return nil end
+    local d = ptr_at(ffi.cast("uint8_t *", room) + 8)
+    if d == nil then return nil end
+    local base = gp(GAME_ROOMS)
+    local list = math.floor((P.addr(d) - P.addr(base)) / DESC_BYTES)   -- tags dropped on both sides
+    return setmetatable({ _p = d, _list = list }, desc_mt)
+end
+function Level:GetRoomByIdx(idx) return descriptor(idx, idx >= 0 and idx or nil) end
+function Level:GetRooms()
+    local p = gp(GAME_ROOM_COUNT)
+    local n = p ~= nil and ffi.cast("int32_t *", p)[0] or 0
+    local list = { Size = n }
+    function list:Get(i) if i >= 0 and i < n then return descriptor(i, i) end end
+    return list
+end
+-- the console's / the spawner's room change: the teleport animation (spawner_teleport.c change_room)
+local function change_room(idx, dim)
+    local g = api.game()
+    if g == nil then return end
+    local gb = ffi.cast("uint8_t *", g)
+    local player = P.fn(FN_PLAYER_AT, "void *(*)(void *, int)")(gb + GAME_PLAYERS, 0)
+    ffi.cast("int32_t *", gb + GAME_LEAVE_DOOR)[0] = -1
+    if dim == nil or dim < 0 then dim = ffi.cast("int32_t *", gb + GAME_DIMENSION)[0] end
+    P.fn(FN_CHANGE_ROOM, "void (*)(void *, int, int, int, void *, int)")(g, idx, -1, ANIM_TELEPORT, player, dim)
+end
+function Level:ChangeRoom(idx, dim) change_room(idx, dim) end
+function GameObj:ChangeRoom(idx, dim) change_room(idx, dim) end
+
+function Room:GetType()
+    local d = Level:GetCurrentRoomDesc(); local c = d and d.Data
+    return c and c.Type or 0
+end
+function Room:GetRoomShape()
+    local d = Level:GetCurrentRoomDesc(); local c = d and d.Data
+    return c and c.Shape or 1
+end
+function Room:IsClear() local d = Level:GetCurrentRoomDesc(); return d ~= nil and d.Clear end
+function Room:GetCenterPos()
+    local r = api.room()
+    if r == nil then return Vector(0, 0) end
+    local v = P.fn(FN_ROOM_CENTRE, "struct { float x, y; } (*)(void *)")(r)
+    return Vector(v.x, v.y)
+end
+
+-- ---------- sound and music (audio.c, ffsound.c, mods.c) ----------
+
+local MGR_SFX, MGR_MUSIC, MUSIC_NOW = 0x55ea0, 0x55a60, 0x3c8
+local FN_SFX_PLAY, FN_SFX_STOP, FN_PLAY_MUSIC = 0x7f06cc, 0x7f0c5c, 0x7613c0
+
+local function mgr(off) local m = api.manager(); return m ~= nil and ffi.cast("uint8_t *", m) + off or nil end
+
+local sfx = api_object("SFXManager", {})
+-- PC: Play(id, volume = 1, frameDelay = 2, loop = false, pitch = 1, pan = 0)
+function sfx:Play(id, volume, delay, loop, pitch, pan)
+    local m = mgr(MGR_SFX)
+    if m == nil or type(id) ~= "number" then return end
+    P.fn(FN_SFX_PLAY, "void (*)(void *, int, int, int, float, float, float)")(
+        m, id, delay or 2, loop and 1 or 0, volume or 1, pitch or 1, pan or 0)
+end
+function sfx:Stop(id)
+    local m = mgr(MGR_SFX)
+    if m ~= nil then P.fn(FN_SFX_STOP, "void (*)(void *, int)")(m, id) end
+end
+function SFXManager() return sfx end
+
+local music = api_object("MusicManager", {})
+function music:Play(id, _volume)
+    local m = mgr(MGR_MUSIC)
+    if m ~= nil then P.fn(FN_PLAY_MUSIC, "void (*)(void *, int)")(m, id) end
+end
+function music:Crossfade(id, _rate) music:Play(id) end
+function music:GetCurrentMusicID()
+    local m = mgr(MGR_MUSIC)
+    return m ~= nil and ffi.cast("int32_t *", m + MUSIC_NOW)[0] or 0
+end
+function MusicManager() return music end
+
 -- ---------- the managers the port does not have yet ----------
 
-local sfx, music, config, pool = P.stub_object("SFXManager"), P.stub_object("MusicManager"),
-    P.stub_object("ItemConfig"), P.stub_object("ItemPool")
-function SFXManager() return sfx end
-function MusicManager() return music end
-function Isaac.GetItemConfig() return config end
+-- ---------- HUD (Game + 0x47fe0: Game's constructor runs HUD::Init 0x6ead20 there, 0x88ada4) ----------
+-- 0x6ec3c4 (hud, const char *name, const char *desc, x3, hasDesc): every game caller passes
+-- x3 = 0 and the level-name streak (0x6da9d8) hasDesc = desc not empty; x3 picks "TextIn"
+-- over "Text" (0x6ec510) and is not known to be PC's "paper" style, so it stays 0.
+-- 0x6ec784 (hud, player, item config item): the item pickup's own streak.
+local GAME_HUD = 0x47fe0
+local hud = api_object("HUD", {})
+local function hud_ptr() local g = api.game(); return g ~= nil and ffi.cast("uint8_t *", g) + GAME_HUD or nil end
+function hud:ShowItemText(a, b)
+    local h = hud_ptr(); if h == nil then return end
+    if type(a) == "string" then
+        local desc = type(b) == "string" and b or ""
+        P.fn(0x6ec3c4, "void (*)(void *, const char *, const char *, int, int)")(h, a, desc, 0, desc ~= "" and 1 or 0)
+    elseif a ~= nil and type(b) == "table" and rawget(b, "_p") then
+        P.fn(0x6ec784, "void (*)(void *, void *, void *)")(h, a, rawget(b, "_p"))
+    end
+end
+function GameObj:GetHUD() return hud end
+
+-- ---------- ItemConfig (Manager + 0x55f30, measured 2026-12-03) ----------
+-- Getters (config, id) -> item: collectible 0x73f7f4 (negative ids: the glitched items),
+-- trinket 0x73f83c (id & 0x7fff, the golden bit off), null item 0x73f864, card 0x73f8b4,
+-- pill effect 0x73f88c; vectors of pointers at +0x00 / +0x18 / +0x30 / +0x48 / +0x60.
+-- An item's fields, from the items.xml reader 0x73857c (the element sets +0x00):
+local MGR_ITEM_CONFIG = 0x55f30
+local IC_GET = { coll = 0x73f7f4, trinket = 0x73f83c, null = 0x73f864, card = 0x73f8b4, pill = 0x73f88c }
+local IC_VEC = { coll = 0x00, trinket = 0x18, null = 0x30, card = 0x48, pill = 0x60 }
+local ITEM_FIELDS = {
+    Type = { "i32", 0x00 }, ID = { "i32", 0x04 }, Name = { "str", 0x08 }, Description = { "str", 0x20 },
+    GfxFileName = { "str", 0x38 }, AchievementID = { "i32", 0x50 }, CacheFlags = { "i32", 0x54 },
+    AddMaxHearts = { "i32", 0x58 }, AddHearts = { "i32", 0x5c }, AddSoulHearts = { "i32", 0x60 },
+    AddBlackHearts = { "i32", 0x64 }, AddBombs = { "i32", 0x68 }, AddKeys = { "i32", 0x6c },
+    AddCoins = { "i32", 0x70 }, MaxCharges = { "i32", 0x74 }, MaxCooldown = { "i32", 0x78 },
+    DevilPrice = { "u16", 0x7c }, ShopPrice = { "u16", 0x7e }, ChargeType = { "i32", 0xb0 },
+    Special = { "bool", 0xb4 }, PassiveCache = { "bool", 0xb5 }, AddCostumeOnPickup = { "bool", 0xb6 },
+    Hidden = { "bool", 0xb7 }, Persistent = { "bool", 0xb8 }, ClearEffectsOnRemove = { "bool", 0xb9 },
+    Tags = { "u64", 0xc0 }, Quality = { "i32", 0xc8 }, CraftingQuality = { "i32", 0xcc },
+    InitCharge = { "i32", 0xd0 },
+}
+
+-- a libc++ std::string: inline when the top bit of byte 23 is clear (the reader's own test, 0x738d48)
+function P.cxx_string(p)
+    local b = ffi.cast("uint8_t *", p)
+    if b[23] >= 0x80 then
+        local data = ffi.cast("const char **", p)[0]
+        local len = tonumber(ffi.cast("uint64_t *", p)[1])
+        return (data ~= nil and len > 0) and ffi.string(data, len) or ""
+    end
+    return ffi.string(b, b[23])
+end
+
+local function read_field(p, f)
+    local b = ffi.cast("uint8_t *", p) + f[2]
+    local t = f[1]
+    if t == "i32" then return ffi.cast("int32_t *", b)[0]
+    elseif t == "u16" then return ffi.cast("uint16_t *", b)[0]
+    elseif t == "bool" then return b[0] ~= 0
+    elseif t == "u64" then return tonumber(ffi.cast("uint64_t *", b)[0])
+    else return P.cxx_string(b) end
+end
+
+local ItemConfigItem = { __name = "ItemConfigItem" }
+ItemConfigItem.__index = function(self, k)
+    local m = rawget(ItemConfigItem, k)
+    if m then return m end
+    local f = ITEM_FIELDS[k]
+    if f then return read_field(rawget(self, "_p"), f) end
+    if k == "Discharged" then return false end
+    return P.missing_fn("ItemConfigItem." .. tostring(k))()
+end
+ItemConfigItem.__newindex = function(_, k) error("ItemConfigItem." .. tostring(k) .. " cannot be written on the Android port", 2) end
+function ItemConfigItem.IsCollectible(self) local t = self.Type; return t == 1 or t == 3 or t == 4 end
+function ItemConfigItem.IsTrinket(self) return self.Type == 2 end
+function ItemConfigItem.IsNull(self) return self.Type == 0 end
+-- Tags is 33 bits wide (NO_EDEN is 1 << 32): compared in two halves, bit.* is 32-bit
+local function and64(a, b)
+    local ah, al = math.floor(a / 0x100000000), a % 0x100000000
+    local bh, bl = math.floor(b / 0x100000000), b % 0x100000000
+    return (bit.band(ah, bh) % 0x100000000) * 0x100000000 + bit.band(al, bl) % 0x100000000
+end
+function ItemConfigItem.HasTags(self, tags) return and64(self.Tags, tags) == tags end
+function ItemConfigItem.IsAvailable(self) return not self.Hidden end
+
+-- cards and pill effects: only the id is measured (their reader 0x73dc00 builds them from locals)
+local SmallConfig = {}
+SmallConfig.__index = function(self, k)
+    if k == "ID" then return rawget(self, "_id") end
+    return P.missing_fn(rawget(self, "_kind") .. "." .. tostring(k))()
+end
+
+local function cfg_base() local m = api.manager(); return m ~= nil and ffi.cast("uint8_t *", m) + MGR_ITEM_CONFIG or nil end
+local function cfg_get(kind, id)
+    local c = cfg_base()
+    if c == nil or type(id) ~= "number" then return nil end
+    local p = P.fn(IC_GET[kind], "void *(*)(void *, int)")(c, id)
+    if P.isnull(p) then return nil end
+    return p
+end
+
+ItemConfig = ItemConfig or {}
+local ItemTypeIds = { NULL = 0, PASSIVE = 1, TRINKET = 2, ACTIVE = 3, FAMILIAR = 4 }
+local TAGS = { "DEAD", "SYRINGE", "MOM", "TECH", "BATTERY", "GUPPY", "FLY", "BOB", "MUSHROOM", "BABY",
+    "ANGEL", "DEVIL", "POOP", "BOOK", "SPIDER", "QUEST", "MONSTER_MANUAL", "NO_GREED", "FOOD", "TEARS_UP",
+    "OFFENSIVE", "NO_KEEPER", "NO_LOST_BR", "STARS", "SUMMONABLE", "NO_CANTRIP", "WISP", "UNIQUE_FAMILIAR",
+    "NO_CHALLENGE", "NO_DAILY", "LAZ_SHARED", "LAZ_SHARED_GLOBAL", "NO_EDEN" }
+for i, n in ipairs(TAGS) do ItemConfig["TAG_" .. n] = 2 ^ (i - 1) end
+ItemConfig.CHARGE_NORMAL, ItemConfig.CHARGE_TIMED, ItemConfig.CHARGE_SPECIAL = 0, 1, 2
+ItemType = ItemType or { ITEM_NULL = 0, ITEM_PASSIVE = 1, ITEM_TRINKET = 2, ITEM_ACTIVE = 3, ITEM_FAMILIAR = 4 }
+local _ = ItemTypeIds
+
+local function wrap_item(p) return p and setmetatable({ _p = p }, ItemConfigItem) or nil end
+function ItemConfig:GetCollectible(id) return wrap_item(cfg_get("coll", id)) end
+function ItemConfig:GetTrinket(id) return wrap_item(cfg_get("trinket", id)) end
+function ItemConfig:GetNullItem(id) return wrap_item(cfg_get("null", id)) end
+function ItemConfig:GetCard(id) return cfg_get("card", id) and setmetatable({ _id = id, _kind = "ItemConfigCard" }, SmallConfig) or nil end
+function ItemConfig:GetPillEffect(id) return cfg_get("pill", id) and setmetatable({ _id = id, _kind = "ItemConfigPillEffect" }, SmallConfig) or nil end
+function ItemConfig.IsValidCollectible(id) return P.fn(0x73f904, "bool (*)(int)")(id) end
+
+-- GetCollectibles() and the rest: a list with .Size and :Get(i), as on PC
+local function cfg_list(kind, wrap)
+    local c = cfg_base()
+    local n = 0
+    if c ~= nil then
+        local v = ffi.cast("uint64_t *", c + IC_VEC[kind])
+        n = tonumber((v[1] - v[0]) / 8)
+    end
+    return setmetatable({ Size = n }, { __index = { Get = function(_, i) return wrap(cfg_get(kind, i)) end } })
+end
+function ItemConfig:GetCollectibles() return cfg_list("coll", wrap_item) end
+function ItemConfig:GetTrinkets() return cfg_list("trinket", wrap_item) end
+function ItemConfig:GetNullItems() return cfg_list("null", wrap_item) end
+function ItemConfig:GetCards() return cfg_list("card", function(p) return p and setmetatable({ _id = -1, _kind = "ItemConfigCard" }, SmallConfig) end) end
+function ItemConfig:GetPillEffects() return cfg_list("pill", function(p) return p and setmetatable({ _id = -1, _kind = "ItemConfigPillEffect" }, SmallConfig) end) end
+setmetatable(ItemConfig, { __index = function(_, k) return P.missing_fn("ItemConfig:" .. tostring(k)) end })
+function Isaac.GetItemConfig() return ItemConfig end
+
+-- ---------- ItemPool (Game + 0x242c0, lua_hooks.c has the measurements) ----------
+local GAME_ITEM_POOL = 0x242c0
+local POOL_PILL_IDENTIFIED = 0xa68           -- one byte per colour (eid.c)
+local pool = api_object("ItemPool", {})
+local function pool_ptr() local g = api.game(); return g ~= nil and ffi.cast("uint8_t *", g) + GAME_ITEM_POOL or nil end
+local function rand_seed() return math.max(1, api.random() % 0x7fffffff) end
+
+-- PC: GetCollectible(poolType, decrease = false, seed = Random(), defaultItem = 0); flags bit 0 keeps it in the pool
+function pool:GetCollectible(t, decrease, seed, default)
+    local p = pool_ptr(); if p == nil then return 0 end
+    return P.fn(0x877ea8, "int (*)(void *, int, unsigned, unsigned, int)")(p, t or 0, seed or rand_seed(), decrease and 0 or 1, default or 0)
+end
+function pool:RemoveCollectible(id)
+    local p = pool_ptr(); if p == nil then return false end
+    return P.fn(0x877dcc, "bool (*)(void *, int, int, int)")(p, id, 0, 0)
+end
+function pool:GetCard(seed, playing, runes, only_runes)
+    local p = pool_ptr(); if p == nil then return 0 end
+    return P.fn(0x879af0, "int (*)(void *, unsigned, bool, bool, bool)")(p, seed or rand_seed(), playing and true or false,
+        runes and true or false, only_runes and true or false)
+end
+function pool:GetTrinket(dont_advance)
+    local p = pool_ptr(); if p == nil then return 0 end
+    return P.fn(0x878c04, "int (*)(void *, bool)")(p, dont_advance and true or false)
+end
+function pool:RemoveTrinket(id)
+    local p = pool_ptr(); if p == nil then return false end
+    return P.fn(0x879108, "bool (*)(void *, int)")(p, id)
+end
+function pool:ResetTrinkets()
+    local p = pool_ptr(); if p ~= nil then P.fn(0x878f00, "void (*)(void *)")(p) end
+end
+function pool:GetPill(seed)
+    local p = pool_ptr(); if p == nil then return 0 end
+    return P.fn(0x879b20, "int (*)(void *, unsigned)")(p, seed or rand_seed())
+end
+function pool:GetPillEffect(colour, player)
+    local p = pool_ptr(); if p == nil then return -1 end
+    return P.fn(0x879bf0, "int (*)(void *, int, void *)")(p, colour, player)
+end
+function pool:IsPillIdentified(colour)
+    local p = pool_ptr(); if p == nil or colour < 0 or colour > 14 then return false end
+    return p[POOL_PILL_IDENTIFIED + colour] ~= 0
+end
 function GameObj:GetItemPool() return pool end
-function GameObj:GetHUD() return P.stub_object("HUD") end
-function GameObj:GetSeeds() return P.stub_object("Seeds") end
+
+-- ---------- Seeds (Game + 0x25d40: start seed +0x04, stage seeds +0x18, effects a set at +0x60) ----------
+local GAME_SEEDS, SEEDS_START, SEEDS_STAGE, SEEDS_EFFECTS = 0x25d40, 0x04, 0x18, 0x60
+local SEED_ALPHABET = "ABCDEFGHJKLMNPQRSTWXYZ01234V6789"   -- 0xa5abf2
+Seeds = Seeds or {}
+local seeds = api_object("Seeds", {})
+local function seeds_ptr() local g = api.game(); return g ~= nil and ffi.cast("uint8_t *", g) + GAME_SEEDS or nil end
+function seeds:GetStartSeed() local s = seeds_ptr(); return s ~= nil and ffi.cast("uint32_t *", s + SEEDS_START)[0] or 0 end
+function seeds:GetStageSeed(stage)
+    local s = seeds_ptr()
+    if s == nil or stage < 0 or stage > 13 then return 0 end
+    return ffi.cast("uint32_t *", s + SEEDS_STAGE)[stage]
+end
+-- the game's seed -> "XXXX XXXX" (0x5722c4)
+function Seeds.Seed2String(seed)
+    local c, x = 0, seed
+    if x ~= 0 then
+        repeat
+            local sum = (c + x) % 0x100000000
+            c = bit.bor(bit.lshift(sum, 1), bit.band(bit.rshift(sum, 7), 1)) % 0x100000000
+            local prev = x
+            x = bit.rshift(x, 5) % 0x100000000
+        until prev <= 0x1f
+    end
+    local y = bit.bxor(seed, 0x0fef7ffd) % 0x100000000
+    local w10 = bit.bor(bit.band(c, 0xe0), bit.lshift(bit.band(y, 0xffffff), 8)) % 0x100000000
+    local b = { bit.rshift(y, 27) % 32, bit.band(bit.rshift(y, 22), 31), bit.band(bit.rshift(y, 17), 31),
+        bit.band(bit.rshift(y, 12), 31), bit.band(bit.rshift(y, 7), 31), bit.band(bit.rshift(y, 2), 31),
+        bit.band(bit.rshift(w10, 5), 31), bit.band(c, 31) }
+    local out = {}
+    for i = 1, 8 do out[#out + 1] = SEED_ALPHABET:sub(b[i] + 1, b[i] + 1); if i == 4 then out[#out + 1] = " " end end
+    return table.concat(out)
+end
+function seeds:GetStartSeedString() return Seeds.Seed2String(self:GetStartSeed()) end
+-- the effects: a libc++ set<int> (root at +8, node: left +0, right +8, value +0x1c; devices.c)
+function seeds:HasSeedEffect(e)
+    local s = seeds_ptr(); if s == nil then return false end
+    local node = ffi.cast("uint8_t **", s + SEEDS_EFFECTS)[1]
+    while node ~= nil do
+        local v = ffi.cast("int32_t *", node + 0x1c)[0]
+        if e < v then node = ffi.cast("uint8_t **", node)[0]
+        elseif v < e then node = ffi.cast("uint8_t **", node)[1]
+        else return true end
+    end
+    return false
+end
+function seeds:IsCustomRun() return P.missing_fn("Seeds:IsCustomRun")() end
+function GameObj:GetSeeds() return seeds end
