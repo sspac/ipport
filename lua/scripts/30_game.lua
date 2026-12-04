@@ -318,6 +318,107 @@ function Room:GetRoomShape()
     return c and c.Shape or 1
 end
 function Room:IsClear() local d = Level:GetCurrentRoomDesc(); return d ~= nil and d.Clear end
+-- ---------- grid entities (measured 2026-12-03) ----------
+-- Room + 0x30: GridEntity *[447]. A grid entity (base ctor 0x6b7310, factory 0x6b85bc, init from a
+-- descriptor 0x6b7450): +0 vtable, +8 the 0x20-byte GridEntityDesc (Type, Variant, State,
+-- SpawnCount, SpawnSeed, VarData, Initialized byte, VariableSeed), +0x28 grid index, +0x30 RNG,
+-- +0x40 CollisionClass (Room's GetGridCollision 0x59aca0 reads it), +0x48 the sprite.
+-- vtable +0x28 Hurt(damage) (DamageGrid 0x5c67d8), +0x30 Destroy(immediate) (DestroyGrid 0x59d190).
+local ROOM_GRID, GRID_SLOTS = 0x30, 0x1c0
+local GE_DESC, GE_INDEX, GE_COLLISION, GE_SPRITE = 0x08, 0x28, 0x40, 0x48
+local GE_DESC_FIELDS = { Type = 0x0, Variant = 0x4, State = 0x8, SpawnCount = 0xc, SpawnSeed = 0x10,
+                         VarData = 0x14, VariableSeed = 0x1c }
+local FN_GRID_POSITION, FN_DESTROY_GRID, FN_REMOVE_GRID, FN_DAMAGE_GRID = 0x59d1d4, 0x59d190, 0x5c9194, 0x5c67d8
+local function grid_pos(r, idx)
+    local v = P.fn(FN_GRID_POSITION, "struct { float x, y; } (*)(void *, int)")(r, idx)
+    return Vector(v.x, v.y)
+end
+-- doors (GridEntity_Door, 0x380 bytes; Room::SpawnDoor 0x59d370 keeps them at Room + 0xe30, eight
+-- pointers, their grid indices at Room + 0xe70). The fields, from the door setup at 0x5b089c..0x5b08b4
+-- and 0x726928: +0x1a0 Slot, +0x1a4 CurrentRoomType, +0x1a8 TargetRoomType (0x726448 (door, current,
+-- target)), +0x1ac Direction (slot % 4), +0x30c TargetRoomIndex (a grid index).
+local ROOM_DOORS, ROOM_DOOR_INDEX, DOOR_SLOTS, GRID_DOOR = 0xe30, 0xe70, 8, 16
+local DOOR_FIELDS = { Slot = 0x1a0, CurrentRoomType = 0x1a4, TargetRoomType = 0x1a8, Direction = 0x1ac,
+                      TargetRoomIndex = 0x30c }
+local GridMethods = {}
+local function gi32(g, off) return ffi.cast("int32_t *", g + off)[0] end
+local grid_mt = {
+    __name = "GridEntity",
+    __index = function(t, k)
+        local g = rawget(t, "_p")
+        if GridMethods[k] then return GridMethods[k] end
+        if k == "State" or k == "VarData" then return gi32(g, GE_DESC + GE_DESC_FIELDS[k]) end
+        if k == "CollisionClass" then return gi32(g, GE_COLLISION) end
+        if DOOR_FIELDS[k] and gi32(g, GE_DESC) == GRID_DOOR then return gi32(g, DOOR_FIELDS[k]) end
+        if k == "Position" then local r = api.room(); return r ~= nil and grid_pos(r, gi32(g, GE_INDEX)) or Vector(0, 0) end
+        if k == "Desc" then
+            local d = {}
+            for name, off in pairs(GE_DESC_FIELDS) do d[name] = gi32(g, GE_DESC + off) end
+            d.Initialized = g[GE_DESC + 0x18] ~= 0
+            return d
+        end
+        return P.missing_fn("GridEntity." .. tostring(k))
+    end,
+    __newindex = function(t, k, v)
+        local g = rawget(t, "_p")
+        if k == "State" or k == "VarData" then ffi.cast("int32_t *", g + GE_DESC + GE_DESC_FIELDS[k])[0] = v
+        elseif k == "CollisionClass" then ffi.cast("int32_t *", g + GE_COLLISION)[0] = v
+        else P.missing_fn("GridEntity." .. tostring(k) .. " (write)")() end
+    end,
+    __eq = function(a, b) return P.addr(rawget(a, "_p")) == P.addr(rawget(b, "_p")) end,
+}
+function GridMethods:GetType() return gi32(self._p, GE_DESC + GE_DESC_FIELDS.Type) end
+function GridMethods:GetVariant() return gi32(self._p, GE_DESC + GE_DESC_FIELDS.Variant) end
+function GridMethods:GetGridIndex() return gi32(self._p, GE_INDEX) end
+function GridMethods:GetSaveState() return self.Desc end
+function GridMethods:GetSprite() return P.sprite_at(self._p + GE_SPRITE) end
+function GridMethods:Hurt(damage)
+    return P.virtual(self._p, 0x28 / 8, "bool (*)(void *, int)")(self._p, damage or 1)
+end
+function GridMethods:Destroy(immediate)
+    return P.virtual(self._p, 0x30 / 8, "bool (*)(void *, bool)")(self._p, immediate and true or false)
+end
+function GridMethods:ToDoor() return self:GetType() == GRID_DOOR and self or nil end
+local function grid_at(idx)
+    local r = api.room()
+    if r == nil or type(idx) ~= "number" or idx < 0 or idx >= GRID_SLOTS then return nil end
+    local g = ffi.cast("uint8_t **", ffi.cast("uint8_t *", r) + ROOM_GRID)[idx]
+    return g ~= nil and setmetatable({ _p = g }, grid_mt) or nil
+end
+P.grid_at = grid_at
+function Room:GetGridEntity(idx) return grid_at(idx) end
+function Room:GetDoor(slot)
+    local r = api.room()
+    if r == nil or type(slot) ~= "number" or slot < 0 or slot >= DOOR_SLOTS then return nil end
+    local g = ffi.cast("uint8_t **", ffi.cast("uint8_t *", r) + ROOM_DOORS)[slot]
+    return g ~= nil and setmetatable({ _p = g }, grid_mt) or nil
+end
+function Room:GetDoorSlotPosition(slot)
+    local r = api.room()
+    if r == nil or type(slot) ~= "number" or slot < 0 or slot >= DOOR_SLOTS then return Vector(0, 0) end
+    return grid_pos(r, ffi.cast("int32_t *", ffi.cast("uint8_t *", r) + ROOM_DOOR_INDEX)[slot])
+end
+function Room:GetGridEntityFromPos(pos) return grid_at(api.grid_index(pos.X, pos.Y)) end
+function Room:GetGridPosition(idx)
+    local r = api.room()
+    return r ~= nil and grid_pos(r, idx) or Vector(0, 0)
+end
+function Room:DestroyGrid(idx, immediate)
+    local r = api.room()
+    if r == nil or idx < 0 or idx >= GRID_SLOTS then return false end
+    return P.fn(FN_DESTROY_GRID, "bool (*)(void *, int, bool, bool)")(r, idx, immediate and true or false, false)
+end
+function Room:RemoveGridEntity(idx, path_trail, keep_decoration)
+    local r = api.room()
+    if r == nil or idx < 0 or idx >= GRID_SLOTS then return end
+    P.fn(FN_REMOVE_GRID, "void (*)(void *, int, int, bool)")(r, idx, path_trail or 0, keep_decoration and true or false)
+end
+function Room:DamageGrid(idx, damage)
+    local r = api.room()
+    if r == nil or idx < 0 or idx >= GRID_SLOTS then return false end
+    return P.fn(FN_DAMAGE_GRID, "bool (*)(void *, int, int)")(r, idx, damage or 1)
+end
+
 function Room:GetCenterPos()
     local r = api.room()
     if r == nil then return Vector(0, 0) end

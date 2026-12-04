@@ -111,15 +111,26 @@ HasData/RemoveData`, `include`, `require`; `Vector`, `Color`, `KColor`, `RNG`;
 ConsoleOutput/WorldToScreen/GetRoomEntities/FindByType/CountEntities/FindInRadius/
 GetFrameCount`; `Game():GetPlayer/GetLevel/GetRoom/GetFrameCount/Spawn/Difficulty/
 GetNumPlayers/ChangeRoom`; `Level:GetStage/GetStageType/GetCurses/GetCurrentRoomIndex/
-GetPreviousRoomIndex/GetStartingRoomIndex/GetCurrentRoomDesc/GetRoomByIdx/GetRooms/
-ChangeRoom`; `RoomDescriptor.GridIndex/SafeGridIndex/ListIndex/Flags/Clear/Data`
-(`RoomConfig.Type/Subtype/Shape`); `Room:GetType/GetRoomShape/IsClear/GetCenterPos/
-GetGridIndex/GetGridCollision/GetGridCollisionAtPos/GetGridWidth/GetGridHeight/
-GetGridSize/SpawnGridEntity`; `Input.IsActionPressed/IsActionTriggered/IsButtonPressed/
+GetPreviousRoomIndex/GetStartingRoomIndex/GetCurrentRoomDesc/GetRoomByIdx (a grid index, the
+game's own 0x6d4cb8)/GetRooms/ChangeRoom`; `RoomDescriptor.GridIndex/SafeGridIndex/ListIndex/
+Flags/Clear/Data/DisplayFlags/VisitedCount` (`RoomConfig.Type/Subtype/Shape`);
+`Room:GetType/GetRoomShape/IsClear/GetCenterPos/GetGridIndex/GetGridCollision/
+GetGridCollisionAtPos/GetGridWidth/GetGridHeight/GetGridSize/SpawnGridEntity/GetGridEntity/
+GetGridEntityFromPos/GetGridPosition/DestroyGrid/RemoveGridEntity/DamageGrid/GetDoor/
+GetDoorSlotPosition`; `GridEntity:GetType/GetVariant/GetGridIndex/GetSaveState/GetSprite/
+Hurt/Destroy/ToDoor`, `.State/VarData/CollisionClass/Position/Desc`, doors' `.Slot/
+Direction/CurrentRoomType/TargetRoomType/TargetRoomIndex`; `Isaac.GetItemConfig()`
+(`GetCollectible/GetTrinket/GetCard/GetPillEffect/GetNullItem/IsValidCollectible` and the
+lists; item, card and pill fields, `HasTags`), `Isaac.GetItemIdByName/GetTrinketIdByName/
+GetCardIdByName/GetPillEffectByName`; `Game():GetItemPool()` (`GetCollectible/
+RemoveCollectible/GetCard/GetTrinket/RemoveTrinket/ResetTrinkets/GetPill/GetPillEffect/
+GetPoolForRoom` …); `Game():GetSeeds()` and `Seeds.Seed2String`; `Game():GetHUD()`
+(`ShowItemText/ShowFortuneText`); `Entity:Kill`; `Input.IsActionPressed/IsActionTriggered/IsButtonPressed/
 IsButtonTriggered` (keyboard); `SFXManager():Play/Stop`; `MusicManager():Play/
 Crossfade/GetCurrentMusicID`; `Font`, `Sprite`; entity fields, `GetData`, `GetPtrHash`,
 `Remove`, `IsActiveEnemy` (the game's own test), the `To*` casts, `TakeDamage`; player
-stats and the item, heart and pickup functions.
+stats and the item, heart and pickup functions. `MC_USE_ITEM` may return `true` (show
+the lift animation) or `{Discharge, Remove, ShowAnim}` as on PC.
 
 Enums when `enums.lua` is absent: ModCallbacks, CacheFlag, EntityType, ButtonAction,
 EntityFlag, collision classes, Keyboard, RoomShape, RoomType, GridRooms, LevelStage,
@@ -131,10 +142,9 @@ UseFlag, ActiveSlot, CallbackPriority, InputHook, GridEntityType. `json` (`requi
 
 These need offsets measured in the game image (`work/isaac.arm64`):
 
-- `USE_ITEM`'s return value (PC: a table to skip the discharge / the animation) is not
-  applied yet;
-- `RoomDescriptor.VisitedCount`, `DisplayFlags` and the rest; `Room:GetDoor`, `GetGridEntity`;
-- `Entity:Kill/Die`, `ItemConfig`, `ItemPool`, `HUD`, `Seeds`, `Isaac.GetItemIdByName`;
+- `HUD:SetVisible/IsVisible` (the HUD's draw path and its visibility byte are not found yet);
+- `Entity:Die`; GridEntity subclasses other than doors (`ToRock`, `ToPoop` … and their
+  fields), door methods (`Open`, `Close`, `IsOpen` …), `GridEntity:GetRNG`;
 - INIT callbacks fire at the entity's first update, NEW_ROOM / NEW_LEVEL
   at the first game step of the room (one step after PC), KILL when the dead flag is
   first seen after a step;

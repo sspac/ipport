@@ -105,6 +105,18 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
     check(d and d.GridIndex == 84 and d.SafeGridIndex == 84 and d.Data.Type == RoomType.ROOM_DEFAULT
           and d.Data.Shape == RoomShape.ROOMSHAPE_1x1, "GetCurrentRoomDesc")
     check(Game():GetLevel():GetRooms().Size == 2, "GetRooms")
+    local room = Game():GetRoom()
+    local rock = room:GetGridEntity(20)
+    check(rock and rock:GetType() == GridEntityType.GRID_ROCK and rock:GetGridIndex() == 20 and rock.State == 1
+          and rock.Desc.Type == 2 and room:GetGridEntity(21) == nil and room:GetGridEntity(999) == nil, "GetGridEntity")
+    local gp = room:GetGridPosition(20)
+    check(rock.Position.X == gp.X and gp.X == 40 + 5 * 40 and gp.Y == 120 + 1 * 40, "grid position")
+    rock:Hurt(3); rock:Destroy(true); rock.State = 4
+    local door = room:GetDoor(DoorSlot.UP0)
+    check(door and door.Slot == 1 and door.TargetRoomIndex == 71 and door.TargetRoomType == RoomType.ROOM_TREASURE
+          and door.CurrentRoomType == RoomType.ROOM_DEFAULT and door.Direction == Direction.UP
+          and room:GetDoor(0) == nil and rock:ToDoor() == nil and room:GetGridEntity(7):ToDoor() == door
+          and room:GetDoorSlotPosition(1).X == 40 + 7 * 40, "GetDoor")
     local lv = Game():GetLevel()
     local r71 = lv:GetRoomByIdx(71)
     check(r71 and r71.ListIndex == 1 and r71.GridIndex == 71 and r71.DisplayFlags == 5 and r71.VisitedCount == 2

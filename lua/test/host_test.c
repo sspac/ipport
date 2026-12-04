@@ -102,6 +102,18 @@ static unsigned char *f_room_by_idx(unsigned char *g, int idx, int dim) {
     if (idx == 71) return g + 0x18 + 0x100;
     return blank_desc;
 }
+/* the grid: a rock (type 2, variant 0, state 1) at index 20; its vtable's Hurt / Destroy count calls */
+struct vec2 { float x, y; };
+static struct vec2 f_grid_pos(unsigned char *r, int idx) {
+    int w = *(int *) (r + 0x14);
+    struct vec2 v = { (float) (idx % w) * 40 + 40, (float) (idx / w) * 40 + 120 };
+    return v;
+}
+static int grid_hurts, grid_destroys;
+static int f_grid_hurt(void *g, int dmg) { (void) g; grid_hurts += dmg; return 1; }
+static int f_grid_destroy(void *g, int immediate) { (void) g; grid_destroys += immediate ? 10 : 1; return 1; }
+static void *grid_vt[8];
+static unsigned char rock20[0x80], door7[0x380];
 static int f_pool_room(unsigned long pool, int type, unsigned seed) { (void) pool; (void) seed; return type == 2 ? 1 : 0; }
 static int f_pool_coll(unsigned long pool, int type, unsigned seed, unsigned flags, int def) {
     (void) pool; (void) seed; (void) def; pool_flags = (int) flags; return type == 0 ? 33 : 0;
@@ -160,6 +172,15 @@ int main(int argc, char **argv) {
     *(int *) (d1 + 0) = 71; *(int *) (d1 + 4) = 71; *(unsigned char **) (d1 + 0x10) = cfg1;
     *(int *) (d1 + 0x48) = 5; *(int *) (d1 + 0x4c) = 2;     /* DisplayFlags, VisitedCount */
     *(unsigned char **) (room + 8) = d0;
+    grid_vt[5] = (void *) f_grid_hurt; grid_vt[6] = (void *) f_grid_destroy;
+    *(void ***) rock20 = grid_vt; *(int *) (rock20 + 8) = 2; *(int *) (rock20 + 0x10) = 1; *(int *) (rock20 + 0x28) = 20;
+    *(unsigned char **) (room + 0x30 + 20 * 8) = rock20;
+    /* a door in slot 1 (up) at grid index 7, from a default room to a treasure room at grid 71 */
+    *(void ***) door7 = grid_vt; *(int *) (door7 + 8) = 16; *(int *) (door7 + 0x28) = 7;
+    *(int *) (door7 + 0x1a0) = 1; *(int *) (door7 + 0x1a4) = 1; *(int *) (door7 + 0x1a8) = 4;
+    *(int *) (door7 + 0x1ac) = 1; *(int *) (door7 + 0x30c) = 71;
+    *(unsigned char **) (room + 0x30 + 7 * 8) = door7;
+    *(unsigned char **) (room + 0xe30 + 1 * 8) = door7; *(int *) (room + 0xe70 + 1 * 4) = 7;
     *(int *) (game + 0x21558) = 84;
 
     players[0] = new_entity(1, 0, 0, 320, 280); nplayers = 1;
@@ -174,7 +195,7 @@ int main(int argc, char **argv) {
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
-    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x6ec3c4, f_hud_text);
+    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x6ec3c4, f_hud_text);
     /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
     *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
     memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;
@@ -266,6 +287,8 @@ int main(int argc, char **argv) {
     CHECK(*(int *) (players[0] + 0x16c4) == 2, "AddSoulHearts: %d", *(int *) (players[0] + 0x16c4));
     CHECK(col_nil == -1 && col_true == 1, "PRE_*_COLLISION results: %d %d", col_nil, col_true);
     CHECK(strcmp(fortune_seen, "short line|a line longer than twenty-two bytes") == 0, "ShowFortuneText: %s", fortune_seen);
+    CHECK(grid_hurts == 3 && grid_destroys == 10, "GridEntity Hurt/Destroy: %d %d", grid_hurts, grid_destroys);
+    CHECK(*(int *) (rock20 + 0x10) == 4, "GridEntity.State write");
     CHECK(use_plain == -1 && use_table == (LUAUSE_SET | LUAUSE_TABLE | LUAUSE_REMOVE)
           && use_anim == (LUAUSE_SET | LUAUSE_ANIM), "USE_ITEM results: %d %d %d", use_plain, use_table, use_anim);
     CHECK(pre_use_block == 1 && pre_use_free == -1, "PRE_USE_ITEM results: %d %d", pre_use_block, pre_use_free);
