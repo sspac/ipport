@@ -94,6 +94,14 @@ static void f_fortune(unsigned long hud, unsigned long *head) {
     }
     if (head[2] != 2) strcat(fortune_seen, "!size");
 }
+/* GetRoomByIdx: grid 84 -> list 0, grid 71 -> list 1, -100 the current room, else a blank one */
+static unsigned char blank_desc[0x100];
+static unsigned char *f_room_by_idx(unsigned char *g, int idx, int dim) {
+    (void) dim;
+    if (idx == 84 || idx == -100) return g + 0x18;
+    if (idx == 71) return g + 0x18 + 0x100;
+    return blank_desc;
+}
 static int f_pool_room(unsigned long pool, int type, unsigned seed) { (void) pool; (void) seed; return type == 2 ? 1 : 0; }
 static int f_pool_coll(unsigned long pool, int type, unsigned seed, unsigned flags, int def) {
     (void) pool; (void) seed; (void) def; pool_flags = (int) flags; return type == 0 ? 33 : 0;
@@ -150,6 +158,7 @@ int main(int argc, char **argv) {
     unsigned char *d0 = game + 0x18, *d1 = game + 0x18 + 0x100;
     *(int *) (d0 + 0) = 84; *(int *) (d0 + 4) = 84; *(unsigned char **) (d0 + 0x10) = cfg0;
     *(int *) (d1 + 0) = 71; *(int *) (d1 + 4) = 71; *(unsigned char **) (d1 + 0x10) = cfg1;
+    *(int *) (d1 + 0x48) = 5; *(int *) (d1 + 0x4c) = 2;     /* DisplayFlags, VisitedCount */
     *(unsigned char **) (room + 8) = d0;
     *(int *) (game + 0x21558) = 84;
 
@@ -165,7 +174,7 @@ int main(int argc, char **argv) {
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
-    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6ec3c4, f_hud_text);
+    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x6ec3c4, f_hud_text);
     /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
     *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
     memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;

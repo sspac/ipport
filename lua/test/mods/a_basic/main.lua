@@ -105,6 +105,13 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
     check(d and d.GridIndex == 84 and d.SafeGridIndex == 84 and d.Data.Type == RoomType.ROOM_DEFAULT
           and d.Data.Shape == RoomShape.ROOMSHAPE_1x1, "GetCurrentRoomDesc")
     check(Game():GetLevel():GetRooms().Size == 2, "GetRooms")
+    local lv = Game():GetLevel()
+    local r71 = lv:GetRoomByIdx(71)
+    check(r71 and r71.ListIndex == 1 and r71.GridIndex == 71 and r71.DisplayFlags == 5 and r71.VisitedCount == 2
+          and lv:GetRoomByIdx(lv:GetCurrentRoomIndex()).ListIndex == 0 and lv:GetRoomByIdx(-100).GridIndex == 84
+          and lv:GetRoomByIdx(5).ListIndex == nil, "GetRoomByIdx by grid index")
+    r71.DisplayFlags = 1
+    check(lv:GetRoomByIdx(71).DisplayFlags == 1, "DisplayFlags write")
 end)
 mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function() new_levels = new_levels + 1; order[#order + 1] = "level" end)
 mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function() order[#order + 1] = "started" end)

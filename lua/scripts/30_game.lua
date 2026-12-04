@@ -210,6 +210,10 @@ local GAME_ROOM_COUNT, GAME_START_INDEX = 0x21510, 0x21514
 local GAME_ROOM_PTR, GAME_ROOM_INDEX, GAME_LAST_INDEX, GAME_DIMENSION, GAME_LEAVE_DOOR = 0x21550, 0x21558, 0x2155c, 0x21560, 0x2156c
 local GAME_PLAYERS = 0x25c40
 local DESC_GRID, DESC_SAFE, DESC_DIMENSION, DESC_CONFIG, DESC_DOORS, DESC_FLAGS = 0x0, 0x4, 0xc, 0x10, 0x20, 0x50
+-- measured 2026-12-03: the map reveal ORs 3 / 5 into +0x48 (0x6d2df4, 0x6d2e30: PC's DisplayFlags
+-- box 1 / lock 2 / icon 4); Room init 0x5c953c increments +0x4c on entry (VisitedCount)
+local DESC_DISPLAY, DESC_VISITED = 0x48, 0x4c
+local DESC_INT = { DisplayFlags = DESC_DISPLAY, VisitedCount = DESC_VISITED }
 local CFG_TYPE, CFG_SUBTYPE, CFG_SHAPE = 0x8, 0x10, 0x5c
 local FN_CHANGE_ROOM, FN_PLAYER_AT, FN_ROOM_CENTRE = 0x88f8cc, 0x4da574, 0x59e2ac
 local ANIM_TELEPORT = 3
@@ -241,6 +245,7 @@ local desc_mt = { __index = function(t, k)
     elseif k == "ListIndex" then return rawget(t, "_list")
     elseif k == "Flags" then return ffi.cast("uint32_t *", d + DESC_FLAGS)[0]
     elseif k == "Clear" then return bit.band(ffi.cast("uint32_t *", d + DESC_FLAGS)[0], 1) ~= 0
+    elseif DESC_INT[k] then return ffi.cast("int32_t *", d + DESC_INT[k])[0]
     elseif k == "Data" then
         local c = ptr_at(d + DESC_CONFIG)
         return c ~= nil and setmetatable({ _p = c }, cfg_mt) or nil
@@ -249,6 +254,7 @@ local desc_mt = { __index = function(t, k)
 end, __newindex = function(t, k, v)
     local d = rawget(t, "_p")
     if k == "Flags" then ffi.cast("uint32_t *", d + DESC_FLAGS)[0] = v
+    elseif DESC_INT[k] then ffi.cast("int32_t *", d + DESC_INT[k])[0] = v
     else P.missing_fn("RoomDescriptor." .. tostring(k) .. " (write)")() end
 end }
 
@@ -269,7 +275,20 @@ function Level:GetCurrentRoomDesc()
     local list = math.floor((P.addr(d) - P.addr(base)) / DESC_BYTES)   -- tags dropped on both sides
     return setmetatable({ _p = d, _list = list }, desc_mt)
 end
-function Level:GetRoomByIdx(idx) return descriptor(idx, idx >= 0 and idx or nil) end
+-- the game's own GetRoomByIdx 0x6d4cb8 (game, gridIndex, dimension = -1 current), measured
+-- 2026-12-03: a grid index (as GetCurrentRoomIndex gives) goes through the grid at Game + 0x20d18,
+-- 169 per dimension; -100 is the current room, -101 the previous; off-map ids (< 0) are the rooms
+-- after list index 0x1fa; anything else answers a blank descriptor in the image (never nil, as on PC)
+local FN_GET_ROOM_BY_IDX = 0x6d4cb8
+function Level:GetRoomByIdx(idx, dim)
+    local g = api.game()
+    if g == nil or type(idx) ~= "number" then return nil end
+    local d = P.fn(FN_GET_ROOM_BY_IDX, "void *(*)(void *, int, int)")(g, idx, dim or -1)
+    if P.isnull(d) then return nil end
+    d = ffi.cast("uint8_t *", d)
+    local list = math.floor((P.addr(d) - P.addr(gp(GAME_ROOMS))) / DESC_BYTES)
+    return setmetatable({ _p = d, _list = (list >= 0 and list < 0x1fa) and list or nil }, desc_mt)
+end
 function Level:GetRooms()
     local p = gp(GAME_ROOM_COUNT)
     local n = p ~= nil and ffi.cast("int32_t *", p)[0] or 0
