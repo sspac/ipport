@@ -345,6 +345,18 @@ function P.Use(id, ptr, what, flags, slot, extra)
         r = run(id, what, what, player, flags)
     end
     if id == 23 and r == true then return true end
+    -- USE_ITEM: true shows the lift animation; {Discharge = true, Remove = false, ShowAnim = false}
+    -- replaces the game's discharge / remove (PC defaults). Codes: lua_port.h LUAUSE_*.
+    if id == 3 then
+        if r == true then return 16 + 4 end
+        if type(r) == "table" then
+            local c = 16 + 8
+            if r.Discharge ~= false then c = c + 1 end
+            if r.Remove == true then c = c + 2 end
+            if r.ShowAnim == true then c = c + 4 end
+            return c
+        end
+    end
     return nil
 end
 

@@ -49,6 +49,8 @@ void luaport_on_entity_render(int cb, unsigned long e, float x, float y);   /* P
 /* PRE_<class>_COLLISION: -1 nil (the game's own code), 0 false, 1 true */
 int luaport_on_collision(int cb, unsigned long e, unsigned long other, int low);
 /* USE_ITEM / PRE_USE_ITEM / USE_CARD / USE_PILL: -1 nil, 0 false, 1 true */
+/* USE_ITEM's result as luaport_on_use returns it: LUAUSE_SET plus what the mod asked for */
+enum { LUAUSE_DISCHARGE = 1, LUAUSE_REMOVE = 2, LUAUSE_ANIM = 4, LUAUSE_TABLE = 8, LUAUSE_SET = 16 };
 int luaport_on_use(int cb, unsigned long player, int id, int flags, int slot, int extra);
 /* INPUT_ACTION (hook 0 pressed, 1 triggered, 2 value): 1 and *out when a mod answered */
 int luaport_on_input(int hook, int action, int controller, float *out);

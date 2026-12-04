@@ -131,6 +131,8 @@ mod:AddCallback(ModCallbacks.MC_PRE_USE_ITEM, function(_, item, rng, p, flags, s
 end, 45)
 mod:AddCallback(ModCallbacks.MC_USE_ITEM, function(_, item, rng, p, flags, slot) used[#used + 1] = "item" .. item end, 105)
 mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() error("filtered: not item 105") end, 106)
+mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() return {Discharge = false, Remove = true} end, 107)
+mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() return true end, 108)
 mod:AddCallback(ModCallbacks.MC_USE_CARD, function(_, card, p, flags) used[#used + 1] = "card" .. card end)
 mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect, p, flags) used[#used + 1] = "pill" .. effect end, 2)
 mod:AddCallback(ModCallbacks.MC_PRE_ENTITY_SPAWN, function(_, t, v, st, pos, vel, spawner, seed)

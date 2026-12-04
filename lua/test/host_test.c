@@ -175,7 +175,9 @@ int main(int argc, char **argv) {
     int col_true = luaport_on_collision(LUACB_PRE_PLAYER_COLLISION, (unsigned long) players[0], (unsigned long) ents[0], 0);
     int pre_use_block = luaport_on_use(LUACB_PRE_USE_ITEM, (unsigned long) players[0], 45, 4, 0, 0);
     int pre_use_free = luaport_on_use(LUACB_PRE_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
-    luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
+    int use_plain = luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
+    int use_table = luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 107, 4, 0, 0);
+    int use_anim = luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 108, 4, 0, 0);
     luaport_on_use(LUACB_USE_CARD, (unsigned long) players[0], 1, 0, -1, 0);
     luaport_on_use(LUACB_USE_PILL, (unsigned long) players[0], 2, 0, -1, 3);
     int st = 5, sv = 100, ss = 1; unsigned sseed = 7; float spos[2] = { 10, 20 }, svel[2] = { 0, 0 };
@@ -228,6 +230,8 @@ int main(int argc, char **argv) {
     CHECK(*(int *) (players[0] + 0x16e0) == 6, "AddCoins: %d", *(int *) (players[0] + 0x16e0));
     CHECK(*(int *) (players[0] + 0x16c4) == 2, "AddSoulHearts: %d", *(int *) (players[0] + 0x16c4));
     CHECK(col_nil == -1 && col_true == 1, "PRE_*_COLLISION results: %d %d", col_nil, col_true);
+    CHECK(use_plain == -1 && use_table == (LUAUSE_SET | LUAUSE_TABLE | LUAUSE_REMOVE)
+          && use_anim == (LUAUSE_SET | LUAUSE_ANIM), "USE_ITEM results: %d %d %d", use_plain, use_table, use_anim);
     CHECK(pre_use_block == 1 && pre_use_free == -1, "PRE_USE_ITEM results: %d %d", pre_use_block, pre_use_free);
     CHECK(swapped == 1 && st == 5 && sv == 350 && ss == 2 && sseed == 7, "PRE_ENTITY_SPAWN swap: %d %d.%d.%d seed %u", swapped, st, sv, ss, sseed);
     CHECK(kept == 0 && sv2 == 20 && sseed2 == 9, "PRE_ENTITY_SPAWN kept: %d %d", kept, sv2);

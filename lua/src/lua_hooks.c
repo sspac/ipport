@@ -674,11 +674,36 @@ static int w_get_pill_effect(unsigned long pool, int colour, unsigned long playe
     return r;
 }
 
+/*
+ * UseActiveItem's result (measured 2026-12-03, epilogue 0x590ca8): byte 0 "discharge", byte 1
+ * "remove". The player's own use (0x52a3f4) then calls DischargeActiveItem 0x51c894 on bit 0 and
+ * RemoveCollectible 0x5051e0 on bit 8. The lift animation is AnimateCollectible 0x539b34
+ * (player, item, "UseItem", "PlayerPickupSparkle"), as the function itself calls it at 0x580bac;
+ * UseFlag.USE_NOANIM (1) skips it.
+ */
+#define FN_ANIMATE_COLLECTIBLE 0x539b34
+#define USE_DISCHARGE_BIT      0x1UL
+#define USE_REMOVE_BIT         0x100UL
+#define USEFLAG_NOANIM         1
+#define STR_USE_ITEM_ANIM      0xa5b1b7   /* "UseItem" */
+#define STR_PICKUP_SPARKLE     0xa57399   /* "PlayerPickupSparkle" */
+
 static unsigned long w_use_item(unsigned long pl, int item, int flags, int slot, int var) {
     if (luaport_wants(LUACB_PRE_USE_ITEM) && luaport_on_use(LUACB_PRE_USE_ITEM, pl, item, flags, slot, var) == 1)
         return 0;                                  /* PRE_USE_ITEM returned true: the item is not used */
     unsigned long r = o_use_item(pl, item, flags, slot, var);
-    if (luaport_wants(LUACB_USE_ITEM)) luaport_on_use(LUACB_USE_ITEM, pl, item, flags, slot, var);
+    if (luaport_wants(LUACB_USE_ITEM)) {
+        int u = luaport_on_use(LUACB_USE_ITEM, pl, item, flags, slot, var);
+        if (u >= LUAUSE_SET) {
+            if (u & LUAUSE_TABLE)
+                r = (r & ~(USE_DISCHARGE_BIT | USE_REMOVE_BIT))
+                  | ((u & LUAUSE_DISCHARGE) ? USE_DISCHARGE_BIT : 0) | ((u & LUAUSE_REMOVE) ? USE_REMOVE_BIT : 0);
+            if ((u & LUAUSE_ANIM) && !(flags & USEFLAG_NOANIM))
+                ((void (*)(unsigned long, int, const char *, const char *)) (g_base + FN_ANIMATE_COLLECTIBLE))
+                    (pl, item, (const char *) (g_base + STR_USE_ITEM_ANIM),
+                     (const char *) (g_base + STR_PICKUP_SPARKLE));
+        }
+    }
     return r;
 }
 
