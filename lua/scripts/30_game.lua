@@ -358,6 +358,40 @@ function hud:ShowItemText(a, b)
         P.fn(0x6ec784, "void (*)(void *, void *, void *)")(h, a, rawget(b, "_p"))
     end
 end
+-- 0x6ece18 (hud, const std::list<std::string> *lines): the fortune paper, as Fortune Cookie's
+-- "Fortune_General" pick does (0x6f53f4); it copies the lines, the caller frees its list after.
+-- libc++ list: head { prev, next, size }, node { prev, next, std::string }, circular through the head.
+local function cxx_string_into(dst, s)
+    local b = ffi.cast("uint8_t *", dst)
+    if #s <= 22 then
+        ffi.fill(b, 24); ffi.copy(b, s, #s); b[23] = #s
+        return nil
+    end
+    local buf = ffi.new("char[?]", #s + 1); ffi.copy(buf, s, #s)
+    local w = ffi.cast("uint64_t *", dst)
+    w[0] = ffi.cast("uint64_t", ffi.cast("uintptr_t", buf)); w[1] = #s
+    w[2] = bit.lshift(1ULL, 63) + (#s + 1)
+    return buf
+end
+P.cxx_string_into = cxx_string_into
+function hud:ShowFortuneText(...)
+    local h = hud_ptr(); if h == nil then return end
+    local lines = { ... }
+    if #lines == 0 then return end
+    local head = ffi.new("uint64_t[3]")
+    local nodes = ffi.new("uint64_t[?]", 5 * #lines)
+    local keep = {}
+    local function addr(i) return ffi.cast("uint64_t", ffi.cast("uintptr_t", i < 0 and head or nodes + 5 * i)) end
+    for i = 0, #lines - 1 do
+        local n = nodes + 5 * i
+        n[0] = addr(i == 0 and -1 or i - 1)
+        n[1] = addr(i == #lines - 1 and -1 or i + 1)
+        keep[#keep + 1] = cxx_string_into(n + 2, tostring(lines[i + 1]))
+    end
+    head[0], head[1], head[2] = addr(#lines - 1), addr(0), #lines
+    P.fn(0x6ece18, "void (*)(void *, void *)")(h, head)
+    local _ = #keep                                    -- the long lines' buffers live until here
+end
 function GameObj:GetHUD() return hud end
 
 -- ---------- ItemConfig (Manager + 0x55f30, measured 2026-12-03) ----------
@@ -568,6 +602,15 @@ end
 function pool:IsPillIdentified(colour)
     local p = pool_ptr(); if p == nil or colour < 0 or colour > 14 then return false end
     return p[POOL_PILL_IDENTIFIED + colour] ~= 0
+end
+-- 0x877a3c (pool, roomType, seed), measured 2026-12-03: the per-room table at pool + 0x920
+-- (+0x998 in greed mode); the error room (3) takes a random room type. It only logs a type >= 30
+-- and then reads past the table, so such a type is refused here.
+local ROOM_TYPE_COUNT = 30
+function pool:GetPoolForRoom(room_type, seed)
+    local p = pool_ptr()
+    if p == nil or type(room_type) ~= "number" or room_type < 0 or room_type >= ROOM_TYPE_COUNT then return -1 end
+    return P.fn(0x877a3c, "int (*)(void *, int, unsigned)")(p, room_type, seed or rand_seed())
 end
 function GameObj:GetItemPool() return pool end
 

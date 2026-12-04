@@ -81,6 +81,20 @@ static unsigned char card5[0x78], pill3[0x58];
 static unsigned long f_card_cfg(unsigned long cfg, int id) { (void) cfg; return id == 5 ? (unsigned long) card5 : 0; }
 static unsigned long f_pill_cfg(unsigned long cfg, int id) { (void) cfg; return id == 3 ? (unsigned long) pill3 : 0; }
 static int pool_flags = -1;
+/* the fortune paper: joins the list's lines with '|' (libc++ list of std::string) */
+static char fortune_seen[256];
+static void f_fortune(unsigned long hud, unsigned long *head) {
+    (void) hud; fortune_seen[0] = 0;
+    for (unsigned long *n = (unsigned long *) head[1]; n != head; n = (unsigned long *) n[1]) {
+        unsigned char *str = (unsigned char *) (n + 2);
+        const char *data = str[23] >= 0x80 ? *(const char **) str : (const char *) str;
+        size_t len = str[23] >= 0x80 ? ((unsigned long *) str)[1] : str[23];
+        if (fortune_seen[0]) strcat(fortune_seen, "|");
+        strncat(fortune_seen, data, len);
+    }
+    if (head[2] != 2) strcat(fortune_seen, "!size");
+}
+static int f_pool_room(unsigned long pool, int type, unsigned seed) { (void) pool; (void) seed; return type == 2 ? 1 : 0; }
 static int f_pool_coll(unsigned long pool, int type, unsigned seed, unsigned flags, int def) {
     (void) pool; (void) seed; (void) def; pool_flags = (int) flags; return type == 0 ? 33 : 0;
 }
@@ -151,7 +165,7 @@ int main(int argc, char **argv) {
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
-    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x6ec3c4, f_hud_text);
+    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6ec3c4, f_hud_text);
     /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
     *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
     memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;
@@ -242,6 +256,7 @@ int main(int argc, char **argv) {
     CHECK(*(int *) (players[0] + 0x16e0) == 6, "AddCoins: %d", *(int *) (players[0] + 0x16e0));
     CHECK(*(int *) (players[0] + 0x16c4) == 2, "AddSoulHearts: %d", *(int *) (players[0] + 0x16c4));
     CHECK(col_nil == -1 && col_true == 1, "PRE_*_COLLISION results: %d %d", col_nil, col_true);
+    CHECK(strcmp(fortune_seen, "short line|a line longer than twenty-two bytes") == 0, "ShowFortuneText: %s", fortune_seen);
     CHECK(use_plain == -1 && use_table == (LUAUSE_SET | LUAUSE_TABLE | LUAUSE_REMOVE)
           && use_anim == (LUAUSE_SET | LUAUSE_ANIM), "USE_ITEM results: %d %d %d", use_plain, use_table, use_anim);
     CHECK(pre_use_block == 1 && pre_use_free == -1, "PRE_USE_ITEM results: %d %d", pre_use_block, pre_use_free);

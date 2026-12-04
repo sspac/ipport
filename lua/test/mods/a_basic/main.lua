@@ -187,6 +187,8 @@ do
     check(pill and pill.EffectClass == 3 and pill.EffectSubClass == 2 and Isaac.GetPillEffectByName("Bad Trip") == 3, "pill config")
     check(Isaac.GetItemConfig():GetCollectible(2) == nil and Isaac.GetItemConfig():GetCollectibles().Size == 2, "ItemConfig list")
     check(Game():GetItemPool():GetCollectible(0, true, 5) == 33, "ItemPool:GetCollectible")
+    Game():GetHUD():ShowFortuneText("short line", "a line longer than twenty-two bytes")
+    check(Game():GetItemPool():GetPoolForRoom(2, 1) == 1 and Game():GetItemPool():GetPoolForRoom(40, 1) == -1, "GetPoolForRoom")
     local sd = Game():GetSeeds()
     -- expected strings from the game's own 0x5722c4 run in an emulator
     check(sd:GetStartSeed() == 12345 and sd:GetStartSeedString() == "B91Y 9THH", "Seeds start " .. sd:GetStartSeedString())
