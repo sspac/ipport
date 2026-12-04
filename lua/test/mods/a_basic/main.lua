@@ -172,6 +172,20 @@ mod:AddCallback(ModCallbacks.MC_PRE_ROOM_ENTITY_SPAWN, function(_, t, v, st, gri
     check(grid == 52 and seed == 99, "PRE_ROOM_ENTITY_SPAWN args")
     if t == 10 then return { 13, 0, 0 } end
 end)
+do
+    local item = Isaac.GetItemConfig():GetCollectible(1)
+    check(item and item.Name == "The Sad Onion" and item.Quality == 1 and item.ShopPrice == 15, "ItemConfig item")
+    check(item:IsCollectible() and item:HasTags(ItemConfig.TAG_TEARS_UP) and item:HasTags(ItemConfig.TAG_NO_EDEN)
+        and not item:HasTags(ItemConfig.TAG_QUEST), "ItemConfigItem tags")
+    check(Isaac.GetItemConfig():GetCollectible(2) == nil and Isaac.GetItemConfig():GetCollectibles().Size == 2, "ItemConfig list")
+    check(Game():GetItemPool():GetCollectible(0, true, 5) == 33, "ItemPool:GetCollectible")
+    local sd = Game():GetSeeds()
+    -- expected strings from the game's own 0x5722c4 run in an emulator
+    check(sd:GetStartSeed() == 12345 and sd:GetStartSeedString() == "B91Y 9THH", "Seeds start " .. sd:GetStartSeedString())
+    check(Seeds.Seed2String(1) == "B911 99AC" and Seeds.Seed2String(3141592653) == "0W13 XND3"
+        and Seeds.Seed2String(4294967295) == "8AJJ AAYH" and Seeds.Seed2String(2882400018) == "YSTK BVV9", "Seed2String")
+    check(sd:HasSeedEffect(10) and not sd:HasSeedEffect(3), "HasSeedEffect")
+end
 local prio = {}
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.LATE, function() prio[#prio + 1] = "late" end)
 mod:AddPriorityCallback(ModCallbacks.MC_POST_UPDATE, CallbackPriority.EARLY, function() prio[#prio + 1] = "early" end)

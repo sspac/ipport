@@ -256,7 +256,9 @@ end
 function Entity.methods.GetSprite(self) return P.sprite_at(ffi.cast("uint8_t *", self) + 0x50) end
 -- Remove, not kill: no death, no drops (vtable +0x58, spawner.c VT_REMOVE)
 function Entity.methods.Remove(self) P.virtual(self, 0x58 / 8, "void (*)(void *)")(self) end
-function Entity.methods.Kill(self) return P.missing_fn("Entity:Kill")() end
+-- Kill: vtable slot 10 (+0x50). The base one 0x82df3c sets the dead byte +0x1c3 once and runs
+-- the death (0x82df94) unless slot 19 says no; NPCs override it (0x684790), as on PC.
+function Entity.methods.Kill(self) P.virtual(self, 0x50 / 8, "void (*)(void *)")(self) end
 
 -- the casts
 function Entity.methods.ToPlayer(self) return self.Type == 1 and cast("EntityPlayer", self) or nil end

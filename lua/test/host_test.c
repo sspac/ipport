@@ -70,6 +70,14 @@ static void f_sfx(unsigned long m, int id, int delay, int loop, float vol, float
 }
 static int f_grid_index(unsigned long r, const float *p) { (void) r; return (int) (p[0] / 40) + 15 * (int) (p[1] / 40); }
 
+static unsigned f_curses(unsigned long g) { return *(unsigned *) (g + 0x0c); }
+static unsigned char item1[0x100];
+static unsigned long f_coll_cfg(unsigned long cfg, int id) { (void) cfg; return id == 1 ? (unsigned long) item1 : 0; }
+static int pool_flags = -1;
+static int f_pool_coll(unsigned long pool, int type, unsigned seed, unsigned flags, int def) {
+    (void) pool; (void) seed; (void) def; pool_flags = (int) flags; return type == 0 ? 33 : 0;
+}
+
 /* the image: movabs rax, fn; jmp rax at the offset */
 static void place(unsigned long off, void *fn) {
     unsigned char *c = img + off;
@@ -136,6 +144,20 @@ int main(int argc, char **argv) {
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
+    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll);
+    /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
+    *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
+    memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;
+    *(int *) (item1 + 0xc8) = 1; *(unsigned long long *) (item1 + 0xc0) = (1ull << 32) | (1ull << 19);
+    *(unsigned short *) (item1 + 0x7e) = 15;
+    /* the collectibles vector: two entries */
+    static unsigned long coll_vec[2];
+    *(unsigned long **) (manager + 0x55f30) = coll_vec; *(unsigned long **) (manager + 0x55f38) = coll_vec + 2;
+    /* seeds: start seed 12345, seed effect 10 in a one-node set */
+    *(unsigned *) (game + 0x25d40 + 4) = 12345;
+    static unsigned char node[0x20];
+    *(int *) (node + 0x1c) = 10;
+    *(unsigned char **) (game + 0x25d40 + 0x60 + 8) = node;
 
     img[0xac59d8 + 65] = 1;                    /* KEY_A held, not held the update before */
     luaport_set_base(img);
@@ -185,6 +207,7 @@ int main(int argc, char **argv) {
     int in_block = luaport_on_input(1, 4, 0, &in_v);
     float in_block_v = in_v;
     int in_val = luaport_on_input(2, 4, 0, &in_v);
+    CHECK(pool_flags == 0, "ItemPool:GetCollectible with decrease: flags %d", pool_flags);
     int keep = luaport_on_damage((unsigned long) ents[0], 2.0f, 0, (unsigned long) players[0], 0);
     frame();
     /* the gaper dies, the spawned pickup leaves the room, and the player walks into the other room and back */
