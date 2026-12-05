@@ -157,14 +157,39 @@ function Input.IsActionPressed(action, controller) return api.action(action, con
 function Input.IsActionTriggered(action, controller) return api.action(action, controller or 0, 1) ~= 0 end
 -- Keyboard keys (Keyboard.*, GLFW codes, all >= 32) read the game's own keyboard state;
 -- the controller index does not matter for them, as on PC where the keyboard is one device.
--- Gamepad buttons by number are not on the port yet.
-local function key(button, which, name)
-    if type(button) == "number" and button >= 32 then return api.key_state(button, which) ~= 0 end
-    P.missing_fn(name .. " (gamepad buttons)")()
-    return false
+-- Pad buttons (Controller.*, 0..15) ask the game's own device: the input manager 0xac5528 finds it
+-- by index (0x8b5d18, NULL when there is none) and its vtable answers IsButtonPressed (+0x30) and
+-- IsButtonTriggered (+0x38), the calls the action queries 0x8b64f8/0x8b6600 make through +0x48. The
+-- game's pad codes are the PC Controller values (pad.c button_code_bit: A 4, LB 8, RB 11, Back 14,
+-- Start 15).
+local INPUT_MANAGER = 0xac5528
+local DEVICE_PRESSED, DEVICE_TRIGGERED = 0x30, 0x38
+local function pad_button(button, controller, slot)
+    local base = api.base()
+    if base == nil then return false end
+    local dev = P.fn(0x8b5d18, "void *(*)(void *, int)")(ffi.cast("uint8_t *", base) + INPUT_MANAGER, controller or 0)
+    if dev == nil then return false end
+    local vt = ffi.cast("void **", ffi.cast("void ***", dev)[0])
+    return ffi.cast("uint8_t (*)(void *, int)", vt[slot / 8])(dev, button) ~= 0
 end
-function Input.IsButtonPressed(button, _controller) return key(button, 0, "Input.IsButtonPressed") end
-function Input.IsButtonTriggered(button, _controller) return key(button, 1, "Input.IsButtonTriggered") end
+local function key(button, controller, which)
+    button = tonumber(button) or -1
+    if button >= 32 then return api.key_state(button, which) ~= 0 end
+    if button < 0 then return false end
+    return pad_button(button, controller, which == 0 and DEVICE_PRESSED or DEVICE_TRIGGERED)
+end
+-- the PC Controller enum (scripts/enums.lua); these are the game's own pad codes
+if Controller == nil then
+    Controller = {
+        DPAD_LEFT = 0, DPAD_RIGHT = 1, DPAD_UP = 2, DPAD_DOWN = 3,
+        BUTTON_A = 4, BUTTON_B = 5, BUTTON_X = 6, BUTTON_Y = 7,
+        BUMPER_LEFT = 8, TRIGGER_LEFT = 9, STICK_LEFT = 10,
+        BUMPER_RIGHT = 11, TRIGGER_RIGHT = 12, STICK_RIGHT = 13,
+        BUTTON_BACK = 14, BUTTON_START = 15,
+    }
+end
+function Input.IsButtonPressed(button, controller) return key(button, controller, 0) end
+function Input.IsButtonTriggered(button, controller) return key(button, controller, 1) end
 
 -- ---------- Font ----------
 
