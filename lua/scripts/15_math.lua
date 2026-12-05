@@ -120,7 +120,25 @@ local color_mt = {
 }
 function ColorMethods.SetTint(c, r, g, b, a) c.R, c.G, c.B, c.A = r, g, b, a end
 function ColorMethods.SetOffset(c, r, g, b) c.RO, c.GO, c.BO = r, g, b end
-function ColorMethods.Reset(c) c.R, c.G, c.B, c.A, c.RO, c.GO, c.BO = 1, 1, 1, 1, 0, 0, 0 end
+function ColorMethods.Reset(c) c.R, c.G, c.B, c.A, c.RO, c.GO, c.BO = 1, 1, 1, 1, 0, 0, 0; c._cz = nil end
+-- colorize (red, green, blue, amount): the middle four floats of the game's Color, zero by default
+function ColorMethods.SetColorize(c, r, g, b, amount) c._cz = { r or 0, g or 0, b or 0, amount or 0 } end
+function ColorMethods.GetColorize(c)
+    local z = c._cz or { 0, 0, 0, 0 }
+    return setmetatable({ R = z[1], G = z[2], B = z[3], A = z[4], RO = 0, GO = 0, BO = 0 }, getmetatable(c))
+end
+-- the game's Color in memory, 0x2c bytes: tint rgba, colorize rgba, offset rgb (bossbars.c, spawner.c)
+function P.color_from_mem(f)
+    local c = Color(f[0], f[1], f[2], f[3], f[8], f[9], f[10])
+    if f[4] ~= 0 or f[5] ~= 0 or f[6] ~= 0 or f[7] ~= 0 then c._cz = { f[4], f[5], f[6], f[7] } end
+    return c
+end
+function P.color_to_mem(f, c)
+    f[0], f[1], f[2], f[3] = c.R, c.G, c.B, c.A
+    local z = c._cz or { 0, 0, 0, 0 }
+    f[4], f[5], f[6], f[7] = z[1], z[2], z[3], z[4]
+    f[8], f[9], f[10] = c.RO, c.GO, c.BO
+end
 Color = setmetatable({
     Lerp = function(a, b, t)
         local function l(x, y) return x + (y - x) * t end

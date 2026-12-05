@@ -206,6 +206,7 @@ local sprite_mt = {
             local f = ffi.cast("float *", ffi.cast("uint8_t *", s.ptr) + SPRITE_SCALE)
             return Vector_t(f[0], f[1])
         end
+        if k == "Color" then return P.color_from_mem(ffi.cast("float *", ffi.cast("uint8_t *", s.ptr) + SPRITE_COLOR)) end
         return SpriteMethods[k] or P.missing_fn("Sprite:" .. tostring(k))
     end,
     __newindex = function(s, k, v)
@@ -214,7 +215,10 @@ local sprite_mt = {
             f[0], f[1] = v.X, v.Y
             return
         end
-        if k == "Color" then return P.missing_fn("Sprite.Color (write)")() end
+        if k == "Color" then
+            P.color_to_mem(ffi.cast("float *", ffi.cast("uint8_t *", s.ptr) + SPRITE_COLOR), v)
+            return
+        end
         rawset(s, k, v)
     end,
 }
