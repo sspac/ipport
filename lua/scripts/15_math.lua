@@ -6,6 +6,43 @@ local sqrt, atan2, cos, sin, rad, deg = math.sqrt, math.atan2 or math.atan, math
 
 ffi.cdef[[ struct Vector { float X, Y; }; ]]
 
+-- ---------- the PC binding's view of classes ----------
+-- On PC every API object is a userdata: type() says "userdata", getmetatable(obj) is its class's
+-- metatable, whose __type is the class name, and getmetatable(<class global>).__class is that same
+-- metatable (mods test types with it: MinimapAPI's InstanceOf, the save manager's __type:find("Entity")).
+-- Here the objects are FFI cdata, which LuaJIT reports as "cdata" with the metatable "ffi"; these two
+-- wrappers answer the PC way for the types registered below. Plain tables are untouched.
+local raw_type, raw_getmetatable = type, getmetatable
+local mt_of_ctype = {}                         -- [ctype id] = the class metatable
+function type(o)
+    local t = raw_type(o)
+    if t == "cdata" then return "userdata" end
+    return t
+end
+function getmetatable(o)
+    if raw_type(o) == "cdata" then
+        local m = mt_of_ctype[tonumber(ffi.typeof(o))]
+        if m then return m end
+    end
+    return raw_getmetatable(o)
+end
+-- name the class metatable mt (call before ffi.metatype: an FFI metatable is not changed afterwards),
+-- let its methods be read off it as on PC, and tie the cdata types to it
+function P.pc_class(name, mt, methods, ...)
+    mt.__type = name
+    if methods and raw_getmetatable(mt) == nil then setmetatable(mt, { __index = methods }) end
+    for i = 1, select("#", ...) do mt_of_ctype[tonumber(ffi.typeof((select(i, ...))))] = mt end
+end
+-- the class global's side: getmetatable(Class).__class is the instances' metatable
+function P.pc_class_global(gname, mt)
+    local g = rawget(_G, gname)
+    if g == nil then g = setmetatable({}, {}); rawset(_G, gname, g) end
+    local gm = raw_getmetatable(g)
+    if raw_type(gm) ~= "table" then return end
+    gm.__class = mt
+    gm.__type = gm.__type or mt.__type
+end
+
 local Vector_t
 local VectorMethods = {}
 
@@ -29,6 +66,7 @@ local vector_mt = {
     __tostring = function(a) return string.format("Vector(%g, %g)", a.X, a.Y) end,
     __len = function(a) return sqrt(a.X * a.X + a.Y * a.Y) end,
 }
+P.pc_class("Vector", vector_mt, nil, "struct Vector", "struct Vector *")
 Vector_t = ffi.metatype("struct Vector", vector_mt)
 
 function VectorMethods.Length(v) return sqrt(v.X * v.X + v.Y * v.Y) end
@@ -67,6 +105,7 @@ Vector = setmetatable({
 }, {
     __call = function(_, x, y) return Vector_t(x or 0, y or 0) end,
 })
+P.pc_class_global("Vector", vector_mt)
 Vector.Zero = Vector_t(0, 0)
 Vector.One = Vector_t(1, 1)
 P.Vector_t = Vector_t
@@ -92,12 +131,16 @@ Color = setmetatable({
         return setmetatable({ R = r or 1, G = g or 1, B = b or 1, A = a or 1, RO = ro or 0, GO = go or 0, BO = bo or 0 }, color_mt)
     end,
 })
+P.pc_class("Color", color_mt, ColorMethods)
+P.pc_class_global("Color", color_mt)
 Color.Default = Color(1, 1, 1, 1, 0, 0, 0)
 
 local kcolor_mt = { __tostring = function(c) return string.format("KColor(%g, %g, %g, %g)", c.Red, c.Green, c.Blue, c.Alpha) end }
 KColor = setmetatable({}, {
     __call = function(_, r, g, b, a) return setmetatable({ Red = r or 1, Green = g or 1, Blue = b or 1, Alpha = a or 1 }, kcolor_mt) end,
 })
+P.pc_class("KColor", kcolor_mt)
+P.pc_class_global("KColor", kcolor_mt)
 KColor.White = KColor(1, 1, 1, 1)
 KColor.Black = KColor(0, 0, 0, 1)
 KColor.Red = KColor(1, 0, 0, 1)
@@ -138,6 +181,8 @@ RNG = setmetatable({}, {
         return r
     end,
 })
+P.pc_class("RNG", rng_mt, RNGMethods)
+P.pc_class_global("RNG", rng_mt)
 
 -- PC's Random(): a random unsigned int from the game's own generator.
 function Random() return P.api.random() % 4294967296 end
@@ -149,7 +194,7 @@ function Random() return P.api.random() % 4294967296 end
 -- the metatype.
 ffi.cdef("typedef struct { uint64_t L; uint64_t H; } BitSet128_t;")
 local BitSet128_t
-BitSet128_t = ffi.metatype("BitSet128_t", {
+local bitset_mt = {
     __eq = function(a, b)
         if not (ffi.istype(BitSet128_t, a) and ffi.istype(BitSet128_t, b)) then return false end
         return a.L == b.L and a.H == b.H
@@ -160,7 +205,9 @@ BitSet128_t = ffi.metatype("BitSet128_t", {
     __tostring = function(a)
         return ("BitSet128(%s, %s)"):format((tostring(a.L):gsub("ULL", "")), (tostring(a.H):gsub("ULL", "")))
     end,
-})
+}
+P.pc_class("BitSet128", bitset_mt, nil, "BitSet128_t", "BitSet128_t *")
+BitSet128_t = ffi.metatype("BitSet128_t", bitset_mt)
 function BitSet128(l, h) return BitSet128_t(l or 0, h or 0) end
 function TEARFLAG(n)
     if n >= 64 then return BitSet128_t(0, bit.lshift(1ULL, n - 64)) end

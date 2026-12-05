@@ -21,8 +21,20 @@ PlayerVariant = PlayerVariant or { PLAYER = 0, COOP_BABY = 1 }
 
 -- ---------- callbacks ----------
 
-local callbacks = {}            -- [id] = { {mod=, fn=, param=}, ... }
+-- [id] = { {Mod=, Function=, Priority=, Param=}, ... }: the PC game's own layout (its scripts/main.lua),
+-- since mods read and edit these lists through Isaac.GetCallbacks. An id is a ModCallbacks number or
+-- any string (a mod's custom callback, raised by Isaac.RunCallback).
+local callbacks = {}
 P.callbacks = callbacks
+
+-- the PC default parameter test; a list's metatable may replace it with its own __matchParams
+local function default_match(a, b) return a == nil or b == nil or a == -1 or b == -1 or a == b end
+local list_mt = { __matchParams = default_match }
+local function list_of(id, create)
+    local list = callbacks[id]
+    if not list and create then list = setmetatable({}, list_mt); callbacks[id] = list end
+    return list
+end
 
 -- callbacks the port raises from another hook: X_INIT is the first update of an entity
 local INIT_OF = { [0] = 27, [6] = 7, [35] = 34, [44] = 43, [40] = 39, [58] = 57, [48] = 47, [51] = 50, [55] = 54 }
@@ -53,8 +65,8 @@ local NEVER = {
 
 function Isaac.AddCallback(mod, id, fn, param)
     if type(fn) ~= "function" then error("AddCallback: the callback is not a function", 2) end
-    if type(id) ~= "number" then error("AddCallback: bad callback id " .. tostring(id), 2) end
-    if not RAISED[id] and not P.missing["callback " .. id] then
+    if id == nil then error("AddCallback: the callback id is nil", 2) end
+    if type(id) == "number" and not RAISED[id] and not P.missing["callback " .. id] then
         P.missing["callback " .. id] = true
         if NEVER[id] then
             P.log(string.format("callback %d never fires here (%s registered it): %s", id, mod and mod.Name or "?", NEVER[id]))
@@ -63,13 +75,12 @@ function Isaac.AddCallback(mod, id, fn, param)
                 id, mod and mod.Name or "?"))
         end
     end
-    local list = callbacks[id] or {}
-    callbacks[id] = list
+    local list = list_of(id, true)
     local pr = P.adding_priority or 0
     local at = #list + 1                         -- after every callback of the same or a lower priority (PC order)
-    while at > 1 and list[at - 1].priority > pr do at = at - 1 end
-    table.insert(list, at, { mod = mod, fn = fn, param = param, priority = pr })
-    refresh_wants(id)
+    while at > 1 and (tonumber(list[at - 1].Priority) or 0) > pr do at = at - 1 end
+    table.insert(list, at, { Mod = mod, Function = fn, Param = param == nil and -1 or param, Priority = pr })
+    if type(id) == "number" then refresh_wants(id) end
 end
 
 function Isaac.AddPriorityCallback(mod, id, priority, fn, param)
@@ -83,9 +94,9 @@ function Isaac.RemoveCallback(mod, id, fn)
     local list = callbacks[id]
     if not list then return end
     for i = #list, 1, -1 do
-        if list[i].fn == fn and (mod == nil or list[i].mod == mod) then table.remove(list, i) end
+        if list[i].Function == fn and (mod == nil or list[i].Mod == mod) then table.remove(list, i) end
     end
-    refresh_wants(id)
+    if type(id) == "number" then refresh_wants(id) end
 end
 
 local function on_error(err)
@@ -106,16 +117,17 @@ P.short = short
 local seen_errors = {}
 local REPEAT_FULL, REPEAT_EVERY = 3, 1000
 local function report(entry, id, err)
-    local name = entry.mod and entry.mod.Name or "?"
-    local msg = string.format("[%s] callback %d: %s", name, id, tostring(err))
-    local key = string.format("[%s] %d %s", name, id, short(err))
+    local name = type(entry.Mod) == "table" and entry.Mod.Name or "?"
+    id = tostring(id)
+    local msg = string.format("[%s] callback %s: %s", name, id, tostring(err))
+    local key = string.format("[%s] %s %s", name, id, short(err))
     local n = (seen_errors[key] or 0) + 1
     seen_errors[key] = n
     if n <= REPEAT_FULL then
         P.log(msg)
-        if n == REPEAT_FULL then P.log(string.format("[%s] callback %d: this error repeats; logging it once per %d from now", name, id, REPEAT_EVERY)) end
+        if n == REPEAT_FULL then P.log(string.format("[%s] callback %s: this error repeats; logging it once per %d from now", name, id, REPEAT_EVERY)) end
     elseif n % REPEAT_EVERY == 0 then
-        P.log(string.format("[%s] callback %d: repeated %d times: %s", name, id, n, short(err)))
+        P.log(string.format("[%s] callback %s: repeated %d times: %s", name, id, n, short(err)))
     end
     local e = P.errors
     e[#e + 1] = { text = string.format("[%s] %s", name, short(err)), until_frame = (P.render_frames or 0) + 600 }
@@ -126,10 +138,12 @@ end
 local function run(id, match, ...)
     local list = callbacks[id]
     if not list then return nil end
+    local mt = getmetatable(list)
+    local matches = type(mt) == "table" and mt.__matchParams or default_match
     for i = 1, #list do
         local c = list[i]
-        if c and (c.param == nil or c.param == -1 or match == nil or c.param == match) then
-            local ok, r = xpcall(c.fn, on_error, c.mod, ...)
+        if c and type(c.Function) == "function" and matches(match, c.Param) then
+            local ok, r = xpcall(c.Function, on_error, c.Mod, ...)
             if not ok then report(c, id, r)
             elseif r ~= nil then return r end
         end
@@ -139,6 +153,8 @@ end
 P.run = run
 Isaac.RunCallback = function(id, ...) return run(id, nil, ...) end
 Isaac.RunCallbackWithParam = function(id, param, ...) return run(id, param, ...) end
+-- the live list (mods sort it, set its metatable, add to it); an empty table when none and not asked to create
+function Isaac.GetCallbacks(id, create) return list_of(id, create) or {} end
 
 -- ---------- entry points called by lua_port.c ----------
 

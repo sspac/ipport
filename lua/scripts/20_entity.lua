@@ -156,7 +156,9 @@ local function class(name, parent)
         __tostring = function(self) return string.format("%s(%d.%d.%d)", name, self.Type, self.Variant, self.SubType) end,
     }
     c.ptr = ffi.typeof("struct " .. name .. " *")
+    P.pc_class(name, c.mt, methods, "struct " .. name, "struct " .. name .. " *")
     ffi.metatype("struct " .. name, c.mt)
+    P.pc_class_global(name, c.mt)
     classes[name] = c
     return c
 end
@@ -292,6 +294,7 @@ local ref_mt = { __index = function(r, k)
     if e and (k == "Type" or k == "Variant" or k == "SpawnerType" or k == "Position" or k == "Velocity") then return e[k] end
     return nil
 end }
+ref_mt.__type = "EntityRef"
 function EntityRef(e) return setmetatable({ Entity = e }, ref_mt) end
 P.ref = EntityRef
 

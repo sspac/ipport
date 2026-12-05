@@ -161,6 +161,8 @@ int main(int argc, char **argv) {
     *(unsigned char **) (list + 0x78) = (unsigned char *) ents;
     *(unsigned char **) (img + 0xac3b90) = game;
     *(unsigned char **) (img + 0xac2428) = manager;
+    *(float *) (manager + 0x55ec8 + 0x20) = 0.75f;   /* settings block: MapOpacity */
+    *(float *) (manager + 0x55ec8 + 0x44) = 0.5f;    /* HudOffset */
     *(unsigned char **) (game + 0x21550) = room;
     *(int *) (room + 0x14) = 15; *(int *) (room + 0x18) = 9;
     *(int *) (game + 0x0c) = 0x40;      /* curse of the blind */

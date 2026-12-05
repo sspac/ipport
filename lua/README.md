@@ -113,6 +113,19 @@ is seen in a room (`lua: entity type N vtable ... chained` in logcat).
 
 Filters work as on PC (entity type for NPC callbacks, variant for the others).
 
+Callback lists are kept the PC game's way (its `scripts/main.lua`): an id may be a string
+(a mod's custom callback, raised with `Isaac.RunCallback/RunCallbackWithParam`),
+`Isaac.GetCallbacks(id, createIfMissing)` gives the live list of `{Mod, Function, Priority,
+Param}`, and a list's metatable may carry its own `__matchParams`.
+
+Classes look as they do on PC: `type()` of an API object is `"userdata"`, `getmetatable(obj)`
+is its class's metatable with `__type` (`"Vector"`, `"EntityPlayer"`, `"Level"` …), and
+`getmetatable(<class global>).__class` is that metatable, its methods readable off it (the
+`Entity*` classes, `Vector`, `Color`, `KColor`, `RNG`, `Level`, `Room` have class globals).
+`REPENTANCE` is `true`. `Options` reads and writes the game's own settings block
+(`MusicVolume`, `SFXVolume`, `MapOpacity`, `Gamma`, `Exposure`, `HUDOffset`, `CameraStyle`,
+`ChargeBars`, `BulletVisibility`, `FoundHUD`, `DisplayPopups`, `RumbleEnabled`).
+
 API: `RegisterMod`, `mod:AddCallback/AddPriorityCallback/RemoveCallback/SaveData/LoadData/
 HasData/RemoveData`, `include`, `require`; `Vector`, `Color`, `KColor`, `RNG`;
 `Isaac.GetPlayer/Spawn/RenderText/RenderScaledText/GetTextWidth/DebugString/

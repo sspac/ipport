@@ -14,19 +14,25 @@ local ROOM_W, ROOM_H = 0x14, 0x18   -- ffminion.c / eid.c
 local function i32(p, off) return ffi.cast("int32_t *", ffi.cast("uint8_t *", p) + off)[0] end
 local function u32(p, off) return ffi.cast("uint32_t *", ffi.cast("uint8_t *", p) + off)[0] end
 
+-- a singleton (Level, Room, HUD...): its methods are the object's own fields; the metatable answers the
+-- rest with a logged stub and, as on PC, carries __type and lets mt.<Method> read the methods
 local function api_object(name, methods)
-    return setmetatable(methods, { __index = function(_, k) return P.missing_fn(name .. ":" .. tostring(k)) end })
+    local mt = { __index = function(_, k) return P.missing_fn(name .. ":" .. tostring(k)) end }
+    P.pc_class(name, mt, methods)
+    return setmetatable(methods, mt)
 end
 
 -- ---------- Level / Room ----------
 
 local Level = api_object("Level", {})
+P.pc_class_global("Level", getmetatable(Level))
 function Level:GetStage() local g = api.game(); return g ~= nil and i32(g, GAME_STAGE) or 0 end
 function Level:GetStageType() local g = api.game(); return g ~= nil and i32(g, GAME_STAGE_TYPE) or 0 end
 -- the game's getter 0x6d02c4 (Level = Game): it folds in the curses a seed effect forces on or off (eid.c)
 function Level:GetCurses() local g = api.game(); return g ~= nil and P.fn(0x6d02c4, "unsigned (*)(void *)")(g) or 0 end
 
 local Room = api_object("Room", {})
+P.pc_class_global("Room", getmetatable(Room))
 function Room:GetGridIndex(pos) return api.grid_index(pos.X, pos.Y) end
 function Room:GetGridCollision(i) return api.grid_collision(i) end
 function Room:GetGridCollisionAtPos(pos) return api.grid_collision(api.grid_index(pos.X, pos.Y)) end
@@ -69,6 +75,8 @@ function Game() return GameObj end
 -- ---------- Isaac ----------
 
 Isaac = Isaac or {}
+-- the PC game sets this global in Repentance; the iOS game is Repentance (not Repentance+)
+REPENTANCE = true
 function Isaac.GetPlayer(i) return P.entity(api.player_at(i or 0)) end
 -- the run's challenge is not found in the Game object yet: answer "no challenge", said once in the log
 local challenge_said = false
@@ -160,6 +168,7 @@ function Input.IsButtonTriggered(button, _controller) return key(button, 1, "Inp
 
 local FontMethods = {}
 local font_mt = { __index = function(_, k) return FontMethods[k] or P.missing_fn("Font:" .. tostring(k)) end }
+P.pc_class("Font", font_mt, FontMethods)
 function FontMethods:Load(path) self.loaded = api.font_load(self.ptr, path) ~= 0; return self.loaded end
 function FontMethods:IsLoaded() return self.loaded end
 function FontMethods:GetStringWidth(s) return api.font_width(self.ptr, tostring(s)) end
@@ -207,6 +216,7 @@ local sprite_mt = {
         rawset(s, k, v)
     end,
 }
+P.pc_class("Sprite", sprite_mt, SpriteMethods)
 function SpriteMethods:Load(path, graphics) api.sprite_load(self.ptr, path, (graphics == nil or graphics) and 1 or 0) end
 function SpriteMethods:IsLoaded() return ffi.cast("uint8_t *", self.ptr)[SPRITE_LOADED] ~= 0 end
 function SpriteMethods:Play(name, force) api.sprite_play(self.ptr, name, force and 1 or 0) end
@@ -819,3 +829,46 @@ function seeds:HasSeedEffect(e)
 end
 function seeds:IsCustomRun() return P.missing_fn("Seeds:IsCustomRun")() end
 function GameObj:GetSeeds() return seeds end
+
+-- ---------- Options ----------
+-- The game's settings block, manager [0xac2428] + 0x55ec8 (hud.c reads HudOffset at +0x55f0c there): what options.ini is read into and written from. The
+-- offsets are the ones its writer 0x7ebc90 uses for each key (saves.c OPT_KEYS). Fullscreen's byte
+-- (+0x24) is the port's stick kind and Filter (+0x25) is held at zero by the port, so neither is the
+-- PC meaning; the game has no debug console (callback 22), so DebugConsoleEnabled is false.
+local SETTINGS_BLOCK = 0x55ec8
+local OPTION_AT = {
+    MusicVolume = { 0x18, "f" }, SFXVolume = { 0x1c, "f" }, MapOpacity = { 0x20, "f" }, Gamma = { 0x28, "f" },
+    Exposure = { 0x2c, "f" }, DisplayPopups = { 0x39, "b" }, FoundHUD = { 0x3a, "b" }, CameraStyle = { 0x3c, "i" },
+    HUDOffset = { 0x44, "f" }, RumbleEnabled = { 0x4a, "b" }, ChargeBars = { 0x4b, "b" },
+    BulletVisibility = { 0x4c, "b" },
+}
+local OPTION_FIXED = { Fullscreen = true, Filter = false, DebugConsoleEnabled = false, MouseControl = false }
+local function option_ptr(spec)
+    local m = api.manager()
+    if m == nil then return nil end
+    local p = ffi.cast("uint8_t *", m) + SETTINGS_BLOCK + spec[1]
+    if spec[2] == "f" then return ffi.cast("float *", p) elseif spec[2] == "i" then return ffi.cast("int32_t *", p) end
+    return p
+end
+Options = setmetatable({}, {
+    __type = "Options",
+    __index = function(_, k)
+        local spec = OPTION_AT[k]
+        if spec then
+            local p = option_ptr(spec)
+            if p == nil then return nil end
+            if spec[2] == "b" then return p[0] ~= 0 end
+            return tonumber(p[0])
+        end
+        if OPTION_FIXED[k] ~= nil then return OPTION_FIXED[k] end
+        P.missing_fn("Options." .. tostring(k))()
+        return nil
+    end,
+    __newindex = function(_, k, v)
+        local spec = OPTION_AT[k]
+        if not spec then P.missing_fn("Options." .. tostring(k) .. " (write)")(); return end
+        local p = option_ptr(spec)
+        if p == nil then return end
+        if spec[2] == "b" then p[0] = v and 1 or 0 else p[0] = tonumber(v) or 0 end
+    end,
+})
