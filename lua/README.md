@@ -56,11 +56,14 @@ Android/media/com.tboi.rebirth/luamods/
     <mod folder>/disable.it   skips the mod
 ```
 
-A mod with graphics, sounds or `content/` XML is best added with the port's ADD MOD
-(it lands in `mods/<id>/`): the resources are served from there, and its `main.lua` runs
-too when the mod is on in `mods/mods.txt` (after the `luamods/` folders; a `luamods/`
-folder of the same name wins). A mod copied only into `luamods/` has its scripts run but
-its `resources/` folder is not seen by the game (MiniMAPI's icons, for instance).
+A `luamods/` folder's `resources/` and `resources-dlc3/` (and their language folders)
+are served to the game as well, read once at launch: graphics, sounds and animations
+work from there. They are weaker than every mod of `mods/`: a file both have is the
+`mods/` one's. Its `content/` and `patch/` XML is not read from `luamods/` yet; a mod
+that needs it is best added with the port's ADD MOD (it lands in `mods/<id>/`). A mod in
+`mods/` has its `main.lua` run too when it is on in `mods/mods.txt` (after the
+`luamods/` folders; a `luamods/` folder of the same name wins for the script, and the
+`mods/` copy answers for the resources).
 
 On screen, the HUD shows "Lua: N mod(s) loaded" for a few seconds and the last errors.
 Every API function or callback a mod uses that the port does not have yet is logged
