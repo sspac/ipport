@@ -728,6 +728,21 @@ static unsigned long w_fire_tear(unsigned long a0, unsigned long a1, unsigned lo
     return tear;
 }
 
+/* the PC content/ of the Lua mods (lua_content.c): after the game's load-all, and after each run's itempools */
+#define FN_LOAD_ALL 0x66eaa0
+static void (*o_load_all)(unsigned long);
+static void w_load_all(unsigned long manager) {
+    o_load_all(manager);
+    luaport_content_load(manager);
+}
+
+typedef void (*fn_pools)(unsigned long, const char *, unsigned long);
+static fn_pools o_pools_read;
+static void w_pools_read(unsigned long pool, const char *path, unsigned long flag) {
+    o_pools_read(pool, path, flag);
+    if (!(flag & 1)) luaport_content_itempools(pool, o_pools_read);
+}
+
 void shim_lua_install(unsigned char *base) {
     g_base = base;
     luaport_set_base(base);
@@ -756,6 +771,8 @@ void shim_lua_install(unsigned char *base) {
     if ((p = chain_start("Player::UseCard", FN_USE_CARD, (void *) w_use_card))) o_use_card = (fn_use3) p;
     if ((p = chain_start("Player::UsePill", FN_USE_PILL, (void *) w_use_pill))) o_use_pill = (fn_use4) p;
     if ((p = chain_start("Player::FireTear", FN_FIRE_TEAR, (void *) w_fire_tear))) o_fire_tear = (fn_pass) p;
+    if ((p = chain_start("the load-all of the XML tables", FN_LOAD_ALL, (void *) w_load_all))) o_load_all = (void (*)(unsigned long)) p;
+    if ((p = chain_start("ItemPool's itempools.xml read", luaport_content_itempools_fn(), (void *) w_pools_read))) o_pools_read = (fn_pools) p;
     vt_register((unsigned long) base + PLAYER_VTABLE, "Player");
     vt_register((unsigned long) base + FAMILIAR_VTABLE, "Familiar");
     vt_register((unsigned long) base + NPC_VTABLE, "NPC");

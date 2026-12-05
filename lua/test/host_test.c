@@ -135,6 +135,25 @@ static void place(unsigned long off, void *fn) {
     c[0] = 0x48; c[1] = 0xb8; memcpy(c + 2, &fn, 8); c[10] = 0xff; c[11] = 0xe0;
 }
 
+/* lua_content.c: the resource table and the game's loaders, recorded */
+static char pack_paths[16][160]; static int npack;
+void shim_pack_add(const char *path, const void *data, long length) {
+    (void) data; (void) length;
+    if (npack < 16) snprintf(pack_paths[npack++], sizeof(pack_paths[0]), "%s", path);
+}
+static char loads[16][200]; static int nloads;
+static unsigned long load_mod_arg;
+static void record(const char *what, unsigned long on, const char *path, unsigned long arg) {
+    if (nloads < 16) snprintf(loads[nloads++], sizeof(loads[0]), "%s %lx %s %s", what, on, path, arg == 1 ? "add" : arg ? "mod" : "none");
+    if (arg > 1) load_mod_arg = arg;
+}
+static void f_load_items(unsigned long on, const char *path, unsigned long arg) { record("items", on, path, arg); }
+static void f_load_entities(unsigned long on, const char *path, unsigned long arg) {
+    record("entities", on, path, arg);
+    (*(unsigned long *) (on + 0x10))++;                   /* one more entry in the entity map */
+}
+static void f_read_pools(unsigned long on, const char *path, unsigned long arg) { record("pools", on, path, arg); }
+
 /* lua_api.c's other neighbours in the real library */
 void *shim_str_assign(void *self, const char *s) { (void) s; return self; }
 unsigned long shim_eid_list_now(void) { return (unsigned long) list; }
@@ -247,6 +266,25 @@ int main(int argc, char **argv) {
     luaport_hooks_ready(1);
     shim_lua_setup(dir);
 
+    /* the load-all's end: the content/ of the Lua mods through the (fake) loaders */
+    place(0x73857c, f_load_items); place(0x782360, f_load_entities);
+    unsigned long ent_map_size = *(unsigned long *) (manager + 0x56150 + 0x10);
+    luaport_content_load((unsigned long) manager);
+    luaport_content_itempools(0x4242, f_read_pools);
+    char expect[200];
+    CHECK(nloads == 3, "content: %d loader calls", nloads);
+    snprintf(expect, sizeof(expect), "items %lx port_luacontent/0/items.xml mod", (unsigned long) manager + 0x55f30);
+    CHECK(nloads > 0 && !strcmp(loads[0], expect), "content items call: %s", loads[0]);
+    snprintf(expect, sizeof(expect), "entities %lx port_luacontent/0/entities2.xml mod", (unsigned long) manager + 0x56150);
+    CHECK(nloads > 1 && !strcmp(loads[1], expect), "content entities call: %s", loads[1]);
+    CHECK(nloads > 2 && !strcmp(loads[2], "pools 4242 port_luacontent/0/itempools.xml add"), "content pools call: %s", loads[2]);
+    CHECK(npack == 9 && !strcmp(pack_paths[0], "port_luacontent/0/items.xml") && !strcmp(pack_paths[2], "resources/data/port_luacontent/0/items.xml"),
+          "content: %d table rows, first %s", npack, pack_paths[0]);
+    CHECK(load_mod_arg && *(unsigned long *) (load_mod_arg + 0x108) == load_mod_arg + 0x110
+          && *(unsigned long *) (load_mod_arg + 0x120) == load_mod_arg + 0x128 && *(unsigned long *) (load_mod_arg + 0x110) == 0,
+          "content: the mod entry's maps are not empty std::maps");
+    *(unsigned long *) (manager + 0x56150 + 0x10) = ent_map_size;
+
     { extern int luaport_run_continued; luaport_run_continued = 1; }   /* the run came from Continue */
     for (int i = 0; i < 5; i++) frame();
     luaport_on_cache((unsigned long) players[0], 1);       /* CACHE_DAMAGE */
@@ -340,6 +378,8 @@ int main(int argc, char **argv) {
     CHECK(strstr(log, "mod loaded: a_basic"), "a_basic not loaded");
     CHECK(strstr(log, "mod FAILED: b_broken"), "b_broken failure not reported");
     CHECK(!strstr(log, "c_disabled"), "c_disabled should be skipped");
+    CHECK(strstr(log, "content: d_content/content/items.xml loaded") && strstr(log, "content: 1 new entity type(s)"), "content/ not logged");
+    CHECK(strstr(log, "mod loaded: d_content"), "d_content not loaded");
     CHECK(strstr(log, "[installed-test] ran from mods/") && strstr(log, "mod loaded: e_installed"), "a mod on in mods/mods.txt did not run");
     CHECK(!strstr(log, "f_turned_off"), "a mod off in mods/mods.txt ran");
     CHECK(strstr(log, "[a_basic-test] OK"), "the test mod's own checks did not all pass");

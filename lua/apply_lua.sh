@@ -20,7 +20,7 @@ if [ ! -f "$CPP/luajit/lib/libluajit.a" ]; then
 fi
 
 # 2. the layer's sources and the embedded scripts
-cp "$HERE/src/lua_port.c" "$HERE/src/lua_hooks.c" "$HERE/src/lua_api.c" "$HERE/src/lua_port.h" "$CPP/"
+cp "$HERE/src/lua_port.c" "$HERE/src/lua_hooks.c" "$HERE/src/lua_content.c" "$HERE/src/lua_api.c" "$HERE/src/lua_port.h" "$CPP/"
 python3 "$HERE/tools/embed.py" "$HERE/scripts" "$CPP/lua_embedded.h"
 
 # 3. anchored edits: CMake, the install at load, the port folder, the HUD pass
@@ -38,7 +38,7 @@ def edit(path, marker, old, new):
 C = 'port/app/src/main/cpp/'
 edit(C + 'CMakeLists.txt', 'lua_port.c',
      'add_library(isaacport SHARED ',
-     'add_library(isaacport SHARED lua_port.c lua_hooks.c lua_api.c ')
+     'add_library(isaacport SHARED lua_port.c lua_hooks.c lua_api.c lua_content.c ')
 s = open(C + 'CMakeLists.txt', encoding='utf-8', newline='').read()
 if 'libluajit.a' not in s:
     s = s.rstrip('\r\n') + '\n' + (

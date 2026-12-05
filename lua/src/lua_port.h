@@ -71,5 +71,9 @@ const char *luaport_dir(void);
 /* lua_api.c: the native functions handed to the Lua side as one FFI struct */
 const void *luaport_api(void);
 unsigned char *luaport_base(void);
+/* lua_content.c: the mods' content/ through the game's own loaders */
+void luaport_content_load(unsigned long manager);
+void luaport_content_itempools(unsigned long pool, void (*read)(unsigned long, const char *, unsigned long));
+unsigned long luaport_content_itempools_fn(void);
 
 #endif

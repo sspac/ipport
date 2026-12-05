@@ -1321,8 +1321,9 @@ static void index_mod(umod_t *m) {
  * stronger, and an installed copy of the same mod answers for it). The folders the Lua layer
  * runs are the ones indexed: a main.lua at the top, no disable.it, not "data" (the mods' saves);
  * in name order, as lua_port.c loads them. Their owner ids are "lua-<folder>" (the guard's
- * notes are files named after the owner). content/ and patch/ XML are not taken from here yet:
- * that is content.c's, and keyed by an entry of the MODS list.
+ * notes are files named after the owner). Their content/ XML is not merged here: the Lua layer
+ * hands it to the game's own mod-aware loaders, as the PC does (lua/src/lua_content.c); content.c
+ * keeps merging the content/ of mods/.
  */
 static int g_mod_owners;                     /* the owners of mods/ (the list's); the Lua mods' follow them */
 static int name_cmp(const void *a, const void *b) { return strcmp((const char *) a, (const char *) b); }
@@ -1356,6 +1357,15 @@ static void index_lua_mods(const char *config_dir) {
         __android_log_print(ANDROID_LOG_INFO, "isaac", "usermods: luamods/%s: %d resource file(s) indexed", names[i], scratch.files);
         NOTE("luamods/%s: %d resource file(s) indexed (after the mods of mods/)", names[i], scratch.files);
     }
+}
+
+/*
+ * lua_content.c asks before it loads a Lua mod's content/: a folder installed with ADD MOD as
+ * well is that copy's (content.c merges its content/), so loading it twice is refused.
+ */
+int shim_usermods_lua_shadowed(const char *folder) {
+    int k = folder ? find_mod(folder) : -1;
+    return k >= 0 && g_mods[k].indexed;
 }
 
 /* the mod's file under this key, refused by the guard or not */

@@ -31,6 +31,7 @@ at a pinned commit and builds `port/app/src/main/cpp/luajit/` (about a minute).
 | `tools/luajit_portable.py` | the fork targets Windows x86 only; five patches make it build for arm64 (SEH guards, `<math.h>`, x86-only side-trace helpers, two arm64 immediates: the hotcount add and `PENALTY_SLOTS` 64 off x86, as upstream) |
 | `src/lua_port.c` | the VM (started on the frame thread at the first update), mod folder, log, calls into Lua (always `pcall`ed with a traceback) |
 | `src/lua_hooks.c` | where the game hands over (see the offsets at its top) |
+| `src/lua_content.c` | a mod's `content/` through the game's own loaders, as the PC's ModManager |
 | `src/lua_api.c` | `struct PortApi`: the native half of the API |
 | `src/lua_port.h` | callback ids, `luaport_wants()` |
 | `scripts/10_native.lua` | the FFI declaration of `PortApi`, `__PORT` helpers |
@@ -59,11 +60,29 @@ Android/media/com.tboi.rebirth/luamods/
 A `luamods/` folder's `resources/` and `resources-dlc3/` (and their language folders)
 are served to the game as well, read once at launch: graphics, sounds and animations
 work from there. They are weaker than every mod of `mods/`: a file both have is the
-`mods/` one's. Its `content/` and `patch/` XML is not read from `luamods/` yet; a mod
-that needs it is best added with the port's ADD MOD (it lands in `mods/<id>/`). A mod in
+`mods/` one's. A mod in
 `mods/` has its `main.lua` run too when it is on in `mods/mods.txt` (after the
 `luamods/` folders; a `luamods/` folder of the same name wins for the script, and the
 `mods/` copy answers for the resources).
+
+### content/ (as on the PC)
+
+A `luamods/` folder's `content/` goes through the game's own loaders, the way the PC's
+ModManager hands it over (`src/lua_content.c`): after the game has read its own tables,
+each mod's file is read with a mod entry as the loader's third argument, so the loaders'
+PC logic applies: new items, trinkets, cards and pills take the next free ids (the ids in
+the file are remapped for costumes, metadata, wisps, locusts and recipes), an entity whose
+type.variant is taken moves on to a free one, players are appended, music, sounds and
+challenges are added to their tables. `itempools.xml` is added after the game's own pools
+at every run start. The files read: `music.xml sounds.xml items.xml costumes2.xml
+items_metadata.xml pocketitems.xml wisps.xml locusts.xml recipes.xml challenges.xml
+entities2.xml players.xml itempools.xml`, mods in name order, each logged in `lua-log.txt`
+as `content: <mod>/content/<file> loaded`. So `Isaac.GetItemIdByName`,
+`Isaac.GetEntityTypeByName` and the rest find the mod's entries from its `main.lua`, as on
+the PC. A folder installed with ADD MOD as well is skipped here (content.c merges that
+copy's `content/`). Not yet: the mod's own menu sprites for a new character
+(`charactermenu` portraits etc.; the game skips them while they are not loaded), and
+`cutscenes / playerforms / bombcostumes / bosscolors / babies / bossportraits .xml`.
 
 On screen, the HUD shows "Lua: N mod(s) loaded" for a few seconds and the last errors.
 Every API function or callback a mod uses that the port does not have yet is logged
