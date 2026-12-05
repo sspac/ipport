@@ -300,8 +300,12 @@ P.ref = EntityRef
 local Player = class("EntityPlayer", Entity)
 plain(Player, PLAYER_FIELDS)
 bool_field(Player, "CanFly", "_canfly")
-function Player.get.TearFlags(self) return self._tearflags_lo end              -- low half of the 128-bit set
-function Player.set.TearFlags(self, v) self._tearflags_lo = v end
+-- the 128-bit set (low half +0x1858, high half +0x1860), as PC's BitSet128
+function Player.get.TearFlags(self) return BitSet128(self._tearflags_lo, self._tearflags_hi) end
+function Player.set.TearFlags(self, v)
+    if type(v) == "number" then self._tearflags_lo, self._tearflags_hi = v, 0
+    else self._tearflags_lo, self._tearflags_hi = v.L, v.H end
+end
 function Player.get.FireDelay(self) return P.missing_fn("EntityPlayer.FireDelay")() end
 function Player.methods.GetPlayerType(self) return self._playertype end
 function Player.methods.GetName(self) return P.missing_fn("EntityPlayer:GetName")() end

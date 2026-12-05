@@ -141,3 +141,28 @@ RNG = setmetatable({}, {
 
 -- PC's Random(): a random unsigned int from the game's own generator.
 function Random() return P.api.random() % 4294967296 end
+
+-- ---------- BitSet128 (PC: TearFlags and the player's TearFlags field) ----------
+-- The REPENTOGON LuaJIT fork computes | & ~ ^ natively on any 16-byte struct of two 64-bit
+-- fields named L and H (lj_cdata_bs_match, lj_meta_bitop); table metamethods for those operators
+-- are only reached on x86 there, so the set is that struct. == and the l / h names come from
+-- the metatype.
+ffi.cdef("typedef struct { uint64_t L; uint64_t H; } BitSet128_t;")
+local BitSet128_t
+BitSet128_t = ffi.metatype("BitSet128_t", {
+    __eq = function(a, b)
+        if not (ffi.istype(BitSet128_t, a) and ffi.istype(BitSet128_t, b)) then return false end
+        return a.L == b.L and a.H == b.H
+    end,
+    __index = function(a, k)
+        if k == "l" then return a.L elseif k == "h" then return a.H end
+    end,
+    __tostring = function(a)
+        return ("BitSet128(%s, %s)"):format((tostring(a.L):gsub("ULL", "")), (tostring(a.H):gsub("ULL", "")))
+    end,
+})
+function BitSet128(l, h) return BitSet128_t(l or 0, h or 0) end
+function TEARFLAG(n)
+    if n >= 64 then return BitSet128_t(0, bit.lshift(1ULL, n - 64)) end
+    return BitSet128_t(bit.lshift(1ULL, n), 0)
+end

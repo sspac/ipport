@@ -41,6 +41,17 @@ function Room:WorldToScreenPosition(pos) return Isaac.WorldToScreen(pos) end
 local GameObj = api_object("Game", {})
 function GameObj:GetFrameCount() local g = api.game(); return g ~= nil and i32(g, GAME_FRAME) or 0 end
 function GameObj:GetLevel() return Level end
+-- Game::IsGreedMode 0x88c994: Difficulty (Game + 0x24f9d8) & ~1 == 2 (greed, greedier)
+function GameObj:IsGreedMode()
+    local g = api.game()
+    return g ~= nil and P.fn(0x88c994, "bool (*)(void *)")(g) or false
+end
+-- Level::GetAbsoluteStage 0x6dd964 (measured 2026-12-04): outside greed mode the stage; in greed
+-- mode 0x6dd948 maps stage s < 5 to 2s - 1 and 5 to 10, as PC documents it
+function Level:GetAbsoluteStage()
+    local g = api.game()
+    return g ~= nil and P.fn(0x6dd964, "int (*)(void *)")(g) or 0
+end
 function GameObj:GetRoom() return Room end
 function GameObj:GetNumPlayers() return api.player_count() end
 function GameObj:GetPlayer(i) return Isaac.GetPlayer(i) end
@@ -59,6 +70,15 @@ function Game() return GameObj end
 
 Isaac = Isaac or {}
 function Isaac.GetPlayer(i) return P.entity(api.player_at(i or 0)) end
+-- the run's challenge is not found in the Game object yet: answer "no challenge", said once in the log
+local challenge_said = false
+function Isaac.GetChallenge()
+    if not challenge_said then
+        challenge_said = true
+        P.log("Isaac.GetChallenge: the challenge field is not measured yet on the Android port; answering 0 (no challenge)")
+    end
+    return 0
+end
 function Isaac.GetFrameCount() return P.render_frames or 0 end
 function Isaac.Spawn(t, v, sub, pos, vel, spawner)
     return P.entity(api.spawn(t, v, sub or 0, pos.X, pos.Y, vel and vel.X or 0, vel and vel.Y or 0, spawner, 0))
@@ -191,8 +211,26 @@ function SpriteMethods:Load(path, graphics) api.sprite_load(self.ptr, path, (gra
 function SpriteMethods:IsLoaded() return ffi.cast("uint8_t *", self.ptr)[SPRITE_LOADED] ~= 0 end
 function SpriteMethods:Play(name, force) api.sprite_play(self.ptr, name, force and 1 or 0) end
 function SpriteMethods:SetFrame(name, frame)
-    if frame == nil then return P.missing_fn("Sprite:SetFrame(frame)")() end
+    if frame == nil then                               -- SetFrame(frame): the current animation
+        P.fn(0x89eb6c, "void (*)(void *, int)")(self.ptr, name)
+        return
+    end
     api.sprite_set_frame(self.ptr, name, frame)
+end
+-- the main animation state is Sprite + 0x30: +0x38 its AnimationData (frame count int at +0x44),
+-- +0x50 the frame (float). 0x89eb6c (sprite, frame) sets it, clamped to [0, count] (0x89d318).
+local SPRITE_ANIM, SPRITE_FRAME, ANIM_FRAMES = 0x38, 0x50, 0x44
+function SpriteMethods:GetFrame()
+    local b = ffi.cast("uint8_t *", self.ptr)
+    if ffi.cast("void **", b + SPRITE_ANIM)[0] == nil then return 0 end
+    return math.floor(ffi.cast("float *", b + SPRITE_FRAME)[0])
+end
+function SpriteMethods:SetLastFrame()
+    local b = ffi.cast("uint8_t *", self.ptr)
+    local anim = ffi.cast("uint8_t **", b + SPRITE_ANIM)[0]
+    if anim == nil then return end
+    local count = ffi.cast("int32_t *", anim + ANIM_FRAMES)[0]
+    P.fn(0x89eb6c, "void (*)(void *, int)")(self.ptr, math.max(0, count - 1))
 end
 function SpriteMethods:Update() api.sprite_update(self.ptr) end
 function SpriteMethods:Render(pos, _tl, _br) api.sprite_render(self.ptr, pos.X, pos.Y) end

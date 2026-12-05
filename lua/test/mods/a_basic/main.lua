@@ -105,6 +105,19 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
     check(d and d.GridIndex == 84 and d.SafeGridIndex == 84 and d.Data.Type == RoomType.ROOM_DEFAULT
           and d.Data.Shape == RoomShape.ROOMSHAPE_1x1, "GetCurrentRoomDesc")
     check(Game():GetLevel():GetRooms().Size == 2, "GetRooms")
+    check(CollectibleType.COLLECTIBLE_SAD_ONION == 1 and Challenge.CHALLENGE_NULL == 0
+          and UseFlag.USE_NOANIM == 1 and EntityFlag.FLAG_FRIENDLY == 1 << 29 and Card.CARD_HERMIT == 10, "enums")
+    local tf = TearFlags.TEAR_SPECTRAL | TearFlags.TEAR_HOMING
+    check(tf & TearFlags.TEAR_HOMING == TearFlags.TEAR_HOMING and tf & TearFlags.TEAR_PIERCING == TearFlags.TEAR_NORMAL
+          and (TEARFLAG(70) | tf) & TEARFLAG(70) == TEARFLAG(70), "BitSet128")
+    do
+        local pl = Isaac.GetPlayer(0)
+        pl.TearFlags = pl.TearFlags | TearFlags.TEAR_HOMING | TEARFLAG(70)
+        check(pl.TearFlags & TearFlags.TEAR_HOMING == TearFlags.TEAR_HOMING and pl.TearFlags & TEARFLAG(70) == TEARFLAG(70), "player TearFlags")
+        pl.TearFlags = TearFlags.TEAR_NORMAL
+    end
+    check(Game():IsGreedMode() == true and Game():GetLevel():GetAbsoluteStage() == 2 * Game():GetLevel():GetStage() - 1
+          and Isaac.GetChallenge() == 0, "greed / absolute stage / challenge")
     local room = Game():GetRoom()
     local rock = room:GetGridEntity(20)
     check(rock and rock:GetType() == GridEntityType.GRID_ROCK and rock:GetGridIndex() == 20 and rock.State == 1

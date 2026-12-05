@@ -2,14 +2,14 @@
 --
 -- Mods live in <port folder>/luamods/<mod>/main.lua (the folder of a PC mod,
 -- copied as it is). A folder holding a file named disable.it is skipped, as on PC.
--- If luamods/enums.lua exists (copy it from the PC game: resources/scripts/enums.lua)
--- it is loaded first, so every PC enum is there; otherwise the subset below is.
+-- Every PC enum comes from 37_enums.lua (generated from the API docs). If luamods/enums.lua
+-- exists (the PC game's resources/scripts/enums.lua) it is loaded here and replaces them.
 
 local ffi = require("ffi")
 local P = __PORT
 local api = P.api
 
--- ---------- enums: the PC game's own file if the player copied it, else a subset ----------
+-- ---------- enums: the PC game's own file, if the player copied it ----------
 
 local enums_path = P.dir .. "/enums.lua"
 if __port_exists(enums_path) then
@@ -17,150 +17,7 @@ if __port_exists(enums_path) then
     P.log(ok and "enums.lua from the PC game loaded" or ("enums.lua failed: " .. tostring(err)))
 end
 
-ModCallbacks = ModCallbacks or {
-    MC_NPC_UPDATE = 0, MC_POST_UPDATE = 1, MC_POST_RENDER = 2, MC_USE_ITEM = 3, MC_POST_PEFFECT_UPDATE = 4,
-    MC_USE_CARD = 5, MC_FAMILIAR_UPDATE = 6, MC_FAMILIAR_INIT = 7, MC_EVALUATE_CACHE = 8, MC_POST_PLAYER_INIT = 9,
-    MC_USE_PILL = 10, MC_ENTITY_TAKE_DMG = 11, MC_POST_CURSE_EVAL = 12, MC_INPUT_ACTION = 13,
-    MC_POST_GAME_STARTED = 15, MC_POST_GAME_END = 16, MC_PRE_GAME_EXIT = 17, MC_POST_NEW_LEVEL = 18,
-    MC_POST_NEW_ROOM = 19, MC_GET_CARD = 20, MC_GET_SHADER_PARAMS = 21, MC_EXECUTE_CMD = 22, MC_PRE_USE_ITEM = 23,
-    MC_PRE_ENTITY_SPAWN = 24, MC_POST_FAMILIAR_RENDER = 25, MC_PRE_FAMILIAR_COLLISION = 26, MC_POST_NPC_INIT = 27,
-    MC_POST_NPC_RENDER = 28, MC_POST_NPC_DEATH = 29, MC_PRE_NPC_COLLISION = 30, MC_POST_PLAYER_UPDATE = 31,
-    MC_POST_PLAYER_RENDER = 32, MC_PRE_PLAYER_COLLISION = 33, MC_POST_PICKUP_INIT = 34, MC_POST_PICKUP_UPDATE = 35,
-    MC_POST_PICKUP_RENDER = 36, MC_POST_PICKUP_SELECTION = 37, MC_PRE_PICKUP_COLLISION = 38, MC_POST_TEAR_INIT = 39,
-    MC_POST_TEAR_UPDATE = 40, MC_POST_TEAR_RENDER = 41, MC_PRE_TEAR_COLLISION = 42, MC_POST_PROJECTILE_INIT = 43,
-    MC_POST_PROJECTILE_UPDATE = 44, MC_POST_PROJECTILE_RENDER = 45, MC_PRE_PROJECTILE_COLLISION = 46,
-    MC_POST_LASER_INIT = 47, MC_POST_LASER_UPDATE = 48, MC_POST_LASER_RENDER = 49, MC_POST_KNIFE_INIT = 50,
-    MC_POST_KNIFE_UPDATE = 51, MC_POST_KNIFE_RENDER = 52, MC_PRE_KNIFE_COLLISION = 53, MC_POST_EFFECT_INIT = 54,
-    MC_POST_EFFECT_UPDATE = 55, MC_POST_EFFECT_RENDER = 56, MC_POST_BOMB_INIT = 57, MC_POST_BOMB_UPDATE = 58,
-    MC_POST_BOMB_RENDER = 59, MC_PRE_BOMB_COLLISION = 60, MC_POST_FIRE_TEAR = 61, MC_PRE_GET_COLLECTIBLE = 62,
-    MC_POST_GET_COLLECTIBLE = 63, MC_GET_PILL_COLOR = 64, MC_GET_PILL_EFFECT = 65, MC_GET_TRINKET = 66,
-    MC_POST_ENTITY_REMOVE = 67, MC_POST_ENTITY_KILL = 68, MC_PRE_NPC_UPDATE = 69, MC_PRE_SPAWN_CLEAN_AWARD = 70,
-    MC_PRE_ROOM_ENTITY_SPAWN = 71, MC_PRE_ENTITY_DEVOLVE = 72, MC_PRE_MOD_UNLOAD = 73,
-}
-CacheFlag = CacheFlag or {
-    CACHE_DAMAGE = 1, CACHE_FIREDELAY = 2, CACHE_SHOTSPEED = 4, CACHE_RANGE = 8, CACHE_SPEED = 16,
-    CACHE_TEARFLAG = 32, CACHE_TEARCOLOR = 64, CACHE_FLYING = 128, CACHE_WEAPON = 256, CACHE_FAMILIARS = 512,
-    CACHE_LUCK = 1024, CACHE_SIZE = 2048, CACHE_COLOR = 4096, CACHE_PICKUP_VISION = 8192, CACHE_ALL = 65535,
-    CACHE_TWIN_SYNC = 0x80000000,
-}
-EntityType = EntityType or {
-    ENTITY_NULL = 0, ENTITY_PLAYER = 1, ENTITY_TEAR = 2, ENTITY_FAMILIAR = 3, ENTITY_BOMB = 4, ENTITY_PICKUP = 5,
-    ENTITY_SLOT = 6, ENTITY_LASER = 7, ENTITY_KNIFE = 8, ENTITY_PROJECTILE = 9, ENTITY_EFFECT = 1000, ENTITY_TEXT = 9001,
-}
-ButtonAction = ButtonAction or {
-    ACTION_LEFT = 0, ACTION_RIGHT = 1, ACTION_UP = 2, ACTION_DOWN = 3, ACTION_SHOOTLEFT = 4, ACTION_SHOOTRIGHT = 5,
-    ACTION_SHOOTUP = 6, ACTION_SHOOTDOWN = 7, ACTION_BOMB = 8, ACTION_ITEM = 9, ACTION_PILLCARD = 10, ACTION_DROP = 11,
-    ACTION_PAUSE = 12, ACTION_MAP = 13, ACTION_MENUCONFIRM = 14, ACTION_MENUBACK = 15, ACTION_RESTART = 16,
-    ACTION_FULLSCREEN = 17, ACTION_MUTE = 18, ACTION_JOINMULTIPLAYER = 19, ACTION_MENULEFT = 20, ACTION_MENURIGHT = 21,
-    ACTION_MENUUP = 22, ACTION_MENUDOWN = 23, ACTION_MENULT = 24, ACTION_MENURT = 25, ACTION_MENUTAB = 26,
-    ACTION_CONSOLE = 28,
-}
-EntityFlag = EntityFlag or {
-    FLAG_NO_STATUS_EFFECTS = 1, FLAG_NO_INTERPOLATE = 2, FLAG_APPEAR = 4, FLAG_RENDER_FLOOR = 8, FLAG_NO_TARGET = 16,
-    FLAG_FREEZE = 32, FLAG_POISON = 64, FLAG_SLOW = 128, FLAG_CHARM = 256, FLAG_CONFUSION = 512, FLAG_MIDAS_FREEZE = 1024,
-    FLAG_FEAR = 2048, FLAG_BURN = 4096, FLAG_RENDER_WALL = 8192, FLAG_INTERPOLATION_UPDATE = 16384,
-    FLAG_APPLY_GRAVITY = 32768, FLAG_NO_BLOOD_SPLASH = 65536, FLAG_NO_REMOVE_ON_TEX_RENDER = 131072,
-    FLAG_NO_DEATH_TRIGGER = 262144, FLAG_NO_SPIKE_DAMAGE = 262144, FLAG_LASER_POP = 262144,
-    FLAG_ITEM_SHOULD_DUPLICATE = 262144, FLAG_BOSSDEATH_TRIGGERED = 524288, FLAG_DONT_OVERWRITE = 1048576,
-    FLAG_SPAWN_STICKY_SPIDERS = 2097152, FLAG_SPAWN_BLACK_HP = 4194304, FLAG_SHRINK = 8388608,
-    FLAG_NO_FLASH_ON_DAMAGE = 16777216, FLAG_NO_KNOCKBACK = 33554432, FLAG_SLIPPERY_PHYSICS = 67108864,
-    FLAG_ADD_JAR_FLY = 134217728, FLAG_FRIENDLY = 536870912, FLAG_NO_PHYSICS_KNOCKBACK = 1073741824,
-    FLAG_DONT_COUNT_BOSS_HP = 2147483648, FLAG_NO_SPRITE_UPDATE = 4294967296, FLAG_CONTAGIOUS = 8589934592,
-    FLAG_CHARM_OR_FRIENDLY = 17179869184, FLAG_PERSISTENT = 0x40000000000, FLAG_HELD = 0x400000000000,
-    FLAG_THROWN = 0x800000000000,
-}
-GridCollisionClass = GridCollisionClass or { COLLISION_NONE = 0, COLLISION_PIT = 1, COLLISION_OBJECT = 2,
-    COLLISION_SOLID = 3, COLLISION_WALL = 4, COLLISION_WALL_EXCEPT_PLAYER = 5 }
-EntityCollisionClass = EntityCollisionClass or { ENTCOLL_NONE = 0, ENTCOLL_PLAYERONLY = 1, ENTCOLL_PLAYEROBJECTS = 2,
-    ENTCOLL_ENEMIES = 3, ENTCOLL_ALL = 4 }
-EntityGridCollisionClass = EntityGridCollisionClass or { GRIDCOLL_NONE = 0, GRIDCOLL_WALLS_X = 1, GRIDCOLL_WALLS_Y = 2,
-    GRIDCOLL_WALLS = 3, GRIDCOLL_BULLET = 4, GRIDCOLL_GROUND = 5, GRIDCOLL_NOPITS = 6, GRIDCOLL_PITSONLY = 7 }
 PlayerVariant = PlayerVariant or { PLAYER = 0, COOP_BABY = 1 }
-Difficulty = Difficulty or { DIFFICULTY_NORMAL = 0, DIFFICULTY_HARD = 1, DIFFICULTY_GREED = 2, DIFFICULTY_GREEDIER = 3 }
--- GLFW key codes under the PC names (Input.IsButtonPressed)
-Keyboard = Keyboard or {
-    KEY_SPACE = 32, KEY_APOSTROPHE = 39, KEY_COMMA = 44, KEY_MINUS = 45, KEY_PERIOD = 46,
-    KEY_SLASH = 47, KEY_0 = 48, KEY_1 = 49, KEY_2 = 50, KEY_3 = 51, KEY_4 = 52, KEY_5 = 53,
-    KEY_6 = 54, KEY_7 = 55, KEY_8 = 56, KEY_9 = 57, KEY_SEMICOLON = 59, KEY_EQUAL = 61, KEY_A = 65,
-    KEY_B = 66, KEY_C = 67, KEY_D = 68, KEY_E = 69, KEY_F = 70, KEY_G = 71, KEY_H = 72, KEY_I = 73,
-    KEY_J = 74, KEY_K = 75, KEY_L = 76, KEY_M = 77, KEY_N = 78, KEY_O = 79, KEY_P = 80, KEY_Q = 81,
-    KEY_R = 82, KEY_S = 83, KEY_T = 84, KEY_U = 85, KEY_V = 86, KEY_W = 87, KEY_X = 88, KEY_Y = 89,
-    KEY_Z = 90, KEY_LEFT_BRACKET = 91, KEY_BACKSLASH = 92, KEY_RIGHT_BRACKET = 93,
-    KEY_GRAVE_ACCENT = 96, KEY_WORLD_1 = 161, KEY_WORLD_2 = 162, KEY_ESCAPE = 256, KEY_ENTER = 257,
-    KEY_TAB = 258, KEY_BACKSPACE = 259, KEY_INSERT = 260, KEY_DELETE = 261, KEY_RIGHT = 262,
-    KEY_LEFT = 263, KEY_DOWN = 264, KEY_UP = 265, KEY_PAGE_UP = 266, KEY_PAGE_DOWN = 267,
-    KEY_HOME = 268, KEY_END = 269, KEY_CAPS_LOCK = 280, KEY_SCROLL_LOCK = 281, KEY_NUM_LOCK = 282,
-    KEY_PRINT_SCREEN = 283, KEY_PAUSE = 284, KEY_F1 = 290, KEY_F2 = 291, KEY_F3 = 292, KEY_F4 = 293,
-    KEY_F5 = 294, KEY_F6 = 295, KEY_F7 = 296, KEY_F8 = 297, KEY_F9 = 298, KEY_F10 = 299,
-    KEY_F11 = 300, KEY_F12 = 301, KEY_F13 = 302, KEY_F14 = 303, KEY_F15 = 304, KEY_F16 = 305,
-    KEY_F17 = 306, KEY_F18 = 307, KEY_F19 = 308, KEY_F20 = 309, KEY_F21 = 310, KEY_F22 = 311,
-    KEY_F23 = 312, KEY_F24 = 313, KEY_F25 = 314, KEY_KP_0 = 320, KEY_KP_1 = 321, KEY_KP_2 = 322,
-    KEY_KP_3 = 323, KEY_KP_4 = 324, KEY_KP_5 = 325, KEY_KP_6 = 326, KEY_KP_7 = 327, KEY_KP_8 = 328,
-    KEY_KP_9 = 329, KEY_KP_DECIMAL = 330, KEY_KP_DIVIDE = 331, KEY_KP_MULTIPLY = 332,
-    KEY_KP_SUBTRACT = 333, KEY_KP_ADD = 334, KEY_KP_ENTER = 335, KEY_KP_EQUAL = 336,
-    KEY_LEFT_SHIFT = 340, KEY_LEFT_CONTROL = 341, KEY_LEFT_ALT = 342, KEY_LEFT_SUPER = 343,
-    KEY_RIGHT_SHIFT = 344, KEY_RIGHT_CONTROL = 345, KEY_RIGHT_ALT = 346, KEY_RIGHT_SUPER = 347,
-    KEY_MENU = 348,
-}
-
-GridEntityType = GridEntityType or { GRID_NULL = 0, GRID_DECORATION = 1, GRID_ROCK = 2, GRID_ROCKB = 3,
-    GRID_ROCKT = 4, GRID_ROCK_BOMB = 5, GRID_ROCK_ALT = 6, GRID_PIT = 7, GRID_SPIKES = 8, GRID_SPIKES_ONOFF = 9,
-    GRID_SPIDERWEB = 10, GRID_LOCK = 11, GRID_TNT = 12, GRID_FIREPLACE = 13, GRID_POOP = 14, GRID_WALL = 15,
-    GRID_DOOR = 16, GRID_TRAPDOOR = 17, GRID_STAIRS = 18, GRID_GRAVITY = 19, GRID_PRESSURE_PLATE = 20,
-    GRID_STATUE = 21, GRID_ROCK_SS = 22, GRID_TELEPORTER = 23, GRID_PILLAR = 24, GRID_ROCK_SPIKED = 25,
-    GRID_ROCK_ALT2 = 26, GRID_ROCK_GOLD = 27 }
-RoomShape = RoomShape or { ROOMSHAPE_1x1 = 1, ROOMSHAPE_IH = 2, ROOMSHAPE_IV = 3, ROOMSHAPE_1x2 = 4, ROOMSHAPE_IIV = 5,
-    ROOMSHAPE_2x1 = 6, ROOMSHAPE_IIH = 7, ROOMSHAPE_2x2 = 8, ROOMSHAPE_LTL = 9, ROOMSHAPE_LTR = 10, ROOMSHAPE_LBL = 11,
-    ROOMSHAPE_LBR = 12, NUM_ROOMSHAPES = 13 }
-RoomType = RoomType or { ROOM_NULL = 0, ROOM_DEFAULT = 1, ROOM_SHOP = 2, ROOM_ERROR = 3, ROOM_TREASURE = 4,
-    ROOM_BOSS = 5, ROOM_MINIBOSS = 6, ROOM_SECRET = 7, ROOM_SUPERSECRET = 8, ROOM_ARCADE = 9, ROOM_CURSE = 10,
-    ROOM_CHALLENGE = 11, ROOM_LIBRARY = 12, ROOM_SACRIFICE = 13, ROOM_DEVIL = 14, ROOM_ANGEL = 15, ROOM_DUNGEON = 16,
-    ROOM_BOSSRUSH = 17, ROOM_ISAACS = 18, ROOM_BARREN = 19, ROOM_CHEST = 20, ROOM_DICE = 21, ROOM_BLACK_MARKET = 22,
-    ROOM_GREED_EXIT = 23, ROOM_PLANETARIUM = 24, ROOM_TELEPORTER = 25, ROOM_TELEPORTER_EXIT = 26,
-    ROOM_SECRET_EXIT = 27, ROOM_BLUE = 28, ROOM_ULTRASECRET = 29, NUM_ROOMTYPES = 30 }
-GridRooms = GridRooms or { ROOM_DEVIL_IDX = -1, ROOM_ERROR_IDX = -2, ROOM_DEBUG_IDX = -3, ROOM_DUNGEON_IDX = -4,
-    ROOM_BOSSRUSH_IDX = -5, ROOM_BLACK_MARKET_IDX = -6, ROOM_MEGA_SATAN_IDX = -7, ROOM_BLUE_WOOM_IDX = -8,
-    ROOM_THE_VOID_IDX = -9, ROOM_SECRET_EXIT_IDX = -10, ROOM_GIDEON_DUNGEON_IDX = -11, ROOM_GENESIS_IDX = -12,
-    ROOM_SECRET_SHOP_IDX = -13, ROOM_ROTGUT_DUNGEON1_IDX = -14, ROOM_ROTGUT_DUNGEON2_IDX = -15,
-    ROOM_BLUE_ROOM_IDX = -16, ROOM_EXTRA_BOSS_IDX = -17, ROOM_ANGEL_SHOP_IDX = -18 }
-LevelStage = LevelStage or { STAGE_NULL = 0, STAGE1_1 = 1, STAGE1_2 = 2, STAGE2_1 = 3, STAGE2_2 = 4, STAGE3_1 = 5,
-    STAGE3_2 = 6, STAGE4_1 = 7, STAGE4_2 = 8, STAGE4_3 = 9, STAGE5 = 10, STAGE6 = 11, STAGE7 = 12, STAGE8 = 13,
-    NUM_STAGES = 14 }
-StageType = StageType or { STAGETYPE_ORIGINAL = 0, STAGETYPE_WOTL = 1, STAGETYPE_AFTERBIRTH = 2,
-    STAGETYPE_GREEDMODE = 3, STAGETYPE_REPENTANCE = 4, STAGETYPE_REPENTANCE_B = 5 }
-LevelCurse = LevelCurse or { CURSE_NONE = 0, CURSE_OF_DARKNESS = 1, CURSE_OF_LABYRINTH = 2, CURSE_OF_THE_LOST = 4,
-    CURSE_OF_THE_UNKNOWN = 8, CURSE_OF_THE_CURSED = 16, CURSE_OF_MAZE = 32, CURSE_OF_BLIND = 64,
-    CURSE_OF_GIANT = 128 }
-PickupVariant = PickupVariant or { PICKUP_NULL = 0, PICKUP_HEART = 10, PICKUP_COIN = 20, PICKUP_KEY = 30,
-    PICKUP_BOMB = 40, PICKUP_THROWABLEBOMB = 41, PICKUP_POOP = 42, PICKUP_CHEST = 50, PICKUP_BOMBCHEST = 51,
-    PICKUP_SPIKEDCHEST = 52, PICKUP_ETERNALCHEST = 53, PICKUP_MIMICCHEST = 54, PICKUP_OLDCHEST = 55,
-    PICKUP_WOODENCHEST = 56, PICKUP_MEGACHEST = 57, PICKUP_HAUNTEDCHEST = 58, PICKUP_LOCKEDCHEST = 60,
-    PICKUP_GRAB_BAG = 69, PICKUP_PILL = 70, PICKUP_LIL_BATTERY = 90, PICKUP_COLLECTIBLE = 100,
-    PICKUP_BROKEN_SHOVEL = 110, PICKUP_SHOPITEM = 150, PICKUP_TAROTCARD = 300, PICKUP_BIGCHEST = 340,
-    PICKUP_TRINKET = 350, PICKUP_REDCHEST = 360, PICKUP_TROPHY = 370, PICKUP_BED = 380, PICKUP_MOMSCHEST = 390 }
-DamageFlag = DamageFlag or {}
-for i, n in ipairs({ "DAMAGE_NOKILL", "DAMAGE_FIRE", "DAMAGE_EXPLOSION", "DAMAGE_LASER", "DAMAGE_ACID",
-    "DAMAGE_RED_HEARTS", "DAMAGE_COUNTDOWN", "DAMAGE_SPIKES", "DAMAGE_CLONES", "DAMAGE_POOP", "DAMAGE_DEVIL",
-    "DAMAGE_ISSAC_HEART", "DAMAGE_TNT", "DAMAGE_INVINCIBLE", "DAMAGE_SPAWN_FLY", "DAMAGE_POISON_BURN",
-    "DAMAGE_CURSED_DOOR", "DAMAGE_TIMER", "DAMAGE_IV_BAG", "DAMAGE_PITFALL", "DAMAGE_CHEST", "DAMAGE_FAKE",
-    "DAMAGE_BOOGER", "DAMAGE_SPAWN_BLACK_HEART", "DAMAGE_CRUSH", "DAMAGE_NO_MODIFIERS", "DAMAGE_SPAWN_RED_HEART",
-    "DAMAGE_SPAWN_COIN", "DAMAGE_NO_PENALTIES", "DAMAGE_SPAWN_TEMP_HEART", "DAMAGE_IGNORE_ARMOR",
-    "DAMAGE_SPAWN_CARD", "DAMAGE_SPAWN_RUNE" }) do
-    if DamageFlag[n] == nil then DamageFlag[n] = 2 ^ (i - 1) end
-end
-DamageFlag.DAMAGE_NOKILL = DamageFlag.DAMAGE_NOKILL or 1
-DoorSlot = DoorSlot or { NO_DOOR_SLOT = -1, LEFT0 = 0, UP0 = 1, RIGHT0 = 2, DOWN0 = 3, LEFT1 = 4, UP1 = 5,
-    RIGHT1 = 6, DOWN1 = 7, NUM_DOOR_SLOTS = 8 }
-Direction = Direction or { NO_DIRECTION = -1, LEFT = 0, UP = 1, RIGHT = 2, DOWN = 3 }
-PlayerType = PlayerType or { PLAYER_POSSESSOR = -1, PLAYER_ISAAC = 0, PLAYER_MAGDALENE = 1, PLAYER_CAIN = 2,
-    PLAYER_JUDAS = 3, PLAYER_BLUEBABY = 4, PLAYER_EVE = 5, PLAYER_SAMSON = 6, PLAYER_AZAZEL = 7, PLAYER_LAZARUS = 8,
-    PLAYER_EDEN = 9, PLAYER_THELOST = 10, PLAYER_LAZARUS2 = 11, PLAYER_BLACKJUDAS = 12, PLAYER_LILITH = 13,
-    PLAYER_KEEPER = 14, PLAYER_APOLLYON = 15, PLAYER_THEFORGOTTEN = 16, PLAYER_THESOUL = 17, PLAYER_BETHANY = 18,
-    PLAYER_JACOB = 19, PLAYER_ESAU = 20 }
-UseFlag = UseFlag or { USE_NOCOSTUME = 1, USE_NOANIM = 2, USE_OWNED = 4, USE_ALLOWNONMAIN = 8, USE_REMOVEACTIVE = 16,
-    USE_CARBATTERY = 32, USE_VOID = 64, USE_MIMIC = 128, USE_NOANNOUNCER = 256, USE_ALLOWWISPSPAWN = 512,
-    USE_CUSTOMVARDATA = 1024, USE_NOHUD = 2048 }
-ActiveSlot = ActiveSlot or { SLOT_PRIMARY = 0, SLOT_SECONDARY = 1, SLOT_POCKET = 2, SLOT_POCKET2 = 3 }
 
 -- ---------- callbacks ----------
 
@@ -221,8 +78,6 @@ function Isaac.AddPriorityCallback(mod, id, priority, fn, param)
     P.adding_priority = nil
     if not ok then error(err, 2) end
 end
-CallbackPriority = CallbackPriority or { IMPORTANT = -200, EARLY = -100, DEFAULT = 0, LATE = 100 }
-InputHook = InputHook or { IS_ACTION_PRESSED = 0, IS_ACTION_TRIGGERED = 1, GET_ACTION_VALUE = 2 }
 
 function Isaac.RemoveCallback(mod, id, fn)
     local list = callbacks[id]
@@ -246,10 +101,22 @@ local function short(err)
 end
 P.short = short
 
+-- the same error from a per-frame callback would fill the log: each distinct one is written in
+-- full three times, then once per 1000 repeats with its count
+local seen_errors = {}
+local REPEAT_FULL, REPEAT_EVERY = 3, 1000
 local function report(entry, id, err)
     local name = entry.mod and entry.mod.Name or "?"
     local msg = string.format("[%s] callback %d: %s", name, id, tostring(err))
-    P.log(msg)
+    local key = string.format("[%s] %d %s", name, id, short(err))
+    local n = (seen_errors[key] or 0) + 1
+    seen_errors[key] = n
+    if n <= REPEAT_FULL then
+        P.log(msg)
+        if n == REPEAT_FULL then P.log(string.format("[%s] callback %d: this error repeats; logging it once per %d from now", name, id, REPEAT_EVERY)) end
+    elseif n % REPEAT_EVERY == 0 then
+        P.log(string.format("[%s] callback %d: repeated %d times: %s", name, id, n, short(err)))
+    end
     local e = P.errors
     e[#e + 1] = { text = string.format("[%s] %s", name, short(err)), until_frame = (P.render_frames or 0) + 600 }
     if #e > 6 then table.remove(e, 1) end
@@ -664,29 +531,56 @@ local function set_path()
     package.path = table.concat(parts, ";")
 end
 
+-- a mod installed with the port's ADD MOD lives in <port>/mods/<id>/ with its resources (served
+-- by usermods.c) and its main.lua; mods.txt there lists them, "<id> on|off", strongest first.
+-- The ones turned on are run after luamods/, unless a luamods folder of the same name ran already.
+local function installed_mods()
+    local mods_dir = P.dir:gsub("/luamods$", "") .. "/mods"
+    local list = __port_readfile(mods_dir .. "/mods.txt")
+    local out = {}
+    if not list then return out, mods_dir end
+    for line in list:gmatch("[^\r\n]+") do
+        local id, state = line:match("^%s*(.-)%s+(%a+)%s*$")
+        if id and state == "on" then out[#out + 1] = id end
+    end
+    return out, mods_dir
+end
+
+local function run_mod(root, folder)
+    roots[#roots + 1] = root
+    set_path()
+    current_root, current_folder = root, folder
+    local chunk, err = loadfile(root .. "/main.lua")
+    local ok = chunk ~= nil
+    if ok then ok, err = xpcall(chunk, on_error) end
+    current_root, current_folder = nil, nil
+    if ok then
+        P.log("mod loaded: " .. folder)
+    else
+        P.log("mod FAILED: " .. folder .. ": " .. tostring(err))
+        P.errors[#P.errors + 1] = { text = short(err), until_frame = 900 }
+    end
+    return ok
+end
+
 function P.Start()
     local folders = __port_listdir(P.dir)
     table.sort(folders)
     local loaded, failed = 0, 0
+    local ran = {}
     for _, folder in ipairs(folders) do
         local root = P.dir .. "/" .. folder
-        local main = root .. "/main.lua"
-        if folder ~= "data" and __port_exists(main) and not __port_exists(root .. "/disable.it") then
-            roots[#roots + 1] = root
-            set_path()
-            current_root, current_folder = root, folder
-            local chunk, err = loadfile(main)
-            local ok = chunk ~= nil
-            if ok then ok, err = xpcall(chunk, on_error) end
-            if ok then
-                loaded = loaded + 1
-                P.log("mod loaded: " .. folder)
-            else
-                failed = failed + 1
-                P.log("mod FAILED: " .. folder .. ": " .. tostring(err))
-                P.errors[#P.errors + 1] = { text = short(err), until_frame = 900 }
-            end
-            current_root, current_folder = nil, nil
+        if folder ~= "data" and __port_exists(root .. "/main.lua") and not __port_exists(root .. "/disable.it") then
+            ran[folder:lower()] = true
+            if run_mod(root, folder) then loaded = loaded + 1 else failed = failed + 1 end
+        end
+    end
+    local ids, mods_dir = installed_mods()
+    for _, id in ipairs(ids) do
+        local root = mods_dir .. "/" .. id
+        if not ran[id:lower()] and __port_exists(root .. "/main.lua") then
+            ran[id:lower()] = true
+            if run_mod(root, id) then loaded = loaded + 1 else failed = failed + 1 end
         end
     end
     P.mods_loaded = loaded

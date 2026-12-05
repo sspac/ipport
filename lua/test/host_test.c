@@ -114,6 +114,8 @@ static int f_grid_hurt(void *g, int dmg) { (void) g; grid_hurts += dmg; return 1
 static int f_grid_destroy(void *g, int immediate) { (void) g; grid_destroys += immediate ? 10 : 1; return 1; }
 static void *grid_vt[8];
 static unsigned char rock20[0x80], door7[0x380];
+static int f_greed(void *g) { (void) g; return 1; }
+static int f_abs_stage(int *g) { int st = g[0]; return st < 5 ? 2 * st - 1 : st == 5 ? 10 : 0; }
 static int f_pool_room(unsigned long pool, int type, unsigned seed) { (void) pool; (void) seed; return type == 2 ? 1 : 0; }
 static int f_pool_coll(unsigned long pool, int type, unsigned seed, unsigned flags, int def) {
     (void) pool; (void) seed; (void) def; pool_flags = (int) flags; return type == 0 ? 33 : 0;
@@ -195,7 +197,7 @@ int main(int argc, char **argv) {
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
-    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x6ec3c4, f_hud_text);
+    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x88c994, f_greed); place(0x6dd964, f_abs_stage); place(0x6ec3c4, f_hud_text);
     /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
     *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
     memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;
@@ -317,6 +319,8 @@ int main(int argc, char **argv) {
     CHECK(strstr(log, "mod loaded: a_basic"), "a_basic not loaded");
     CHECK(strstr(log, "mod FAILED: b_broken"), "b_broken failure not reported");
     CHECK(!strstr(log, "c_disabled"), "c_disabled should be skipped");
+    CHECK(strstr(log, "[installed-test] ran from mods/") && strstr(log, "mod loaded: e_installed"), "a mod on in mods/mods.txt did not run");
+    CHECK(!strstr(log, "f_turned_off"), "a mod off in mods/mods.txt ran");
     CHECK(strstr(log, "[a_basic-test] OK"), "the test mod's own checks did not all pass");
     CHECK(strstr(log, "callback 21 never fires here"), "unsupported callback not logged");
     printf("\n----- lua-log.txt -----\n%s-----\n", log);
