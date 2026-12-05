@@ -52,6 +52,8 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
         check(type(getmetatable(Level).__class.GetStage) == "function", "Level methods off the class")
         check(getmetatable({}) == nil and type({}) == "table", "plain tables untouched")
         check(REPENTANCE == true, "REPENTANCE")
+        check(Game():IsPaused() == true and Game():GetRoom():GetFrameCount() == 120 - 20, "IsPaused, Room:GetFrameCount")
+        check(Game():GetRoom():GetBossID() == 55 and Isaac.GetChallenge() == 12, "Room:GetBossID, GetChallenge")
         check(math.abs(Options.MapOpacity - 0.75) < 1e-6 and math.abs(Options.HUDOffset - 0.5) < 1e-6, "Options read")
         Options.MapOpacity = 0.5
         check(math.abs(Options.MapOpacity - 0.5) < 1e-6 and Options.DebugConsoleEnabled == false, "Options write")
@@ -148,7 +150,7 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
         pl.TearFlags = TearFlags.TEAR_NORMAL
     end
     check(Game():IsGreedMode() == true and Game():GetLevel():GetAbsoluteStage() == 2 * Game():GetLevel():GetStage() - 1
-          and Isaac.GetChallenge() == 0, "greed / absolute stage / challenge")
+          and Isaac.GetChallenge() == 12, "greed / absolute stage / challenge")
     local room = Game():GetRoom()
     local rock = room:GetGridEntity(20)
     check(rock and rock:GetType() == GridEntityType.GRID_ROCK and rock:GetGridIndex() == 20 and rock.State == 1

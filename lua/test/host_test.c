@@ -115,6 +115,8 @@ static int f_grid_destroy(void *g, int immediate) { (void) g; grid_destroys += i
 static void *grid_vt[8];
 static unsigned char rock20[0x80], door7[0x380];
 static int f_greed(void *g) { (void) g; return 1; }
+static int f_room_frames(unsigned char *r) { return 120 - *(int *) (r + 0x191c); }
+static int f_paused(void *g) { (void) g; return 1; }
 static int f_abs_stage(int *g) { int st = g[0]; return st < 5 ? 2 * st - 1 : st == 5 ? 10 : 0; }
 static int f_pool_room(unsigned long pool, int type, unsigned seed) { (void) pool; (void) seed; return type == 2 ? 1 : 0; }
 static int f_pool_coll(unsigned long pool, int type, unsigned seed, unsigned flags, int def) {
@@ -157,13 +159,16 @@ static void frame(void) {
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : ".";
     img = mmap(NULL, IMAGE_SIZE, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    game = calloc(1, 0x260000); manager = calloc(1, 0x60000); room = calloc(1, 0x2000); list = calloc(1, 0x100);
+    game = calloc(1, 0x260000); manager = calloc(1, 0x60000); room = calloc(1, 0x3000); list = calloc(1, 0x100);
     *(unsigned char **) (list + 0x78) = (unsigned char *) ents;
     *(unsigned char **) (img + 0xac3b90) = game;
     *(unsigned char **) (img + 0xac2428) = manager;
     *(float *) (manager + 0x55ec8 + 0x20) = 0.75f;   /* settings block: MapOpacity */
     *(float *) (manager + 0x55ec8 + 0x44) = 0.5f;    /* HudOffset */
     *(unsigned char **) (game + 0x21550) = room;
+    *(int *) (room + 0x191c) = 20;      /* the frame the room was entered */
+    *(int *) (room + 0x21e0) = 55;      /* boss id */
+    *(int *) (game + 0x1cf438) = 12;    /* challenge */
     *(int *) (room + 0x14) = 15; *(int *) (room + 0x18) = 9;
     *(int *) (game + 0x0c) = 0x40;      /* curse of the blind */
     /* the floor: two rooms, the current one list index 0 at grid index 84, a 1x1 default room */
@@ -199,7 +204,7 @@ int main(int argc, char **argv) {
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
-    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x88c994, f_greed); place(0x6dd964, f_abs_stage); place(0x6ec3c4, f_hud_text);
+    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x88c994, f_greed); place(0x5b3520, f_room_frames); place(0x88f6a4, f_paused); place(0x6dd964, f_abs_stage); place(0x6ec3c4, f_hud_text);
     /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
     *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
     memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;

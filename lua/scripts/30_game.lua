@@ -37,6 +37,10 @@ function Room:GetGridIndex(pos) return api.grid_index(pos.X, pos.Y) end
 function Room:GetGridCollision(i) return api.grid_collision(i) end
 function Room:GetGridCollisionAtPos(pos) return api.grid_collision(api.grid_index(pos.X, pos.Y)) end
 function Room:SpawnGridEntity(i, t, v, seed, vardata) return api.grid_spawn(i, t, v or 0, seed or 0, vardata or 0) ~= 0 end
+-- Room::GetFrameCount 0x5b3520: [0xac3b90]+0x1af34c minus room+0x191c (the frame the room was entered)
+function Room:GetFrameCount() local r = api.room(); return r ~= nil and P.fn(0x5b3520, "int (*)(void *)")(r) or 0 end
+-- the room's boss: room + 0x21e0, read by 50 places, compared with boss ids (bossbars.c ROOM_BOSS_ID)
+function Room:GetBossID() local r = api.room(); return r ~= nil and i32(r, 0x21e0) or 0 end
 function Room:GetGridWidth() local r = api.room(); return r ~= nil and i32(r, ROOM_W) or 0 end
 function Room:GetGridHeight() local r = api.room(); return r ~= nil and i32(r, ROOM_H) or 0 end
 function Room:GetGridSize() return self:GetGridWidth() * self:GetGridHeight() end
@@ -47,6 +51,9 @@ function Room:WorldToScreenPosition(pos) return Isaac.WorldToScreen(pos) end
 local GameObj = api_object("Game", {})
 function GameObj:GetFrameCount() local g = api.game(); return g ~= nil and i32(g, GAME_FRAME) or 0 end
 function GameObj:GetLevel() return Level end
+-- Game::IsPaused 0x88f6a4 (13 callers): the pause menu, a room transition, the big-book animation,
+-- a cutscene; true as on PC
+function GameObj:IsPaused() local g = api.game(); return g ~= nil and P.fn(0x88f6a4, "uint8_t (*)(void *)")(g) ~= 0 end
 -- Game::IsGreedMode 0x88c994: Difficulty (Game + 0x24f9d8) & ~1 == 2 (greed, greedier)
 function GameObj:IsGreedMode()
     local g = api.game()
@@ -78,15 +85,10 @@ Isaac = Isaac or {}
 -- the PC game sets this global in Repentance; the iOS game is Repentance (not Repentance+)
 REPENTANCE = true
 function Isaac.GetPlayer(i) return P.entity(api.player_at(i or 0)) end
--- the run's challenge is not found in the Game object yet: answer "no challenge", said once in the log
-local challenge_said = false
-function Isaac.GetChallenge()
-    if not challenge_said then
-        challenge_said = true
-        P.log("Isaac.GetChallenge: the challenge field is not measured yet on the Android port; answering 0 (no challenge)")
-    end
-    return 0
-end
+-- the run's challenge: Game + 0x1cf438, read by 167 places in the image (0x4ecca4: `cmp w8, #0x1e`
+-- after a cbz on it), the same field mods.c and eid_craft.c use
+local GAME_CHALLENGE = 0x1cf438
+function Isaac.GetChallenge() local g = api.game(); return g ~= nil and i32(g, GAME_CHALLENGE) or 0 end
 function Isaac.GetFrameCount() return P.render_frames or 0 end
 function Isaac.Spawn(t, v, sub, pos, vel, spawner)
     return P.entity(api.spawn(t, v, sub or 0, pos.X, pos.Y, vel and vel.X or 0, vel and vel.Y or 0, spawner, 0))
