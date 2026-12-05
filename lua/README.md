@@ -122,7 +122,8 @@ Classes look as they do on PC: `type()` of an API object is `"userdata"`, `getme
 is its class's metatable with `__type` (`"Vector"`, `"EntityPlayer"`, `"Level"` …), and
 `getmetatable(<class global>).__class` is that metatable, its methods readable off it (the
 `Entity*` classes, `Vector`, `Color`, `KColor`, `RNG`, `Level`, `Room` have class globals).
-`REPENTANCE` is `true`. `Options` reads and writes the game's own settings block
+`REPENTANCE` is `true`. `Isaac.GetEntityTypeByName/GetEntityVariantByName` read the game's
+entity config (entities2.xml as loaded, installed mods' entities included). `Options` reads and writes the game's own settings block
 (`MusicVolume`, `SFXVolume`, `MapOpacity`, `Gamma`, `Exposure`, `HUDOffset`, `CameraStyle`,
 `ChargeBars`, `BulletVisibility`, `FoundHUD`, `DisplayPopups`, `RumbleEnabled`).
 

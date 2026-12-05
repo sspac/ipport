@@ -52,6 +52,9 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
         check(type(getmetatable(Level).__class.GetStage) == "function", "Level methods off the class")
         check(getmetatable({}) == nil and type({}) == "table", "plain tables untouched")
         check(REPENTANCE == true, "REPENTANCE")
+        check(Isaac.GetEntityTypeByName("Pooter") == 14 and Isaac.GetEntityVariantByName("Pooter") == 1
+            and Isaac.GetEntityTypeByName("Gaper") == 10 and Isaac.GetEntityTypeByName("Nobody") == 0
+            and Isaac.GetEntityVariantByName("Nobody") == -1, "entity names")
         check(Input.IsButtonPressed(Controller.BUTTON_A, 1) and not Input.IsButtonPressed(Controller.BUTTON_B, 1)
             and Input.IsButtonTriggered(Controller.BUTTON_START, 1) and not Input.IsButtonTriggered(Controller.BUTTON_A, 1)
             and not Input.IsButtonPressed(Controller.BUTTON_A, 2), "pad buttons")

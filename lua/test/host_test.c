@@ -169,6 +169,14 @@ int main(int argc, char **argv) {
     *(unsigned char **) (list + 0x78) = (unsigned char *) ents;
     *(unsigned char **) (img + 0xac3b90) = game;
     *(unsigned char **) (img + 0xac2428) = manager;
+    {   /* the entity config: a std::map of two entries, root "Gaper" (10.0.0) with right child "Pooter" (14.0.0) */
+        unsigned char *cfg = manager + 0x56150, *a = calloc(1, 0x1d8), *b = calloc(1, 0x1d8);
+        unsigned char **ha = (unsigned char **) a, **hb = (unsigned char **) b;
+        ha[1] = b; ha[2] = cfg + 8; hb[2] = a;
+        *(int *) (a + 0x28) = 10; strcpy((char *) a + 0x38, "Gaper"); a[0x38 + 23] = 5;
+        *(int *) (b + 0x28) = 14; *(int *) (b + 0x2c) = 1; strcpy((char *) b + 0x38, "Pooter"); b[0x38 + 23] = 6;
+        *(unsigned char **) cfg = a; *(unsigned char **) (cfg + 8) = a; *(unsigned long *) (cfg + 0x10) = 2;
+    }
     *(float *) (manager + 0x55ec8 + 0x20) = 0.75f;   /* settings block: MapOpacity */
     *(float *) (manager + 0x55ec8 + 0x44) = 0.5f;    /* HudOffset */
     *(unsigned char **) (game + 0x21550) = room;

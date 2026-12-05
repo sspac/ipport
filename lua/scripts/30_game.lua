@@ -145,8 +145,6 @@ function Isaac.FindInRadius(pos, radius, _partitions)
 end
 
 function Isaac.GetPlayerTypeByName(_) return P.missing_fn("Isaac.GetPlayerTypeByName")() or -1 end
-function Isaac.GetEntityTypeByName(_) return P.missing_fn("Isaac.GetEntityTypeByName")() or 0 end
-function Isaac.GetEntityVariantByName(_) return P.missing_fn("Isaac.GetEntityVariantByName")() or -1 end
 function Isaac.ExecuteCommand(_) return P.missing_fn("Isaac.ExecuteCommand")() or "" end
 setmetatable(Isaac, { __index = function(_, k) return P.missing_fn("Isaac." .. tostring(k)) end })
 
@@ -624,6 +622,53 @@ function P.cxx_string(p)
     end
     return ffi.string(b, b[23])
 end
+
+-- ---------- the entity config (entities2.xml) by name ----------
+-- The Repentance config sits at manager + 0x56150 (its loader 0x782360 is handed it, 0x66f168). Its
+-- entries are a std::map (0x78a048: libc++ tree, header { begin, root, size }, node { left, right,
+-- parent, colour, key +0x20, entry +0x28 }, 0x1d8 bytes) keyed type << 20 | variant << 8 | subtype
+-- (0x784000). An entry starts type +0, variant +4, subtype +8, its name a std::string at +0x10
+-- (0x782f68 assigns the "name" attribute there). Read in key order, so the lowest type answers for a
+-- name two entries share; built once the config holds entries, rebuilt if their count changes.
+local ENTITY_CONFIG = 0x56150
+local by_name, by_name_count = nil, -1
+local function entity_names()
+    local m = api.manager()
+    if m == nil then return {} end
+    local cfg = ffi.cast("uint8_t *", m) + ENTITY_CONFIG
+    local count = tonumber(ffi.cast("uint64_t *", cfg)[2])
+    if by_name and count == by_name_count then return by_name end
+    local names = {}
+    local endn = cfg + 8
+    local node = ffi.cast("uint8_t **", cfg)[0]
+    local guard = count + 1
+    while node ~= endn and node ~= nil and guard > 0 do
+        guard = guard - 1
+        local e = node + 0x28
+        local name = P.cxx_string(e + 0x10)
+        if name ~= "" and names[name] == nil then
+            local ip = ffi.cast("int32_t *", e)
+            names[name] = { ip[0], ip[1], ip[2] }
+        end
+        -- the in-order successor
+        local right = ffi.cast("uint8_t **", node)[1]
+        if right ~= nil then
+            node = right
+            while ffi.cast("uint8_t **", node)[0] ~= nil do node = ffi.cast("uint8_t **", node)[0] end
+        else
+            local parent = ffi.cast("uint8_t **", node)[2]
+            while parent ~= nil and ffi.cast("uint8_t **", parent)[1] == node do
+                node = parent
+                parent = ffi.cast("uint8_t **", node)[2]
+            end
+            node = parent
+        end
+    end
+    if count > 0 then by_name, by_name_count = names, count end
+    return names
+end
+function Isaac.GetEntityTypeByName(name) local e = entity_names()[tostring(name)]; return e and e[1] or 0 end
+function Isaac.GetEntityVariantByName(name) local e = entity_names()[tostring(name)]; return e and e[2] or -1 end
 
 local function read_field(p, f)
     local b = ffi.cast("uint8_t *", p) + f[2]
