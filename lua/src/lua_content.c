@@ -1,0 +1,220 @@
+/*
+ * Lua layer: a Lua mod's content/ folder, loaded the way the PC game loads it.
+ *
+ * On the PC, ModManager hands every enabled mod's content/<table>.xml to the same loader
+ * that read the game's own table, with the mod's entry as the third argument. The loaders
+ * of this image still carry that logic (measured 05.12.2026):
+ *   - items.xml        0x73857c (cfg, path, mod): a new item takes the next free id (the
+ *                      vector's size); its id in the file goes into the mod's remap maps,
+ *                      mod+0x108 (collectibles) and mod+0x120 (trinkets); item+0xf0 = mod
+ *   - costumes2.xml    0x73a790, items_metadata.xml 0x73b150, wisps.xml 0x73b628,
+ *     locusts.xml      0x73c758, recipes.xml 0x73d76c: ids read through the same maps
+ *   - pocketitems.xml  0x73db80: card+0x68 / pill+0x50 = mod; the card front sprite at
+ *                      mod+0xc00 is used only if loaded (+0x149 of the sprite)
+ *   - entities2.xml    0x782360 (entity cfg, path, mod): a key already taken moves on
+ *                      (types < 10, 1000, 9001 bump the variant, the rest the type,
+ *                      skipping 999 -> 1001 and 9000 -> 9002), as the PC does
+ *   - players.xml      0x78555c: the mod's menu sprites (mod+0x140 .. +0x1008, stride
+ *                      0x158) are skipped while not loaded
+ *   - music.xml 0x75fc64, sounds.xml 0x7efedc, challenges.xml 0x66f898 take no mod: their
+ *                      third argument is a flag, bit 0 = add to the table instead of
+ *                      clearing it
+ * The ModManager loop itself was stripped from the iOS image (the walk over mods/ with
+ * "/content/", "/metadata.xml" survives only in the AB+ copy), so it is rebuilt here: after
+ * the game's load-all (0x66eaa0, called once from 0x66e88c) has read every base table,
+ * each Lua mod's files go through the loaders in the load-all's order, the mod by name
+ * order as lua_port.c runs them. itempools.xml is read per run (0x879dec -> 0x87a4dc,
+ * (pool, path, flag), bit 0 = add), so that loader is chained: after the game's own read,
+ * each mod's pools are added.
+ *
+ * The mod's entry is the part of the PC ModEntry those loaders touch, measured over every
+ * use of the pointer (the stored item / card / pill / entity fields included, up to the
+ * player sprite at +0x1160 read by 0x776080): zero-filled, the two maps valid and empty,
+ * every sprite "not loaded". 0x2000 bytes cover the furthest field (0x1160 + 0x158) with room.
+ *
+ * The files reach the loaders as the port's own do (mods.c dance): entered into the
+ * resource table under "port_luacontent/<n>/<file>" in the three shapes the game asks, and
+ * the loader is handed the relative path. Their resources (gfx, anm2, sfx) come from the
+ * mod's resources/ folder, which usermods.c indexes for luamods/.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <dirent.h>
+#include <sys/stat.h>
+#include <android/log.h>
+#include "lua_port.h"
+
+#define LOG(...) __android_log_print(ANDROID_LOG_INFO, "isaac", __VA_ARGS__)
+
+#define MGR_MUSIC        0x55a60
+#define MGR_SOUNDS       0x55ea0
+#define MGR_ITEM_CONFIG  0x55f30
+#define MGR_ENTITY_CFG   0x56150
+#define MOD_ENTRY_BYTES  0x2000
+#define MOD_ITEM_MAP     0x108
+#define MOD_TRINKET_MAP  0x120
+#define CONTENT_MODS_MAX 64
+#define CONTENT_FILE_MAX (16L << 20)
+
+enum { ON_MANAGER, ON_MUSIC, ON_SOUNDS, ON_ITEMS, ON_ENTITIES };
+enum { ARG_MOD, ARG_ADD };
+
+/* the load-all's order (0x66eaa0) */
+static const struct { const char *file; unsigned long fn; int on; int arg; } TABLES[] = {
+    { "music.xml",          0x75fc64, ON_MUSIC,    ARG_ADD },
+    { "sounds.xml",         0x7efedc, ON_SOUNDS,   ARG_ADD },
+    { "items.xml",          0x73857c, ON_ITEMS,    ARG_MOD },
+    { "costumes2.xml",      0x73a790, ON_ITEMS,    ARG_MOD },
+    { "items_metadata.xml", 0x73b150, ON_ITEMS,    ARG_MOD },
+    { "pocketitems.xml",    0x73db80, ON_ITEMS,    ARG_MOD },
+    { "wisps.xml",          0x73b628, ON_ITEMS,    ARG_MOD },
+    { "locusts.xml",        0x73c758, ON_ITEMS,    ARG_MOD },
+    { "recipes.xml",        0x73d76c, ON_ITEMS,    ARG_MOD },
+    { "challenges.xml",     0x66f898, ON_MANAGER,  ARG_ADD },
+    { "entities2.xml",      0x782360, ON_ENTITIES, ARG_MOD },
+    { "players.xml",        0x78555c, ON_ENTITIES, ARG_MOD },
+};
+#define FN_ITEMPOOLS_READ 0x87a4dc
+#define ITEMPOOLS_FILE    "itempools.xml"
+
+typedef struct {
+    char folder[256];
+    unsigned char *entry;          /* the ModEntry stand-in; lives for the whole run */
+    unsigned has;                  /* bit i: TABLES[i] is there; bit 31: itempools.xml */
+} cmod_t;
+static cmod_t g_mods[CONTENT_MODS_MAX];
+static int g_nmods, g_scanned;
+
+/* usermods.c: the folder is installed in mods/ too, and content.c merges that copy */
+int shim_usermods_lua_shadowed(const char *folder) __attribute__((weak));
+void shim_pack_add(const char *path, const void *data, long length);
+
+static int name_cmp(const void *a, const void *b) { return strcmp((const char *) a, (const char *) b); }
+
+static int is_file(const char *path) {
+    struct stat st;
+    return stat(path, &st) == 0 && S_ISREG(st.st_mode);
+}
+
+/* the file into the resource table under the shapes the game asks for; 0 when unreadable */
+static int bring_in(const char *full, int n, const char *leaf) {
+    FILE *f = fopen(full, "rb");
+    if (!f) return 0;
+    fseek(f, 0, SEEK_END);
+    long len = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (len <= 0 || len > CONTENT_FILE_MAX) { fclose(f); return 0; }
+    char *data = malloc((size_t) len);                 /* the table keeps the pointer: never freed */
+    if (!data || fread(data, 1, (size_t) len, f) != (size_t) len) { fclose(f); free(data); return 0; }
+    fclose(f);
+    char path[160];
+    snprintf(path, sizeof(path), "port_luacontent/%d/%s", n, leaf);
+    shim_pack_add(path, data, len);
+    snprintf(path, sizeof(path), "data/port_luacontent/%d/%s", n, leaf);
+    shim_pack_add(path, data, len);
+    snprintf(path, sizeof(path), "resources/data/port_luacontent/%d/%s", n, leaf);
+    shim_pack_add(path, data, len);
+    return 1;
+}
+
+static unsigned char *new_entry(void) {
+    unsigned char *m = calloc(1, MOD_ENTRY_BYTES);
+    if (!m) return NULL;
+    /* an empty libc++ std::map: begin node = the end node, which sits at +8 */
+    *(unsigned long *) (m + MOD_ITEM_MAP) = (unsigned long) (m + MOD_ITEM_MAP + 8);
+    *(unsigned long *) (m + MOD_TRINKET_MAP) = (unsigned long) (m + MOD_TRINKET_MAP + 8);
+    return m;
+}
+
+/* the Lua mods with a content/ folder, as lua_port.c / usermods.c pick them */
+static void scan(void) {
+    if (g_scanned) return;
+    g_scanned = 1;
+    const char *dir = luaport_dir();
+    if (!dir || !dir[0]) { LOG("lua: content/ - the port folder is not known yet, nothing loaded"); return; }
+    DIR *d = opendir(dir);
+    if (!d) return;
+    static char names[CONTENT_MODS_MAX][256];
+    int n = 0;
+    struct dirent *e;
+    while ((e = readdir(d)) && n < CONTENT_MODS_MAX) {
+        if (e->d_name[0] == '.' || !strcmp(e->d_name, "data") || strlen(e->d_name) >= sizeof(names[0])) continue;
+        snprintf(names[n++], sizeof(names[0]), "%s", e->d_name);
+    }
+    closedir(d);
+    qsort(names, (size_t) n, sizeof(names[0]), name_cmp);
+    char p[1024];
+    for (int i = 0; i < n; i++) {
+        snprintf(p, sizeof(p), "%.511s/%.255s/main.lua", dir, names[i]);
+        if (!is_file(p)) continue;
+        snprintf(p, sizeof(p), "%.511s/%.255s/disable.it", dir, names[i]);
+        if (is_file(p)) continue;
+        cmod_t *m = &g_mods[g_nmods];
+        memset(m, 0, sizeof(*m));
+        for (unsigned t = 0; t < sizeof(TABLES) / sizeof(TABLES[0]); t++) {
+            snprintf(p, sizeof(p), "%.511s/%.255s/content/%s", dir, names[i], TABLES[t].file);
+            if (is_file(p) && bring_in(p, g_nmods, TABLES[t].file)) m->has |= 1u << t;
+        }
+        snprintf(p, sizeof(p), "%.511s/%.255s/content/%s", dir, names[i], ITEMPOOLS_FILE);
+        if (is_file(p) && bring_in(p, g_nmods, ITEMPOOLS_FILE)) m->has |= 1u << 31;
+        if (!m->has) continue;
+        if (shim_usermods_lua_shadowed && shim_usermods_lua_shadowed(names[i])) {
+            char line[400];
+            snprintf(line, sizeof(line), "content: %.255s is installed in mods/ as well - that copy's content/ is used", names[i]);
+            luaport_log(line);
+            continue;
+        }
+        if (!(m->entry = new_entry())) continue;
+        snprintf(m->folder, sizeof(m->folder), "%.255s", names[i]);
+        g_nmods++;
+    }
+}
+
+static unsigned long entity_count(unsigned long manager) {
+    return *(const unsigned long *) (manager + MGR_ENTITY_CFG + 0x10);   /* std::map size */
+}
+
+typedef void (*fn_load)(unsigned long, const char *, unsigned long);
+
+/* after the game's load-all: every Lua mod's content/, table by table */
+void luaport_content_load(unsigned long manager) {
+    unsigned char *base = luaport_base();
+    if (!base || !manager) return;
+    scan();
+    if (!g_nmods) return;
+    unsigned long entities_before = entity_count(manager);
+    char path[160], line[600];
+    for (unsigned t = 0; t < sizeof(TABLES) / sizeof(TABLES[0]); t++) {
+        unsigned long on = TABLES[t].on == ON_MUSIC ? manager + MGR_MUSIC
+                         : TABLES[t].on == ON_SOUNDS ? manager + MGR_SOUNDS
+                         : TABLES[t].on == ON_ITEMS ? manager + MGR_ITEM_CONFIG
+                         : TABLES[t].on == ON_ENTITIES ? manager + MGR_ENTITY_CFG : manager;
+        fn_load load = (fn_load) (base + TABLES[t].fn);
+        for (int i = 0; i < g_nmods; i++) {
+            if (!(g_mods[i].has & (1u << t))) continue;
+            snprintf(path, sizeof(path), "port_luacontent/%d/%s", i, TABLES[t].file);
+            load(on, path, TABLES[t].arg == ARG_MOD ? (unsigned long) g_mods[i].entry : 1);
+            snprintf(line, sizeof(line), "content: %.255s/content/%s loaded", g_mods[i].folder, TABLES[t].file);
+            luaport_log(line);
+        }
+    }
+    unsigned long entities_after = entity_count(manager);
+    if (entities_after != entities_before) {
+        snprintf(line, sizeof(line), "content: %lu new entity type(s) / variant(s)", entities_after - entities_before);
+        luaport_log(line);
+    }
+    LOG("lua: content/ of %d mod(s) loaded", g_nmods);
+}
+
+/* after the game's own itempools.xml (flag 0, once per run): each mod's pools are added */
+void luaport_content_itempools(unsigned long pool, void (*read)(unsigned long, const char *, unsigned long)) {
+    char path[160];
+    for (int i = 0; i < g_nmods; i++) {
+        if (!(g_mods[i].has & (1u << 31))) continue;
+        snprintf(path, sizeof(path), "port_luacontent/%d/%s", i, ITEMPOOLS_FILE);
+        read(pool, path, 1);
+    }
+}
+
+unsigned long luaport_content_itempools_fn(void) { return FN_ITEMPOOLS_READ; }

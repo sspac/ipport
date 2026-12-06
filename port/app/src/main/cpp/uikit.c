@@ -1546,7 +1546,24 @@ static void tell_claim(const char *who, int phase, float x, float y) {
     report_line("touch", line);
 }
 
+/*
+ * The pointer a Lua mod sees as the mouse (Input.GetMousePosition): the latest finger the port's own
+ * buttons did not take - a finger on a stick counts too, as it is the game's - in the overlay's
+ * window units. Phases 2 and above end it. Read by the Lua layer from the frame thread.
+ */
+static volatile int g_ptr_id = -1, g_ptr_down;
+static volatile float g_ptr_x, g_ptr_y;
+int shim_touch_pointer(float *x, float *y) {
+    *x = g_ptr_x; *y = g_ptr_y;
+    return g_ptr_down;
+}
+static void pointer_note(int id, int phase, float x, float y) {
+    if (phase == 0) { g_ptr_id = id; g_ptr_x = x; g_ptr_y = y; g_ptr_down = 1; }
+    else if (id == g_ptr_id && phase == 1) { g_ptr_x = x; g_ptr_y = y; }
+}
+
 void shim_touch_push(int id, int phase, float x, float y) {
+    if (id == g_ptr_id && phase >= 2) g_ptr_down = 0;
     if (phase == 0) {
         g_keys_last = 0;
         /* the touch screen wants player 0 back (coop.c); it only takes note */
@@ -1587,6 +1604,7 @@ void shim_touch_push(int id, int phase, float x, float y) {
      * game owns every finger that reaches it, whole.
      */
     tell_claim("the game", phase, x, y);
+    pointer_note(id, phase, x, y);
     shim_touch_push_raw(id, phase, x, y);
 }
 

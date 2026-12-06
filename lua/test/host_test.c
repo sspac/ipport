@@ -77,7 +77,57 @@ static void f_hud_text(unsigned long h, const char *name, const char *desc, int 
 }
 static unsigned char item1[0x100];
 static unsigned long f_coll_cfg(unsigned long cfg, int id) { (void) cfg; return id == 1 ? (unsigned long) item1 : 0; }
+static unsigned char card5[0x78], pill3[0x58];
+static unsigned long f_card_cfg(unsigned long cfg, int id) { (void) cfg; return id == 5 ? (unsigned long) card5 : 0; }
+static unsigned long f_pill_cfg(unsigned long cfg, int id) { (void) cfg; return id == 3 ? (unsigned long) pill3 : 0; }
 static int pool_flags = -1;
+/* the fortune paper: joins the list's lines with '|' (libc++ list of std::string) */
+static char fortune_seen[256];
+static void f_fortune(unsigned long hud, unsigned long *head) {
+    (void) hud; fortune_seen[0] = 0;
+    for (unsigned long *n = (unsigned long *) head[1]; n != head; n = (unsigned long *) n[1]) {
+        unsigned char *str = (unsigned char *) (n + 2);
+        const char *data = str[23] >= 0x80 ? *(const char **) str : (const char *) str;
+        size_t len = str[23] >= 0x80 ? ((unsigned long *) str)[1] : str[23];
+        if (fortune_seen[0]) strcat(fortune_seen, "|");
+        strncat(fortune_seen, data, len);
+    }
+    if (head[2] != 2) strcat(fortune_seen, "!size");
+}
+/* GetRoomByIdx: grid 84 -> list 0, grid 71 -> list 1, -100 the current room, else a blank one */
+static unsigned char blank_desc[0x100];
+static unsigned char *f_room_by_idx(unsigned char *g, int idx, int dim) {
+    (void) dim;
+    if (idx == 84 || idx == -100) return g + 0x18;
+    if (idx == 71) return g + 0x18 + 0x100;
+    return blank_desc;
+}
+/* the grid: a rock (type 2, variant 0, state 1) at index 20; its vtable's Hurt / Destroy count calls */
+struct vec2 { float x, y; };
+static struct vec2 f_grid_pos(unsigned char *r, int idx) {
+    int w = *(int *) (r + 0x14);
+    struct vec2 v = { (float) (idx % w) * 40 + 40, (float) (idx / w) * 40 + 120 };
+    return v;
+}
+static int grid_hurts, grid_destroys;
+static int f_grid_hurt(void *g, int dmg) { (void) g; grid_hurts += dmg; return 1; }
+static int f_grid_destroy(void *g, int immediate) { (void) g; grid_destroys += immediate ? 10 : 1; return 1; }
+static void *grid_vt[8];
+static unsigned char rock20[0x80], door7[0x380];
+static int f_greed(void *g) { (void) g; return 1; }
+static int f_room_frames(unsigned char *r) { return 120 - *(int *) (r + 0x191c); }
+static int f_paused(void *g) { (void) g; return 1; }
+/* a pad device: index 1, button A (4) held, Start (15) gone down this frame */
+static int f_dev_pressed(void *d, int b) { (void) d; return b == 4 || b == 15; }
+static int f_dev_triggered(void *d, int b) { (void) d; return b == 15; }
+static void *pad_vtable[8];
+static void *pad_device[2] = { pad_vtable, 0 };
+static float f_action_value(void *in, int action, int controller, int *dev) { (void) in; (void) controller; (void) dev; return action == 1 ? 0.5f : action == 2 ? 1.0f : 0.0f; }
+int shim_touch_pointer(float *x, float *y) { *x = 100.0f; *y = 50.0f; return 1; }
+unsigned shim_touch_downs(void) { return 7; }
+static void *f_device_at(void *mgr, int idx) { (void) mgr; return idx == 1 ? pad_device : 0; }
+static int f_abs_stage(int *g) { int st = g[0]; return st < 5 ? 2 * st - 1 : st == 5 ? 10 : 0; }
+static int f_pool_room(unsigned long pool, int type, unsigned seed) { (void) pool; (void) seed; return type == 2 ? 1 : 0; }
 static int f_pool_coll(unsigned long pool, int type, unsigned seed, unsigned flags, int def) {
     (void) pool; (void) seed; (void) def; pool_flags = (int) flags; return type == 0 ? 33 : 0;
 }
@@ -87,6 +137,25 @@ static void place(unsigned long off, void *fn) {
     unsigned char *c = img + off;
     c[0] = 0x48; c[1] = 0xb8; memcpy(c + 2, &fn, 8); c[10] = 0xff; c[11] = 0xe0;
 }
+
+/* lua_content.c: the resource table and the game's loaders, recorded */
+static char pack_paths[16][160]; static int npack;
+void shim_pack_add(const char *path, const void *data, long length) {
+    (void) data; (void) length;
+    if (npack < 16) snprintf(pack_paths[npack++], sizeof(pack_paths[0]), "%s", path);
+}
+static char loads[16][200]; static int nloads;
+static unsigned long load_mod_arg;
+static void record(const char *what, unsigned long on, const char *path, unsigned long arg) {
+    if (nloads < 16) snprintf(loads[nloads++], sizeof(loads[0]), "%s %lx %s %s", what, on, path, arg == 1 ? "add" : arg ? "mod" : "none");
+    if (arg > 1) load_mod_arg = arg;
+}
+static void f_load_items(unsigned long on, const char *path, unsigned long arg) { record("items", on, path, arg); }
+static void f_load_entities(unsigned long on, const char *path, unsigned long arg) {
+    record("entities", on, path, arg);
+    (*(unsigned long *) (on + 0x10))++;                   /* one more entry in the entity map */
+}
+static void f_read_pools(unsigned long on, const char *path, unsigned long arg) { record("pools", on, path, arg); }
 
 /* lua_api.c's other neighbours in the real library */
 void *shim_str_assign(void *self, const char *s) { (void) s; return self; }
@@ -118,11 +187,29 @@ static void frame(void) {
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : ".";
     img = mmap(NULL, IMAGE_SIZE, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    game = calloc(1, 0x260000); manager = calloc(1, 0x60000); room = calloc(1, 0x2000); list = calloc(1, 0x100);
+    game = calloc(1, 0x260000); manager = calloc(1, 0x60000); room = calloc(1, 0x3000); list = calloc(1, 0x100);
     *(unsigned char **) (list + 0x78) = (unsigned char *) ents;
     *(unsigned char **) (img + 0xac3b90) = game;
     *(unsigned char **) (img + 0xac2428) = manager;
+    {   /* the entity config: a std::map of two entries, root "Gaper" (10.0.0) with right child "Pooter" (14.0.0) */
+        unsigned char *cfg = manager + 0x56150, *a = calloc(1, 0x1d8), *b = calloc(1, 0x1d8);
+        unsigned char **ha = (unsigned char **) a, **hb = (unsigned char **) b;
+        ha[1] = b; ha[2] = cfg + 8; hb[2] = a;
+        *(int *) (a + 0x28) = 10; strcpy((char *) a + 0x38, "Gaper"); a[0x38 + 23] = 5;
+        *(int *) (b + 0x28) = 14; *(int *) (b + 0x2c) = 1; strcpy((char *) b + 0x38, "Pooter"); b[0x38 + 23] = 6;
+        *(unsigned char **) cfg = a; *(unsigned char **) (cfg + 8) = a; *(unsigned long *) (cfg + 0x10) = 2;
+    }
+    {   /* the sound table: two records, the second named "Boom" */
+        unsigned char *recs = calloc(2, 0x1f0);
+        strcpy((char *) recs + 0x1f0 + 0x1d8, "Boom"); recs[0x1f0 + 0x1d8 + 23] = 4;
+        *(unsigned char **) (manager + 0x55ea0 + 8) = recs; *(unsigned char **) (manager + 0x55ea0 + 0x10) = recs + 2 * 0x1f0;
+    }
+    *(float *) (manager + 0x55ec8 + 0x20) = 0.75f;   /* settings block: MapOpacity */
+    *(float *) (manager + 0x55ec8 + 0x44) = 0.5f;    /* HudOffset */
     *(unsigned char **) (game + 0x21550) = room;
+    *(int *) (room + 0x191c) = 20;      /* the frame the room was entered */
+    *(int *) (room + 0x21e0) = 55;      /* boss id */
+    *(int *) (game + 0x1cf438) = 12;    /* challenge */
     *(int *) (room + 0x14) = 15; *(int *) (room + 0x18) = 9;
     *(int *) (game + 0x0c) = 0x40;      /* curse of the blind */
     /* the floor: two rooms, the current one list index 0 at grid index 84, a 1x1 default room */
@@ -133,7 +220,17 @@ int main(int argc, char **argv) {
     unsigned char *d0 = game + 0x18, *d1 = game + 0x18 + 0x100;
     *(int *) (d0 + 0) = 84; *(int *) (d0 + 4) = 84; *(unsigned char **) (d0 + 0x10) = cfg0;
     *(int *) (d1 + 0) = 71; *(int *) (d1 + 4) = 71; *(unsigned char **) (d1 + 0x10) = cfg1;
+    *(int *) (d1 + 0x48) = 5; *(int *) (d1 + 0x4c) = 2;     /* DisplayFlags, VisitedCount */
     *(unsigned char **) (room + 8) = d0;
+    grid_vt[5] = (void *) f_grid_hurt; grid_vt[6] = (void *) f_grid_destroy;
+    *(void ***) rock20 = grid_vt; *(int *) (rock20 + 8) = 2; *(int *) (rock20 + 0x10) = 1; *(int *) (rock20 + 0x28) = 20;
+    *(unsigned char **) (room + 0x30 + 20 * 8) = rock20;
+    /* a door in slot 1 (up) at grid index 7, from a default room to a treasure room at grid 71 */
+    *(void ***) door7 = grid_vt; *(int *) (door7 + 8) = 16; *(int *) (door7 + 0x28) = 7;
+    *(int *) (door7 + 0x1a0) = 1; *(int *) (door7 + 0x1a4) = 1; *(int *) (door7 + 0x1a8) = 4;
+    *(int *) (door7 + 0x1ac) = 1; *(int *) (door7 + 0x30c) = 71;
+    *(unsigned char **) (room + 0x30 + 7 * 8) = door7;
+    *(unsigned char **) (room + 0xe30 + 1 * 8) = door7; *(int *) (room + 0xe70 + 1 * 4) = 7;
     *(int *) (game + 0x21558) = 84;
 
     players[0] = new_entity(1, 0, 0, 320, 280); nplayers = 1;
@@ -148,7 +245,7 @@ int main(int argc, char **argv) {
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
-    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x6ec3c4, f_hud_text);
+    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x88c994, f_greed); place(0x5b3520, f_room_frames); place(0x88f6a4, f_paused); place(0x8b5d18, f_device_at); place(0x8b6728, f_action_value); pad_vtable[6] = (void *) f_dev_pressed; pad_vtable[7] = (void *) f_dev_triggered; place(0x6dd964, f_abs_stage); place(0x6ec3c4, f_hud_text);
     /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
     *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
     memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;
@@ -157,6 +254,15 @@ int main(int argc, char **argv) {
     /* the collectibles vector: two entries */
     static unsigned long coll_vec[2];
     *(unsigned long **) (manager + 0x55f30) = coll_vec; *(unsigned long **) (manager + 0x55f38) = coll_vec + 2;
+    /* card 5 "The Hermit" (hud "10_TheHermit", tarot), pill effect 3 "Bad Trip" (class 3-) */
+    place(0x73f8b4, f_card_cfg); place(0x73f88c, f_pill_cfg);
+    static unsigned long card_vec[6], pill_vec[4];
+    *(unsigned long **) (manager + 0x55f30 + 0x48) = card_vec; *(unsigned long **) (manager + 0x55f30 + 0x50) = card_vec + 6;
+    *(unsigned long **) (manager + 0x55f30 + 0x60) = pill_vec; *(unsigned long **) (manager + 0x55f30 + 0x68) = pill_vec + 4;
+    *(int *) (card5 + 0) = 5; memcpy(card5 + 0x08, "The Hermit", 10); card5[0x08 + 23] = 10;
+    memcpy(card5 + 0x38, "10_TheHermit", 12); card5[0x38 + 23] = 12; *(int *) (card5 + 0x58) = 0;
+    *(int *) (pill3 + 0) = 3; memcpy(pill3 + 0x08, "Bad Trip", 8); pill3[0x08 + 23] = 8;
+    pill3[0x4c] = 3; pill3[0x4d] = 2;
     /* seeds: start seed 12345, seed effect 10 in a one-node set */
     *(unsigned *) (game + 0x25d40 + 4) = 12345;
     static unsigned char node[0x20];
@@ -168,6 +274,25 @@ int main(int argc, char **argv) {
     luaport_hooks_ready(1);
     shim_lua_setup(dir);
 
+    /* the load-all's end: the content/ of the Lua mods through the (fake) loaders */
+    place(0x73857c, f_load_items); place(0x782360, f_load_entities);
+    unsigned long ent_map_size = *(unsigned long *) (manager + 0x56150 + 0x10);
+    luaport_content_load((unsigned long) manager);
+    luaport_content_itempools(0x4242, f_read_pools);
+    char expect[200];
+    CHECK(nloads == 3, "content: %d loader calls", nloads);
+    snprintf(expect, sizeof(expect), "items %lx port_luacontent/0/items.xml mod", (unsigned long) manager + 0x55f30);
+    CHECK(nloads > 0 && !strcmp(loads[0], expect), "content items call: %s", loads[0]);
+    snprintf(expect, sizeof(expect), "entities %lx port_luacontent/0/entities2.xml mod", (unsigned long) manager + 0x56150);
+    CHECK(nloads > 1 && !strcmp(loads[1], expect), "content entities call: %s", loads[1]);
+    CHECK(nloads > 2 && !strcmp(loads[2], "pools 4242 port_luacontent/0/itempools.xml add"), "content pools call: %s", loads[2]);
+    CHECK(npack == 9 && !strcmp(pack_paths[0], "port_luacontent/0/items.xml") && !strcmp(pack_paths[2], "resources/data/port_luacontent/0/items.xml"),
+          "content: %d table rows, first %s", npack, pack_paths[0]);
+    CHECK(load_mod_arg && *(unsigned long *) (load_mod_arg + 0x108) == load_mod_arg + 0x110
+          && *(unsigned long *) (load_mod_arg + 0x120) == load_mod_arg + 0x128 && *(unsigned long *) (load_mod_arg + 0x110) == 0,
+          "content: the mod entry's maps are not empty std::maps");
+    *(unsigned long *) (manager + 0x56150 + 0x10) = ent_map_size;
+
     { extern int luaport_run_continued; luaport_run_continued = 1; }   /* the run came from Continue */
     for (int i = 0; i < 5; i++) frame();
     luaport_on_cache((unsigned long) players[0], 1);       /* CACHE_DAMAGE */
@@ -175,7 +300,9 @@ int main(int argc, char **argv) {
     int col_true = luaport_on_collision(LUACB_PRE_PLAYER_COLLISION, (unsigned long) players[0], (unsigned long) ents[0], 0);
     int pre_use_block = luaport_on_use(LUACB_PRE_USE_ITEM, (unsigned long) players[0], 45, 4, 0, 0);
     int pre_use_free = luaport_on_use(LUACB_PRE_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
-    luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
+    int use_plain = luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 105, 4, 0, 0);
+    int use_table = luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 107, 4, 0, 0);
+    int use_anim = luaport_on_use(LUACB_USE_ITEM, (unsigned long) players[0], 108, 4, 0, 0);
     luaport_on_use(LUACB_USE_CARD, (unsigned long) players[0], 1, 0, -1, 0);
     luaport_on_use(LUACB_USE_PILL, (unsigned long) players[0], 2, 0, -1, 3);
     int st = 5, sv = 100, ss = 1; unsigned sseed = 7; float spos[2] = { 10, 20 }, svel[2] = { 0, 0 };
@@ -228,6 +355,11 @@ int main(int argc, char **argv) {
     CHECK(*(int *) (players[0] + 0x16e0) == 6, "AddCoins: %d", *(int *) (players[0] + 0x16e0));
     CHECK(*(int *) (players[0] + 0x16c4) == 2, "AddSoulHearts: %d", *(int *) (players[0] + 0x16c4));
     CHECK(col_nil == -1 && col_true == 1, "PRE_*_COLLISION results: %d %d", col_nil, col_true);
+    CHECK(strcmp(fortune_seen, "short line|a line longer than twenty-two bytes") == 0, "ShowFortuneText: %s", fortune_seen);
+    CHECK(grid_hurts == 3 && grid_destroys == 10, "GridEntity Hurt/Destroy: %d %d", grid_hurts, grid_destroys);
+    CHECK(*(int *) (rock20 + 0x10) == 4, "GridEntity.State write");
+    CHECK(use_plain == -1 && use_table == (LUAUSE_SET | LUAUSE_TABLE | LUAUSE_REMOVE)
+          && use_anim == (LUAUSE_SET | LUAUSE_ANIM), "USE_ITEM results: %d %d %d", use_plain, use_table, use_anim);
     CHECK(pre_use_block == 1 && pre_use_free == -1, "PRE_USE_ITEM results: %d %d", pre_use_block, pre_use_free);
     CHECK(swapped == 1 && st == 5 && sv == 350 && ss == 2 && sseed == 7, "PRE_ENTITY_SPAWN swap: %d %d.%d.%d seed %u", swapped, st, sv, ss, sseed);
     CHECK(kept == 0 && sv2 == 20 && sseed2 == 9, "PRE_ENTITY_SPAWN kept: %d %d", kept, sv2);
@@ -254,6 +386,10 @@ int main(int argc, char **argv) {
     CHECK(strstr(log, "mod loaded: a_basic"), "a_basic not loaded");
     CHECK(strstr(log, "mod FAILED: b_broken"), "b_broken failure not reported");
     CHECK(!strstr(log, "c_disabled"), "c_disabled should be skipped");
+    CHECK(strstr(log, "content: d_content/content/items.xml loaded") && strstr(log, "content: 1 new entity type(s)"), "content/ not logged");
+    CHECK(strstr(log, "mod loaded: d_content"), "d_content not loaded");
+    CHECK(strstr(log, "[installed-test] ran from mods/") && strstr(log, "mod loaded: e_installed"), "a mod on in mods/mods.txt did not run");
+    CHECK(!strstr(log, "f_turned_off"), "a mod off in mods/mods.txt ran");
     CHECK(strstr(log, "[a_basic-test] OK"), "the test mod's own checks did not all pass");
     CHECK(strstr(log, "callback 21 never fires here"), "unsupported callback not logged");
     printf("\n----- lua-log.txt -----\n%s-----\n", log);

@@ -1313,6 +1313,61 @@ static void index_mod(umod_t *m) {
     if (nl) NOTE("%s: settings' layers in use: %s", m->id, m->layers);
 }
 
+/*
+ * THE LUA MODS' RESOURCES (lua-layer, 04.12.2026; the owner: "luamods should load resources
+ * too"). A PC mod copied whole into <config>/luamods/<folder>/ - main.lua and its resources -
+ * is served as on the PC: its resources-dlc3/, resources/ and language folders go into this
+ * run's index through index_root, as a mod's do, AFTER every mod of mods/ (those are the
+ * stronger, and an installed copy of the same mod answers for it). The folders the Lua layer
+ * runs are the ones indexed: a main.lua at the top, no disable.it, not "data" (the mods' saves);
+ * in name order, as lua_port.c loads them. Their owner ids are "lua-<folder>" (the guard's
+ * notes are files named after the owner). Their content/ XML is not merged here: the Lua layer
+ * hands it to the game's own mod-aware loaders, as the PC does (lua/src/lua_content.c); content.c
+ * keeps merging the content/ of mods/.
+ */
+static int g_mod_owners;                     /* the owners of mods/ (the list's); the Lua mods' follow them */
+static int name_cmp(const void *a, const void *b) { return strcmp((const char *) a, (const char *) b); }
+static void index_lua_mods(const char *config_dir) {
+    char dir[600];
+    snprintf(dir, sizeof(dir), "%s/luamods", config_dir);
+    DIR *d = opendir(dir);
+    if (!d) return;
+    static char names[MODS_MAX][ID_MAX];
+    int n = 0;
+    struct dirent *e;
+    while ((e = readdir(d)) && n < MODS_MAX) {
+        if (e->d_name[0] == '.' || !strcmp(e->d_name, "data") || strlen(e->d_name) + 4 >= ID_MAX) continue;
+        snprintf(names[n++], ID_MAX, "%s", e->d_name);
+    }
+    closedir(d);
+    qsort(names, (size_t) n, sizeof(names[0]), name_cmp);
+    static umod_t scratch;
+    for (int i = 0; i < n && g_owners < MODS_MAX; i++) {
+        char base[768];
+        struct stat st;
+        snprintf(base, sizeof(base), "%s/%s", dir, names[i]);
+        if (stat(base, &st) || !S_ISDIR(st.st_mode) || !has_mark(base, "main.lua") || has_mark(base, "disable.it")) continue;
+        int k = find_mod(names[i]);
+        if (k >= 0 && g_mods[k].indexed) continue;  /* installed with ADD MOD as well: that copy answers */
+        memset(&scratch, 0, sizeof(scratch));
+        snprintf(scratch.id, sizeof(scratch.id), "lua-%s", names[i]);
+        int owner = g_owners++;
+        snprintf(g_owner[owner], sizeof(g_owner[0]), "%s", scratch.id);
+        index_root(base, &scratch, owner);
+        __android_log_print(ANDROID_LOG_INFO, "isaac", "usermods: luamods/%s: %d resource file(s) indexed", names[i], scratch.files);
+        NOTE("luamods/%s: %d resource file(s) indexed (after the mods of mods/)", names[i], scratch.files);
+    }
+}
+
+/*
+ * lua_content.c asks before it loads a Lua mod's content/: a folder installed with ADD MOD as
+ * well is that copy's (content.c merges its content/), so loading it twice is refused.
+ */
+int shim_usermods_lua_shadowed(const char *folder) {
+    int k = folder ? find_mod(folder) : -1;
+    return k >= 0 && g_mods[k].indexed;
+}
+
 /* the mod's file under this key, refused by the guard or not */
 static ufile_t *find_key(const char *set, const char *path) {
     char key[1280];
@@ -5708,6 +5763,8 @@ void shim_usermods_setup(const char *config_dir) {
 #endif
     read_list();
     for (int i = 0; i < g_count; i++) if (g_mods[i].on) index_mod(&g_mods[i]);
+    g_mod_owners = g_owners;
+    index_lua_mods(config_dir);
     /* this run's index is built: the restart owed is worked out against it from now on (THE RESTART OWED) */
     g_setup_done = 1;
     g_owed_disk = 0;
@@ -5821,7 +5878,7 @@ int shim_usermods_bare(int i) {
 /* the ids a start would index, in their order: n of them - against this run's index */
 static int differs_from_index(char (*ids)[ID_MAX], int n) {
     if (n > MODS_MAX) n = MODS_MAX;                 /* index_mod takes MODS_MAX owners at most */
-    if (n != g_owners) return 1;
+    if (n != g_mod_owners) return 1;                /* the Lua mods' owners after them are no list's */
     for (int i = 0; i < n; i++) if (strcmp(ids[i], g_owner[i])) return 1;
     return 0;
 }

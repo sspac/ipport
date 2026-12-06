@@ -16,7 +16,8 @@ if [ ! -f "$OUT/luajit/src/libluajit.a" ]; then
 fi
 python3 "$LUA/tools/embed.py" "$LUA/scripts" "$OUT/lua_embedded.h"
 gcc -O1 -g -Wall -Wextra -Wno-unused-parameter -I"$HERE/include" -I"$OUT" -I"$OUT/luajit/src" \
-  "$HERE/host_test.c" "$LUA/src/lua_port.c" "$LUA/src/lua_api.c" "$OUT/luajit/src/libluajit.a" -lm -ldl -o "$OUT/host_test"
+  "$HERE/host_test.c" "$LUA/src/lua_port.c" "$LUA/src/lua_api.c" "$LUA/src/lua_content.c" "$OUT/luajit/src/libluajit.a" -lm -ldl -o "$OUT/host_test"
 rm -rf "$OUT/luamods_parent"; mkdir -p "$OUT/luamods_parent"
 cp -r "$HERE/mods" "$OUT/luamods_parent/luamods"
+cp -r "$HERE/installed" "$OUT/luamods_parent/mods"
 "$OUT/host_test" "$OUT/luamods_parent"

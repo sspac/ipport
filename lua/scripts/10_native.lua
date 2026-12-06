@@ -51,6 +51,7 @@ struct PortApi {
     int (*key_state)(int, int);
     void *(*base)(void);
     int (*continued)(void);
+    int (*pointer)(float *);
 };
 ]]
 

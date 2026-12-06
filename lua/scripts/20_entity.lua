@@ -156,7 +156,9 @@ local function class(name, parent)
         __tostring = function(self) return string.format("%s(%d.%d.%d)", name, self.Type, self.Variant, self.SubType) end,
     }
     c.ptr = ffi.typeof("struct " .. name .. " *")
+    P.pc_class(name, c.mt, methods, "struct " .. name, "struct " .. name .. " *")
     ffi.metatype("struct " .. name, c.mt)
+    P.pc_class_global(name, c.mt)
     classes[name] = c
     return c
 end
@@ -260,6 +262,54 @@ function Entity.methods.Remove(self) P.virtual(self, 0x58 / 8, "void (*)(void *)
 -- the death (0x82df94) unless slot 19 says no; NPCs override it (0x684790), as on PC.
 function Entity.methods.Kill(self) P.virtual(self, 0x50 / 8, "void (*)(void *)")(self) end
 
+-- Status effects: the game's own adders (module 0x82f000..0x830800). Each takes (entity, EntityRef *source,
+-- duration) plus a float / colour where the PC one has it; the flag word at +0x1b8 and the timers are theirs.
+local STATUS_FN = {
+    Freeze   = { 0x82f14c, "void (*)(void *, struct PortEntityRef *, int)" },
+    Poison   = { 0x82f294, "void (*)(void *, struct PortEntityRef *, int, float)" },
+    Slowing  = { 0x82f4a0, "void (*)(void *, struct PortEntityRef *, int, float *, float)" },
+    Charmed  = { 0x82f5c4, "void (*)(void *, struct PortEntityRef *, int)" },
+    Confusion = { 0x82f914, "void (*)(void *, struct PortEntityRef *, int, int)" },
+    Fear     = { 0x82fc08, "void (*)(void *, struct PortEntityRef *, int)" },
+    Burn     = { 0x82fde8, "void (*)(void *, struct PortEntityRef *, int, float)" },
+}
+local function source_ref(src)
+    local ref = ffi.new("struct PortEntityRef")
+    if src and src.Entity then ref.entity = src.Entity end
+    return ref
+end
+function Entity.methods.AddFreeze(self, src, dur) P.fn(STATUS_FN.Freeze[1], STATUS_FN.Freeze[2])(self, source_ref(src), dur or 0) end
+function Entity.methods.AddPoison(self, src, dur, dmg) P.fn(STATUS_FN.Poison[1], STATUS_FN.Poison[2])(self, source_ref(src), dur or 0, dmg or 0) end
+function Entity.methods.AddSlowing(self, src, dur, slow, color)
+    local mem = ffi.new("float[11]")
+    P.color_to_mem(mem, color or Color(1, 1, 1, 1, 0, 0, 0))
+    P.fn(STATUS_FN.Slowing[1], STATUS_FN.Slowing[2])(self, source_ref(src), dur or 0, mem, slow or 0.5)
+end
+function Entity.methods.AddCharmed(self, src, dur) P.fn(STATUS_FN.Charmed[1], STATUS_FN.Charmed[2])(self, source_ref(src), dur or 0) end
+function Entity.methods.AddConfusion(self, src, dur, ignore_bosses)
+    P.fn(STATUS_FN.Confusion[1], STATUS_FN.Confusion[2])(self, source_ref(src), dur or 0, ignore_bosses and 1 or 0)
+end
+function Entity.methods.AddFear(self, src, dur) P.fn(STATUS_FN.Fear[1], STATUS_FN.Fear[2])(self, source_ref(src), dur or 0) end
+function Entity.methods.AddBurn(self, src, dur, dmg) P.fn(STATUS_FN.Burn[1], STATUS_FN.Burn[2])(self, source_ref(src), dur or 0, dmg or 0) end
+
+-- derived from the measured fields
+function Entity.methods.AddVelocity(self, v) self.Velocity = self.Velocity + v end
+function Entity.methods.HasFullHealth(self) return self.HitPoints >= self.MaxHitPoints end
+function Entity.methods.AddHealth(self, amount) self.HitPoints = math.min(self.MaxHitPoints, self.HitPoints + amount) end
+function Entity.methods.Die(self) self:Kill() end
+function Entity.methods.GetColor(self) return self:GetSprite().Color end
+function Entity.methods.SetSpriteFrame(self, anim, frame) self:GetSprite():SetFrame(anim, frame) end
+
+-- the parent chain (+0x390, the same walk the status adders at 0x82f0fc make)
+function Entity.methods.GetLastParent(self)
+    local e, n = self, 0
+    while e._parent ~= nil and n < 64 do e = P.entity(e._parent); n = n + 1 end
+    return e
+end
+function Entity.methods.HasCommonParentWithEntity(self, other)
+    return other ~= nil and P.addr(ffi.cast("void *", self:GetLastParent())) == P.addr(ffi.cast("void *", other:GetLastParent()))
+end
+
 -- the casts
 function Entity.methods.ToPlayer(self) return self.Type == 1 and cast("EntityPlayer", self) or nil end
 function Entity.methods.ToTear(self) return self.Type == 2 and cast("EntityTear", self) or nil end
@@ -292,6 +342,7 @@ local ref_mt = { __index = function(r, k)
     if e and (k == "Type" or k == "Variant" or k == "SpawnerType" or k == "Position" or k == "Velocity") then return e[k] end
     return nil
 end }
+ref_mt.__type = "EntityRef"
 function EntityRef(e) return setmetatable({ Entity = e }, ref_mt) end
 P.ref = EntityRef
 
@@ -300,8 +351,12 @@ P.ref = EntityRef
 local Player = class("EntityPlayer", Entity)
 plain(Player, PLAYER_FIELDS)
 bool_field(Player, "CanFly", "_canfly")
-function Player.get.TearFlags(self) return self._tearflags_lo end              -- low half of the 128-bit set
-function Player.set.TearFlags(self, v) self._tearflags_lo = v end
+-- the 128-bit set (low half +0x1858, high half +0x1860), as PC's BitSet128
+function Player.get.TearFlags(self) return BitSet128(self._tearflags_lo, self._tearflags_hi) end
+function Player.set.TearFlags(self, v)
+    if type(v) == "number" then self._tearflags_lo, self._tearflags_hi = v, 0
+    else self._tearflags_lo, self._tearflags_hi = v.L, v.H end
+end
 function Player.get.FireDelay(self) return P.missing_fn("EntityPlayer.FireDelay")() end
 function Player.methods.GetPlayerType(self) return self._playertype end
 function Player.methods.GetName(self) return P.missing_fn("EntityPlayer:GetName")() end
@@ -319,7 +374,31 @@ function Player.methods.HasTrinket(self, id) return self._trinket0 % 0x8000 == i
 function Player.methods.GetTrinketMultiplier(self, id) return api.trinket_mult(self, id) end
 function Player.methods.AddCard(self, id) api.add_card(self, id) end
 function Player.methods.GetCard(self, slot) if (slot or 0) == 0 then return self._pocket0 end; return P.missing_fn("EntityPlayer:GetCard(slot>0)")() end
-function Player.methods.GetActiveItem(self, slot) if (slot or 0) == 0 then return self._active0 end; return P.missing_fn("EntityPlayer:GetActiveItem(slot>0)")() end
+-- active slots (eid.c / spawner_stats.c): 4 records of 0x1c bytes from +0x1964: +0 item id, +4 charge, +8 battery charge
+local function active_slot(self, slot)
+    slot = slot or 0
+    if slot < 0 or slot > 3 then return nil end
+    return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x1964 + slot * 0x1c)
+end
+function Player.methods.GetActiveItem(self, slot) local a = active_slot(self, slot); return a and a[0] or 0 end
+function Player.methods.GetActiveCharge(self, slot) local a = active_slot(self, slot); return a and a[1] or 0 end
+function Player.methods.GetBatteryCharge(self, slot) local a = active_slot(self, slot); return a and a[2] or 0 end
+function Player.methods.SetActiveCharge(self, charge, slot) local a = active_slot(self, slot); if a and a[0] > 0 then a[1] = charge end end
+function Player.methods.DischargeActiveItem(self, slot) local a = active_slot(self, slot); if a then a[1] = 0; a[2] = 0 end end
+-- the game's own full recharge (0x504f64: player, slot, force)
+function Player.methods.FullCharge(self, slot, force)
+    local a = active_slot(self, slot)
+    if a == nil or a[0] <= 0 then return false end
+    P.fn(0x504f64, "void (*)(void *, int, int)")(self, slot or 0, force and 1 or 0)
+    return true
+end
+-- using things: the game's own functions (measured, lua_hooks.c), so MC_PRE_USE / MC_USE callbacks run as on PC
+function Player.methods.UseActiveItem(self, id, flags, slot, var)
+    if type(flags) == "boolean" then flags = flags and 0 or 1 end   -- the old (item, showAnim, ...) form: USE_NOANIM = 1
+    P.fn(0x580a28, "void (*)(void *, int, int, int, int)")(self, id, flags or 0, slot or -1, var or 0)
+end
+function Player.methods.UseCard(self, id, flags) P.fn(0x54338c, "void (*)(void *, int, int)")(self, id, flags or 0) end
+function Player.methods.UsePill(self, effect, color, flags) P.fn(0x53c15c, "void (*)(void *, int, int, int)")(self, effect, color or 0, flags or 0) end
 function Player.methods.AddCacheFlags(self, f) self._cacheflags = bor(self._cacheflags, f) end
 function Player.methods.EvaluateItems(self) api.evaluate_items(self) end
 function Player.methods.GetMaxHearts(self) return self._maxhearts end
@@ -331,12 +410,39 @@ function Player.methods.AddHearts(self, n) api.add_hearts(self, 1, n) end
 function Player.methods.AddSoulHearts(self, n) api.add_hearts(self, 2, n) end
 function Player.methods.AddBlackHearts(self, n) api.add_hearts(self, 3, n) end
 function Player.methods.AddBoneHearts(self, n) api.add_hearts(self, 4, n) end
+-- eternal (+0x16c0, two make a max heart: 0x4f0590) and broken hearts (+0x16cc, capped at 8: 0x4f09c8), measured
+function Player.methods.AddEternalHearts(self, n) P.fn(0x4f0590, "void (*)(void *, int)")(self, n) end
+function Player.methods.AddBrokenHearts(self, n) P.fn(0x4f09c8, "void (*)(void *, int)")(self, n) end
+function Player.methods.GetEternalHearts(self) return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x16c0)[0] end
+-- blue flies (0x4f07bc: player, count, pos*, target; spawns 3.43, counter +0x16e4, doubled by item 0x5e) and
+-- the blue spider (0x551880: player, pos*; spawns 3.73, counter +0x16e8); both return the new familiar
+local function vec2(v) local f = ffi.new("float[2]"); f[0], f[1] = v.X, v.Y; return f end
+function Player.methods.AddBlueFlies(self, count, pos, target)
+    local r = P.fn(0x4f07bc, "void *(*)(void *, int, float *, void *)")(self, count or 1, vec2(pos or self.Position), target)
+    return r ~= nil and cast("EntityFamiliar", r) or nil
+end
+function Player.methods.AddBlueSpider(self, pos)
+    local r = P.fn(0x551880, "void *(*)(void *, float *)")(self, vec2(pos or self.Position))
+    return r ~= nil and cast("EntityFamiliar", r) or nil
+end
+-- item wisp (0x5943cc: player, item id, pos*, add to orbit); the game's callers pass the player's own position
+function Player.methods.AddItemWisp(self, id, pos, orbit)
+    local r = P.fn(0x5943cc, "void *(*)(void *, int, float *, int)")(self, id, vec2(pos or self.Position), (orbit == nil or orbit) and 1 or 0)
+    return r ~= nil and cast("EntityFamiliar", r) or nil
+end
+function Player.methods.GetBrokenHearts(self) return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x16cc)[0] end
 function Player.methods.GetNumCoins(self) return self._coins end
 function Player.methods.GetNumBombs(self) return self._bombs end
 function Player.methods.GetNumKeys(self) return self._keys end
 function Player.methods.AddCoins(self, n) api.add_counter(self, 0, n) end
 function Player.methods.AddBombs(self, n) api.add_counter(self, 1, n) end
 function Player.methods.AddKeys(self, n) api.add_counter(self, 2, n) end
+-- the movement actions (left 0, right 1, up 2, down 3) read analog (the touch stick's deflection)
+function Player.methods.GetMovementInput(self)
+    local c = self.ControllerIndex
+    local function v(a) return Input.GetActionValue(a, c) end
+    return Vector(v(1) - v(0), v(3) - v(2))
+end
 function Player.methods.GetSoulCharge(self) return self._soulcharge end
 function Player.methods.GetBloodCharge(self) return self._bloodcharge end
 function Player.methods.Teleport(self, pos) api.teleport(self, pos.X, pos.Y) end

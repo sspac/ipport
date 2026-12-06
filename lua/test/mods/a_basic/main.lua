@@ -41,6 +41,50 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     if frames == 2 then
         local p = Isaac.GetPlayer(0)
         check(p ~= nil, "GetPlayer")
+        -- the PC binding's class view (MinimapAPI InstanceOf, save manager __type)
+        local function instance_of(o, class) local mc = getmetatable(class); return mc ~= nil and mc.__class == getmetatable(o) end
+        check(type(Vector(1, 2)) == "userdata" and type(p) == "userdata", "type() of API objects")
+        check(instance_of(Vector(1, 2), Vector) and not instance_of(p, Vector), "InstanceOf Vector")
+        check(getmetatable(p).__type == "EntityPlayer" and getmetatable(p).__type:find("Entity") ~= nil, "__type of a player")
+        check(instance_of(p, EntityPlayer) and type(getmetatable(EntityPlayer).__class.AddCoins) == "function", "EntityPlayer class")
+        check(getmetatable(Vector(0, 0)).__type == "Vector" and getmetatable(RNG()).__type == "RNG", "__type of values")
+        check(getmetatable(Game():GetLevel()).__type == "Level" and getmetatable(Level).__class == getmetatable(Game():GetLevel()), "Level class")
+        check(type(getmetatable(Level).__class.GetStage) == "function", "Level methods off the class")
+        check(getmetatable({}) == nil and type({}) == "table", "plain tables untouched")
+        check(REPENTANCE == true, "REPENTANCE")
+        check(Isaac.GetEntityTypeByName("Pooter") == 14 and Isaac.GetEntityVariantByName("Pooter") == 1
+            and Isaac.GetEntityTypeByName("Gaper") == 10 and Isaac.GetEntityTypeByName("Nobody") == 0
+            and Isaac.GetEntityVariantByName("Nobody") == -1, "entity names")
+        check(Input.IsButtonPressed(Controller.BUTTON_A, 1) and not Input.IsButtonPressed(Controller.BUTTON_B, 1)
+            and Input.IsButtonTriggered(Controller.BUTTON_START, 1) and not Input.IsButtonTriggered(Controller.BUTTON_A, 1)
+            and not Input.IsButtonPressed(Controller.BUTTON_A, 2), "pad buttons")
+        local spr = Sprite()
+        local col = Color(0.5, 1, 1, 0.75, 0.25, 0, 0); col:SetColorize(1, 0, 0, 0.5)
+        spr.Color = col
+        local back = spr.Color
+        check(back.R == 0.5 and back.A == 0.75 and back.RO == 0.25 and back:GetColorize().A == 0.5 and back == col, "Sprite.Color")
+        check(Game():IsPaused() == true and Game():GetRoom():GetFrameCount() == 120 - 20, "IsPaused, Room:GetFrameCount")
+        check(Game():GetRoom():GetBossID() == 55 and Isaac.GetChallenge() == 12, "Room:GetBossID, GetChallenge")
+        check(math.abs(Options.MapOpacity - 0.75) < 1e-6 and math.abs(Options.HUDOffset - 0.5) < 1e-6, "Options read")
+        Options.MapOpacity = 0.5
+        check(math.abs(Options.MapOpacity - 0.5) < 1e-6 and Options.DebugConsoleEnabled == false, "Options write")
+        -- custom callbacks with a string id, GetCallbacks and __matchParams (PC scripts/main.lua)
+        local got = {}
+        mod:AddCallback("A_BASIC_CUSTOM", function(_, x) got[#got + 1] = "a" .. x end)
+        mod:AddPriorityCallback("A_BASIC_CUSTOM", -1, function(_, x) got[#got + 1] = "b" .. x end, 7)
+        Isaac.RunCallback("A_BASIC_CUSTOM", 1)
+        Isaac.RunCallbackWithParam("A_BASIC_CUSTOM", 8, 2)
+        check(table.concat(got, ",") == "b1,a1,a2", "string callback ids " .. table.concat(got, ","))
+        local cbs = Isaac.GetCallbacks("A_BASIC_CUSTOM")
+        check(#cbs == 2 and cbs[1].Priority == -1 and cbs[1].Param == 7 and cbs[2].Param == -1 and cbs[2].Mod == mod
+            and type(cbs[2].Function) == "function", "GetCallbacks entries")
+        check(next(Isaac.GetCallbacks("A_BASIC_NONE")) == nil, "GetCallbacks of nothing")
+        setmetatable(Isaac.GetCallbacks("A_BASIC_M", true), { __matchParams = function(a, b) return a == nil or b == nil or a[1] == b[1] end })
+        local mhits = 0
+        mod:AddCallback("A_BASIC_M", function() mhits = mhits + 1 end, { 3 })
+        Isaac.RunCallbackWithParam("A_BASIC_M", { 3 }); Isaac.RunCallbackWithParam("A_BASIC_M", { 4 })
+        check(mhits == 1, "__matchParams")
+        table.sort(Isaac.GetCallbacks(ModCallbacks.MC_POST_UPDATE), function(a, b) return a.Priority < b.Priority end)
         check(p:GetPlayerType() == 0, "GetPlayerType")
         check(p:HasCollectible(7) and not p:HasCollectible(8), "HasCollectible")
         check(p:GetNumCoins() == 5, "GetNumCoins")
@@ -105,6 +149,38 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
     check(d and d.GridIndex == 84 and d.SafeGridIndex == 84 and d.Data.Type == RoomType.ROOM_DEFAULT
           and d.Data.Shape == RoomShape.ROOMSHAPE_1x1, "GetCurrentRoomDesc")
     check(Game():GetLevel():GetRooms().Size == 2, "GetRooms")
+    check(CollectibleType.COLLECTIBLE_SAD_ONION == 1 and Challenge.CHALLENGE_NULL == 0
+          and UseFlag.USE_NOANIM == 1 and EntityFlag.FLAG_FRIENDLY == 1 << 29 and Card.CARD_HERMIT == 10, "enums")
+    local tf = TearFlags.TEAR_SPECTRAL | TearFlags.TEAR_HOMING
+    check(tf & TearFlags.TEAR_HOMING == TearFlags.TEAR_HOMING and tf & TearFlags.TEAR_PIERCING == TearFlags.TEAR_NORMAL
+          and (TEARFLAG(70) | tf) & TEARFLAG(70) == TEARFLAG(70), "BitSet128")
+    do
+        local pl = Isaac.GetPlayer(0)
+        pl.TearFlags = pl.TearFlags | TearFlags.TEAR_HOMING | TEARFLAG(70)
+        check(pl.TearFlags & TearFlags.TEAR_HOMING == TearFlags.TEAR_HOMING and pl.TearFlags & TEARFLAG(70) == TEARFLAG(70), "player TearFlags")
+        pl.TearFlags = TearFlags.TEAR_NORMAL
+    end
+    check(Game():IsGreedMode() == true and Game():GetLevel():GetAbsoluteStage() == 2 * Game():GetLevel():GetStage() - 1
+          and Isaac.GetChallenge() == 12, "greed / absolute stage / challenge")
+    local room = Game():GetRoom()
+    local rock = room:GetGridEntity(20)
+    check(rock and rock:GetType() == GridEntityType.GRID_ROCK and rock:GetGridIndex() == 20 and rock.State == 1
+          and rock.Desc.Type == 2 and room:GetGridEntity(21) == nil and room:GetGridEntity(999) == nil, "GetGridEntity")
+    local gp = room:GetGridPosition(20)
+    check(rock.Position.X == gp.X and gp.X == 40 + 5 * 40 and gp.Y == 120 + 1 * 40, "grid position")
+    rock:Hurt(3); rock:Destroy(true); rock.State = 4
+    local door = room:GetDoor(DoorSlot.UP0)
+    check(door and door.Slot == 1 and door.TargetRoomIndex == 71 and door.TargetRoomType == RoomType.ROOM_TREASURE
+          and door.CurrentRoomType == RoomType.ROOM_DEFAULT and door.Direction == Direction.UP
+          and room:GetDoor(0) == nil and rock:ToDoor() == nil and room:GetGridEntity(7):ToDoor() == door
+          and room:GetDoorSlotPosition(1).X == 40 + 7 * 40, "GetDoor")
+    local lv = Game():GetLevel()
+    local r71 = lv:GetRoomByIdx(71)
+    check(r71 and r71.ListIndex == 1 and r71.GridIndex == 71 and r71.DisplayFlags == 5 and r71.VisitedCount == 2
+          and lv:GetRoomByIdx(lv:GetCurrentRoomIndex()).ListIndex == 0 and lv:GetRoomByIdx(-100).GridIndex == 84
+          and lv:GetRoomByIdx(5).ListIndex == nil, "GetRoomByIdx by grid index")
+    r71.DisplayFlags = 1
+    check(lv:GetRoomByIdx(71).DisplayFlags == 1, "DisplayFlags write")
 end)
 mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function() new_levels = new_levels + 1; order[#order + 1] = "level" end)
 mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function() order[#order + 1] = "started" end)
@@ -131,6 +207,8 @@ mod:AddCallback(ModCallbacks.MC_PRE_USE_ITEM, function(_, item, rng, p, flags, s
 end, 45)
 mod:AddCallback(ModCallbacks.MC_USE_ITEM, function(_, item, rng, p, flags, slot) used[#used + 1] = "item" .. item end, 105)
 mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() error("filtered: not item 105") end, 106)
+mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() return {Discharge = false, Remove = true} end, 107)
+mod:AddCallback(ModCallbacks.MC_USE_ITEM, function() return true end, 108)
 mod:AddCallback(ModCallbacks.MC_USE_CARD, function(_, card, p, flags) used[#used + 1] = "card" .. card end)
 mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect, p, flags) used[#used + 1] = "pill" .. effect end, 2)
 mod:AddCallback(ModCallbacks.MC_PRE_ENTITY_SPAWN, function(_, t, v, st, pos, vel, spawner, seed)
@@ -177,8 +255,16 @@ do
     check(item and item.Name == "The Sad Onion" and item.Quality == 1 and item.ShopPrice == 15, "ItemConfig item")
     check(item:IsCollectible() and item:HasTags(ItemConfig.TAG_TEARS_UP) and item:HasTags(ItemConfig.TAG_NO_EDEN)
         and not item:HasTags(ItemConfig.TAG_QUEST), "ItemConfigItem tags")
+    check(Isaac.GetItemIdByName("The Sad Onion") == 1 and Isaac.GetItemIdByName("nope") == -1, "GetItemIdByName")
+    local card = Isaac.GetItemConfig():GetCard(5)
+    check(card and card.Name == "The Hermit" and card:IsCard() and not card:IsRune()
+        and Isaac.GetCardIdByName("10_TheHermit") == 5 and Isaac.GetCardIdByName("The Hermit") == 5, "card config")
+    local pill = Isaac.GetItemConfig():GetPillEffect(3)
+    check(pill and pill.EffectClass == 3 and pill.EffectSubClass == 2 and Isaac.GetPillEffectByName("Bad Trip") == 3, "pill config")
     check(Isaac.GetItemConfig():GetCollectible(2) == nil and Isaac.GetItemConfig():GetCollectibles().Size == 2, "ItemConfig list")
     check(Game():GetItemPool():GetCollectible(0, true, 5) == 33, "ItemPool:GetCollectible")
+    Game():GetHUD():ShowFortuneText("short line", "a line longer than twenty-two bytes")
+    check(Game():GetItemPool():GetPoolForRoom(2, 1) == 1 and Game():GetItemPool():GetPoolForRoom(40, 1) == -1, "GetPoolForRoom")
     local sd = Game():GetSeeds()
     -- expected strings from the game's own 0x5722c4 run in an emulator
     check(sd:GetStartSeed() == 12345 and sd:GetStartSeedString() == "B91Y 9THH", "Seeds start " .. sd:GetStartSeedString())
@@ -214,3 +300,60 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
         else Isaac.DebugString("[a_basic-test] FAILED: " .. table.concat(errors, "; ")) end
     end
 end)
+
+-- smaller PC API pieces
+assert(type(GetPtrHash) == "function" and GetPtrHash(Isaac.GetPlayer(0)) == GetPtrHash(Isaac.GetPlayer(0)) and GetPtrHash(Isaac.GetPlayer(0)) ~= 0, "GetPtrHash")
+assert(Isaac.GetSoundIdByName("Boom") == 1 and Isaac.GetSoundIdByName("Nope") == -1, "GetSoundIdByName")
+assert(Game().ScreenShakeOffset.X == 0, "ScreenShakeOffset")
+assert(Input.GetMousePosition().X == 100 and Input.GetMousePosition().Y == 50, "GetMousePosition")
+assert(Input.IsMouseBtnPressed(0) and not Input.IsMouseBtnPressed(1), "mouse button")
+local mv = Isaac.GetPlayer(0):GetMovementInput()
+assert(mv.X == 0.5 and mv.Y == -1, "GetMovementInput " .. tostring(mv))
+assert(type(Game():GetLevel():IsAscent()) == "boolean" and type(Game():GetRoom():IsMirrorWorld()) == "boolean", "ascent / mirror")
+
+-- ascent byte and mirror dimension
+assert(Game():GetLevel():IsAscent() == false and Game():GetRoom():IsMirrorWorld() == false, "ascent / mirror off")
+
+-- status-effect adders exist on every entity (the game's own functions run on the device)
+do
+    local e = Isaac.GetPlayer(0)
+    for _, n in ipairs({ "AddItemWisp", "GetLastParent", "HasCommonParentWithEntity", "AddVelocity", "HasFullHealth", "AddHealth", "Die", "GetColor", "SetSpriteFrame", "UseActiveItem", "UseCard", "UsePill", "FullCharge", "GetActiveCharge", "GetBatteryCharge", "SetActiveCharge", "DischargeActiveItem", "AddBlueFlies", "AddBlueSpider", "AddEternalHearts", "AddBrokenHearts", "GetEternalHearts", "GetBrokenHearts", "AddFreeze", "AddPoison", "AddSlowing", "AddCharmed", "AddConfusion", "AddFear", "AddBurn" }) do
+        assert(type(e[n]) == "function", "missing Entity:" .. n)
+    end
+end
+
+-- derived room geometry exists and is self-consistent
+do
+    local room = Game():GetRoom()
+    for _, n in ipairs({ "GetTopLeftPos", "GetBottomRightPos", "IsLShapedRoom", "IsPositionInRoom", "GetClampedPosition", "GetClampedGridIndex", "GetAliveEnemiesCount" }) do
+        assert(type(room[n]) == "function", "missing Room:" .. n)
+    end
+end
+
+-- ids by name: an unknown name is -1; a vanilla curse name maps to the PC id (bit index + 1)
+assert(Isaac.GetMusicIdByName("No Such Track") == -1, "GetMusicIdByName unknown")
+assert(Isaac.GetCurseIdByName("No Such Curse") == -1, "GetCurseIdByName unknown")
+assert(Isaac.GetCurseIdByName("Curse of the Unknown") == 4, "GetCurseIdByName vanilla")
+
+-- sprite state readers exist
+do
+    local sp = Sprite()
+    for _, n in ipairs({ "GetAnimation", "GetOverlayAnimation", "IsPlaying", "IsOverlayPlaying", "IsFinished", "IsOverlayFinished", "GetOverlayFrame", "Stop" }) do
+        assert(type(sp[n]) == "function", "missing Sprite:" .. n)
+    end
+end
+
+-- derived Level / Game / Isaac helpers
+do
+    local lvl = Game():GetLevel()
+    for _, n in ipairs({ "GetRoomCount", "GetCurrentRoom", "IsAltStage" }) do assert(type(lvl[n]) == "function", "missing Level:" .. n) end
+    assert(Game():GetNearestPlayer(Vector(0, 0)) ~= nil, "GetNearestPlayer")
+    for _, n in ipairs({ "ScreenToWorld", "WorldToScreenDistance", "ScreenToWorldDistance", "GetTime", "CountEnemies" }) do assert(type(Isaac[n]) == "function", "missing Isaac." .. n) end
+end
+
+-- Seeds helpers
+do
+    local sd = Game():GetSeeds()
+    assert(sd:IsStringValidSeed("ABCD EFGH") == true and sd:IsStringValidSeed("ABCD EFGI") == false and sd:IsStringValidSeed("ABC") == false, "IsStringValidSeed")
+    assert(type(sd:CountSeedEffects()) == "number", "CountSeedEffects")
+end

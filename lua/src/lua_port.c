@@ -296,7 +296,8 @@ int luaport_on_use(int cb, unsigned long player, int id, int flags, int slot, in
     lua_pushinteger(L, slot);
     lua_pushinteger(L, extra);
     if (!call_ref(r_use, 6, 1)) return -1;
-    int r = lua_isboolean(L, -1) ? lua_toboolean(L, -1) : -1;
+    int r = lua_isboolean(L, -1) ? lua_toboolean(L, -1)
+          : lua_isnumber(L, -1) ? (int) lua_tointeger(L, -1) : -1;   /* USE_ITEM: a LUAUSE_* code */
     lua_pop(L, 1);
     return r;
 }

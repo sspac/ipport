@@ -6,6 +6,53 @@ local sqrt, atan2, cos, sin, rad, deg = math.sqrt, math.atan2 or math.atan, math
 
 ffi.cdef[[ struct Vector { float X, Y; }; ]]
 
+-- ---------- the PC binding's view of classes ----------
+-- On PC every API object is a userdata: type() says "userdata", getmetatable(obj) is its class's
+-- metatable, whose __type is the class name, and getmetatable(<class global>).__class is that same
+-- metatable (mods test types with it: MinimapAPI's InstanceOf, the save manager's __type:find("Entity")).
+-- Here the objects are FFI cdata, which LuaJIT reports as "cdata" with the metatable "ffi"; these two
+-- wrappers answer the PC way for the types registered below. Plain tables are untouched.
+-- Some objects are Lua tables (a RoomDescriptor, Game(), the stand-in of a removed entity); their
+-- class metatables are marked here and they answer "userdata" as well. The port's own code asks
+-- P.raw_type when it needs to know what an object really is.
+local raw_type, raw_getmetatable = type, getmetatable
+local mt_of_ctype = {}                         -- [ctype id] = the class metatable
+local object_mt = setmetatable({}, { __mode = "k" })
+P.raw_type = raw_type
+function type(o)
+    local t = raw_type(o)
+    if t == "cdata" then return "userdata" end
+    if t == "table" then
+        local m = raw_getmetatable(o)
+        if m ~= nil and object_mt[m] then return "userdata" end
+    end
+    return t
+end
+function getmetatable(o)
+    if raw_type(o) == "cdata" then
+        local m = mt_of_ctype[tonumber(ffi.typeof(o))]
+        if m then return m end
+    end
+    return raw_getmetatable(o)
+end
+-- name the class metatable mt (call before ffi.metatype: an FFI metatable is not changed afterwards),
+-- let its methods be read off it as on PC, and tie the cdata types to it
+function P.pc_class(name, mt, methods, ...)
+    mt.__type = name
+    object_mt[mt] = true
+    if methods and raw_getmetatable(mt) == nil then setmetatable(mt, { __index = methods }) end
+    for i = 1, select("#", ...) do mt_of_ctype[tonumber(ffi.typeof((select(i, ...))))] = mt end
+end
+-- the class global's side: getmetatable(Class).__class is the instances' metatable
+function P.pc_class_global(gname, mt)
+    local g = rawget(_G, gname)
+    if g == nil then g = setmetatable({}, {}); rawset(_G, gname, g) end
+    local gm = raw_getmetatable(g)
+    if raw_type(gm) ~= "table" then return end
+    gm.__class = mt
+    gm.__type = gm.__type or mt.__type
+end
+
 local Vector_t
 local VectorMethods = {}
 
@@ -29,6 +76,7 @@ local vector_mt = {
     __tostring = function(a) return string.format("Vector(%g, %g)", a.X, a.Y) end,
     __len = function(a) return sqrt(a.X * a.X + a.Y * a.Y) end,
 }
+P.pc_class("Vector", vector_mt, nil, "struct Vector", "struct Vector *")
 Vector_t = ffi.metatype("struct Vector", vector_mt)
 
 function VectorMethods.Length(v) return sqrt(v.X * v.X + v.Y * v.Y) end
@@ -67,6 +115,7 @@ Vector = setmetatable({
 }, {
     __call = function(_, x, y) return Vector_t(x or 0, y or 0) end,
 })
+P.pc_class_global("Vector", vector_mt)
 Vector.Zero = Vector_t(0, 0)
 Vector.One = Vector_t(1, 1)
 P.Vector_t = Vector_t
@@ -81,7 +130,25 @@ local color_mt = {
 }
 function ColorMethods.SetTint(c, r, g, b, a) c.R, c.G, c.B, c.A = r, g, b, a end
 function ColorMethods.SetOffset(c, r, g, b) c.RO, c.GO, c.BO = r, g, b end
-function ColorMethods.Reset(c) c.R, c.G, c.B, c.A, c.RO, c.GO, c.BO = 1, 1, 1, 1, 0, 0, 0 end
+function ColorMethods.Reset(c) c.R, c.G, c.B, c.A, c.RO, c.GO, c.BO = 1, 1, 1, 1, 0, 0, 0; c._cz = nil end
+-- colorize (red, green, blue, amount): the middle four floats of the game's Color, zero by default
+function ColorMethods.SetColorize(c, r, g, b, amount) c._cz = { r or 0, g or 0, b or 0, amount or 0 } end
+function ColorMethods.GetColorize(c)
+    local z = c._cz or { 0, 0, 0, 0 }
+    return setmetatable({ R = z[1], G = z[2], B = z[3], A = z[4], RO = 0, GO = 0, BO = 0 }, getmetatable(c))
+end
+-- the game's Color in memory, 0x2c bytes: tint rgba, colorize rgba, offset rgb (bossbars.c, spawner.c)
+function P.color_from_mem(f)
+    local c = Color(f[0], f[1], f[2], f[3], f[8], f[9], f[10])
+    if f[4] ~= 0 or f[5] ~= 0 or f[6] ~= 0 or f[7] ~= 0 then c._cz = { f[4], f[5], f[6], f[7] } end
+    return c
+end
+function P.color_to_mem(f, c)
+    f[0], f[1], f[2], f[3] = c.R, c.G, c.B, c.A
+    local z = c._cz or { 0, 0, 0, 0 }
+    f[4], f[5], f[6], f[7] = z[1], z[2], z[3], z[4]
+    f[8], f[9], f[10] = c.RO, c.GO, c.BO
+end
 Color = setmetatable({
     Lerp = function(a, b, t)
         local function l(x, y) return x + (y - x) * t end
@@ -92,12 +159,16 @@ Color = setmetatable({
         return setmetatable({ R = r or 1, G = g or 1, B = b or 1, A = a or 1, RO = ro or 0, GO = go or 0, BO = bo or 0 }, color_mt)
     end,
 })
+P.pc_class("Color", color_mt, ColorMethods)
+P.pc_class_global("Color", color_mt)
 Color.Default = Color(1, 1, 1, 1, 0, 0, 0)
 
 local kcolor_mt = { __tostring = function(c) return string.format("KColor(%g, %g, %g, %g)", c.Red, c.Green, c.Blue, c.Alpha) end }
 KColor = setmetatable({}, {
     __call = function(_, r, g, b, a) return setmetatable({ Red = r or 1, Green = g or 1, Blue = b or 1, Alpha = a or 1 }, kcolor_mt) end,
 })
+P.pc_class("KColor", kcolor_mt)
+P.pc_class_global("KColor", kcolor_mt)
 KColor.White = KColor(1, 1, 1, 1)
 KColor.Black = KColor(0, 0, 0, 1)
 KColor.Red = KColor(1, 0, 0, 1)
@@ -138,6 +209,35 @@ RNG = setmetatable({}, {
         return r
     end,
 })
+P.pc_class("RNG", rng_mt, RNGMethods)
+P.pc_class_global("RNG", rng_mt)
 
 -- PC's Random(): a random unsigned int from the game's own generator.
 function Random() return P.api.random() % 4294967296 end
+
+-- ---------- BitSet128 (PC: TearFlags and the player's TearFlags field) ----------
+-- The REPENTOGON LuaJIT fork computes | & ~ ^ natively on any 16-byte struct of two 64-bit
+-- fields named L and H (lj_cdata_bs_match, lj_meta_bitop); table metamethods for those operators
+-- are only reached on x86 there, so the set is that struct. == and the l / h names come from
+-- the metatype.
+ffi.cdef("typedef struct { uint64_t L; uint64_t H; } BitSet128_t;")
+local BitSet128_t
+local bitset_mt = {
+    __eq = function(a, b)
+        if not (ffi.istype(BitSet128_t, a) and ffi.istype(BitSet128_t, b)) then return false end
+        return a.L == b.L and a.H == b.H
+    end,
+    __index = function(a, k)
+        if k == "l" then return a.L elseif k == "h" then return a.H end
+    end,
+    __tostring = function(a)
+        return ("BitSet128(%s, %s)"):format((tostring(a.L):gsub("ULL", "")), (tostring(a.H):gsub("ULL", "")))
+    end,
+}
+P.pc_class("BitSet128", bitset_mt, nil, "BitSet128_t", "BitSet128_t *")
+BitSet128_t = ffi.metatype("BitSet128_t", bitset_mt)
+function BitSet128(l, h) return BitSet128_t(l or 0, h or 0) end
+function TEARFLAG(n)
+    if n >= 64 then return BitSet128_t(0, bit.lshift(1ULL, n - 64)) end
+    return BitSet128_t(bit.lshift(1ULL, n), 0)
+end

@@ -674,11 +674,36 @@ static int w_get_pill_effect(unsigned long pool, int colour, unsigned long playe
     return r;
 }
 
+/*
+ * UseActiveItem's result (measured 2026-12-03, epilogue 0x590ca8): byte 0 "discharge", byte 1
+ * "remove". The player's own use (0x52a3f4) then calls DischargeActiveItem 0x51c894 on bit 0 and
+ * RemoveCollectible 0x5051e0 on bit 8. The lift animation is AnimateCollectible 0x539b34
+ * (player, item, "UseItem", "PlayerPickupSparkle"), as the function itself calls it at 0x580bac;
+ * UseFlag.USE_NOANIM (1) skips it.
+ */
+#define FN_ANIMATE_COLLECTIBLE 0x539b34
+#define USE_DISCHARGE_BIT      0x1UL
+#define USE_REMOVE_BIT         0x100UL
+#define USEFLAG_NOANIM         1
+#define STR_USE_ITEM_ANIM      0xa5b1b7   /* "UseItem" */
+#define STR_PICKUP_SPARKLE     0xa57399   /* "PlayerPickupSparkle" */
+
 static unsigned long w_use_item(unsigned long pl, int item, int flags, int slot, int var) {
     if (luaport_wants(LUACB_PRE_USE_ITEM) && luaport_on_use(LUACB_PRE_USE_ITEM, pl, item, flags, slot, var) == 1)
         return 0;                                  /* PRE_USE_ITEM returned true: the item is not used */
     unsigned long r = o_use_item(pl, item, flags, slot, var);
-    if (luaport_wants(LUACB_USE_ITEM)) luaport_on_use(LUACB_USE_ITEM, pl, item, flags, slot, var);
+    if (luaport_wants(LUACB_USE_ITEM)) {
+        int u = luaport_on_use(LUACB_USE_ITEM, pl, item, flags, slot, var);
+        if (u >= LUAUSE_SET) {
+            if (u & LUAUSE_TABLE)
+                r = (r & ~(USE_DISCHARGE_BIT | USE_REMOVE_BIT))
+                  | ((u & LUAUSE_DISCHARGE) ? USE_DISCHARGE_BIT : 0) | ((u & LUAUSE_REMOVE) ? USE_REMOVE_BIT : 0);
+            if ((u & LUAUSE_ANIM) && !(flags & USEFLAG_NOANIM))
+                ((void (*)(unsigned long, int, const char *, const char *)) (g_base + FN_ANIMATE_COLLECTIBLE))
+                    (pl, item, (const char *) (g_base + STR_USE_ITEM_ANIM),
+                     (const char *) (g_base + STR_PICKUP_SPARKLE));
+        }
+    }
     return r;
 }
 
@@ -701,6 +726,21 @@ static unsigned long w_fire_tear(unsigned long a0, unsigned long a1, unsigned lo
     if (tear && luaport_wants(LUACB_POST_FIRE_TEAR) && *(const int *) (tear + ENT_TYPE) == 2)
         luaport_on_entity(LUACB_POST_FIRE_TEAR, tear);
     return tear;
+}
+
+/* the PC content/ of the Lua mods (lua_content.c): after the game's load-all, and after each run's itempools */
+#define FN_LOAD_ALL 0x66eaa0
+static void (*o_load_all)(unsigned long);
+static void w_load_all(unsigned long manager) {
+    o_load_all(manager);
+    luaport_content_load(manager);
+}
+
+typedef void (*fn_pools)(unsigned long, const char *, unsigned long);
+static fn_pools o_pools_read;
+static void w_pools_read(unsigned long pool, const char *path, unsigned long flag) {
+    o_pools_read(pool, path, flag);
+    if (!(flag & 1)) luaport_content_itempools(pool, o_pools_read);
 }
 
 void shim_lua_install(unsigned char *base) {
@@ -731,6 +771,8 @@ void shim_lua_install(unsigned char *base) {
     if ((p = chain_start("Player::UseCard", FN_USE_CARD, (void *) w_use_card))) o_use_card = (fn_use3) p;
     if ((p = chain_start("Player::UsePill", FN_USE_PILL, (void *) w_use_pill))) o_use_pill = (fn_use4) p;
     if ((p = chain_start("Player::FireTear", FN_FIRE_TEAR, (void *) w_fire_tear))) o_fire_tear = (fn_pass) p;
+    if ((p = chain_start("the load-all of the XML tables", FN_LOAD_ALL, (void *) w_load_all))) o_load_all = (void (*)(unsigned long)) p;
+    if ((p = chain_start("ItemPool's itempools.xml read", luaport_content_itempools_fn(), (void *) w_pools_read))) o_pools_read = (fn_pools) p;
     vt_register((unsigned long) base + PLAYER_VTABLE, "Player");
     vt_register((unsigned long) base + FAMILIAR_VTABLE, "Familiar");
     vt_register((unsigned long) base + NPC_VTABLE, "NPC");
