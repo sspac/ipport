@@ -368,6 +368,11 @@ function Player.methods.AddHearts(self, n) api.add_hearts(self, 1, n) end
 function Player.methods.AddSoulHearts(self, n) api.add_hearts(self, 2, n) end
 function Player.methods.AddBlackHearts(self, n) api.add_hearts(self, 3, n) end
 function Player.methods.AddBoneHearts(self, n) api.add_hearts(self, 4, n) end
+-- eternal (+0x16c0, two make a max heart: 0x4f0590) and broken hearts (+0x16cc, capped at 8: 0x4f09c8), measured
+function Player.methods.AddEternalHearts(self, n) P.fn(0x4f0590, "void (*)(void *, int)")(self, n) end
+function Player.methods.AddBrokenHearts(self, n) P.fn(0x4f09c8, "void (*)(void *, int)")(self, n) end
+function Player.methods.GetEternalHearts(self) return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x16c0)[0] end
+function Player.methods.GetBrokenHearts(self) return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x16cc)[0] end
 function Player.methods.GetNumCoins(self) return self._coins end
 function Player.methods.GetNumBombs(self) return self._bombs end
 function Player.methods.GetNumKeys(self) return self._keys end

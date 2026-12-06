@@ -317,7 +317,7 @@ assert(Game():GetLevel():IsAscent() == false and Game():GetRoom():IsMirrorWorld(
 -- status-effect adders exist on every entity (the game's own functions run on the device)
 do
     local e = Isaac.GetPlayer(0)
-    for _, n in ipairs({ "AddFreeze", "AddPoison", "AddSlowing", "AddCharmed", "AddConfusion", "AddFear", "AddBurn" }) do
+    for _, n in ipairs({ "AddEternalHearts", "AddBrokenHearts", "GetEternalHearts", "GetBrokenHearts", "AddFreeze", "AddPoison", "AddSlowing", "AddCharmed", "AddConfusion", "AddFear", "AddBurn" }) do
         assert(type(e[n]) == "function", "missing Entity:" .. n)
     end
 end
