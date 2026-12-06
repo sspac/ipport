@@ -356,7 +356,31 @@ function Player.methods.HasTrinket(self, id) return self._trinket0 % 0x8000 == i
 function Player.methods.GetTrinketMultiplier(self, id) return api.trinket_mult(self, id) end
 function Player.methods.AddCard(self, id) api.add_card(self, id) end
 function Player.methods.GetCard(self, slot) if (slot or 0) == 0 then return self._pocket0 end; return P.missing_fn("EntityPlayer:GetCard(slot>0)")() end
-function Player.methods.GetActiveItem(self, slot) if (slot or 0) == 0 then return self._active0 end; return P.missing_fn("EntityPlayer:GetActiveItem(slot>0)")() end
+-- active slots (eid.c / spawner_stats.c): 4 records of 0x1c bytes from +0x1964: +0 item id, +4 charge, +8 battery charge
+local function active_slot(self, slot)
+    slot = slot or 0
+    if slot < 0 or slot > 3 then return nil end
+    return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x1964 + slot * 0x1c)
+end
+function Player.methods.GetActiveItem(self, slot) local a = active_slot(self, slot); return a and a[0] or 0 end
+function Player.methods.GetActiveCharge(self, slot) local a = active_slot(self, slot); return a and a[1] or 0 end
+function Player.methods.GetBatteryCharge(self, slot) local a = active_slot(self, slot); return a and a[2] or 0 end
+function Player.methods.SetActiveCharge(self, charge, slot) local a = active_slot(self, slot); if a and a[0] > 0 then a[1] = charge end end
+function Player.methods.DischargeActiveItem(self, slot) local a = active_slot(self, slot); if a then a[1] = 0; a[2] = 0 end end
+-- the game's own full recharge (0x504f64: player, slot, force)
+function Player.methods.FullCharge(self, slot, force)
+    local a = active_slot(self, slot)
+    if a == nil or a[0] <= 0 then return false end
+    P.fn(0x504f64, "void (*)(void *, int, int)")(self, slot or 0, force and 1 or 0)
+    return true
+end
+-- using things: the game's own functions (measured, lua_hooks.c), so MC_PRE_USE / MC_USE callbacks run as on PC
+function Player.methods.UseActiveItem(self, id, flags, slot, var)
+    if type(flags) == "boolean" then flags = flags and 0 or 1 end   -- the old (item, showAnim, ...) form: USE_NOANIM = 1
+    P.fn(0x580a28, "void (*)(void *, int, int, int, int)")(self, id, flags or 0, slot or -1, var or 0)
+end
+function Player.methods.UseCard(self, id, flags) P.fn(0x54338c, "void (*)(void *, int, int)")(self, id, flags or 0) end
+function Player.methods.UsePill(self, effect, color, flags) P.fn(0x53c15c, "void (*)(void *, int, int, int)")(self, effect, color or 0, flags or 0) end
 function Player.methods.AddCacheFlags(self, f) self._cacheflags = bor(self._cacheflags, f) end
 function Player.methods.EvaluateItems(self) api.evaluate_items(self) end
 function Player.methods.GetMaxHearts(self) return self._maxhearts end
