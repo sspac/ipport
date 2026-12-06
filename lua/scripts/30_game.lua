@@ -104,6 +104,29 @@ function Isaac.WorldToScreen(pos)
     return Vector_t(out[0], out[1])
 end
 Isaac.WorldToRenderPosition = Isaac.WorldToScreen
+-- the world -> screen map is an offset and a scale (no rotation): the inverse comes from three samples
+local function screen_map()
+    local o, x, y = Isaac.WorldToScreen(Vector_t(0, 0)), Isaac.WorldToScreen(Vector_t(1, 0)), Isaac.WorldToScreen(Vector_t(0, 1))
+    return o, x.X - o.X, y.Y - o.Y
+end
+function Isaac.ScreenToWorld(pos)
+    local o, sx, sy = screen_map()
+    return Vector_t(sx ~= 0 and (pos.X - o.X) / sx or 0, sy ~= 0 and (pos.Y - o.Y) / sy or 0)
+end
+function Isaac.WorldToScreenDistance(v)
+    local _, sx, sy = screen_map()
+    return Vector_t(v.X * sx, v.Y * sy)
+end
+function Isaac.ScreenToWorldDistance(v)
+    local _, sx, sy = screen_map()
+    return Vector_t(sx ~= 0 and v.X / sx or 0, sy ~= 0 and v.Y / sy or 0)
+end
+function Isaac.GetTime() return math.floor(os.clock() * 1000) end
+function Isaac.CountEnemies()
+    local n = 0
+    for _, e in ipairs(Isaac.GetRoomEntities()) do if e:IsEnemy() and e:IsActiveEnemy(false) then n = n + 1 end end
+    return n
+end
 
 function Isaac.GetRoomEntities()
     local t, n = {}, api.entity_count()
@@ -405,6 +428,26 @@ function Level:GetRooms()
     local list = { Size = n }
     function list:Get(i) if i >= 0 and i < n then return descriptor(i, i) end end
     return list
+end
+function Level:GetRoomCount() local p = gp(GAME_ROOM_COUNT); return p ~= nil and ffi.cast("int32_t *", p)[0] or 0 end
+function Level:GetCurrentRoom() return GameObj:GetRoom() end
+-- StageType 4 and 5 are the Repentance alternate floors (Downpour/Dross..., Mines/Ashpit..., Mausoleum/Gehenna)
+function Level:IsAltStage() return self:GetStageType() >= 4 end
+function GameObj:GetNearestPlayer(pos)
+    local best, bd
+    for i = 0, self:GetNumPlayers() - 1 do
+        local p = Isaac.GetPlayer(i)
+        if p then
+            local d = (p.Position - pos):LengthSquared()
+            if bd == nil or d < bd then best, bd = p, d end
+        end
+    end
+    return best
+end
+function GameObj:GetRandomPlayer(pos, rng)
+    local n = self:GetNumPlayers()
+    if n <= 0 then return nil end
+    return Isaac.GetPlayer(math.random(0, n - 1))
 end
 -- the console's / the spawner's room change: the teleport animation (spawner_teleport.c change_room)
 local function change_room(idx, dim)

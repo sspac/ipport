@@ -342,3 +342,11 @@ do
         assert(type(sp[n]) == "function", "missing Sprite:" .. n)
     end
 end
+
+-- derived Level / Game / Isaac helpers
+do
+    local lvl = Game():GetLevel()
+    for _, n in ipairs({ "GetRoomCount", "GetCurrentRoom", "IsAltStage" }) do assert(type(lvl[n]) == "function", "missing Level:" .. n) end
+    assert(Game():GetNearestPlayer(Vector(0, 0)) ~= nil, "GetNearestPlayer")
+    for _, n in ipairs({ "ScreenToWorld", "WorldToScreenDistance", "ScreenToWorldDistance", "GetTime", "CountEnemies" }) do assert(type(Isaac[n]) == "function", "missing Isaac." .. n) end
+end
