@@ -122,6 +122,9 @@ static int f_dev_pressed(void *d, int b) { (void) d; return b == 4 || b == 15; }
 static int f_dev_triggered(void *d, int b) { (void) d; return b == 15; }
 static void *pad_vtable[8];
 static void *pad_device[2] = { pad_vtable, 0 };
+static float f_action_value(void *in, int action, int controller, int *dev) { (void) in; (void) controller; (void) dev; return action == 1 ? 0.5f : action == 2 ? 1.0f : 0.0f; }
+int shim_touch_pointer(float *x, float *y) { *x = 100.0f; *y = 50.0f; return 1; }
+unsigned shim_touch_downs(void) { return 7; }
 static void *f_device_at(void *mgr, int idx) { (void) mgr; return idx == 1 ? pad_device : 0; }
 static int f_abs_stage(int *g) { int st = g[0]; return st < 5 ? 2 * st - 1 : st == 5 ? 10 : 0; }
 static int f_pool_room(unsigned long pool, int type, unsigned seed) { (void) pool; (void) seed; return type == 2 ? 1 : 0; }
@@ -196,6 +199,11 @@ int main(int argc, char **argv) {
         *(int *) (b + 0x28) = 14; *(int *) (b + 0x2c) = 1; strcpy((char *) b + 0x38, "Pooter"); b[0x38 + 23] = 6;
         *(unsigned char **) cfg = a; *(unsigned char **) (cfg + 8) = a; *(unsigned long *) (cfg + 0x10) = 2;
     }
+    {   /* the sound table: two records, the second named "Boom" */
+        unsigned char *recs = calloc(2, 0x1f0);
+        strcpy((char *) recs + 0x1f0 + 0x1d8, "Boom"); recs[0x1f0 + 0x1d8 + 23] = 4;
+        *(unsigned char **) (manager + 0x55ea0 + 8) = recs; *(unsigned char **) (manager + 0x55ea0 + 0x10) = recs + 2 * 0x1f0;
+    }
     *(float *) (manager + 0x55ec8 + 0x20) = 0.75f;   /* settings block: MapOpacity */
     *(float *) (manager + 0x55ec8 + 0x44) = 0.5f;    /* HudOffset */
     *(unsigned char **) (game + 0x21550) = room;
@@ -237,7 +245,7 @@ int main(int argc, char **argv) {
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
-    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x88c994, f_greed); place(0x5b3520, f_room_frames); place(0x88f6a4, f_paused); place(0x8b5d18, f_device_at); pad_vtable[6] = (void *) f_dev_pressed; pad_vtable[7] = (void *) f_dev_triggered; place(0x6dd964, f_abs_stage); place(0x6ec3c4, f_hud_text);
+    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x88c994, f_greed); place(0x5b3520, f_room_frames); place(0x88f6a4, f_paused); place(0x8b5d18, f_device_at); place(0x8b6728, f_action_value); pad_vtable[6] = (void *) f_dev_pressed; pad_vtable[7] = (void *) f_dev_triggered; place(0x6dd964, f_abs_stage); place(0x6ec3c4, f_hud_text);
     /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
     *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
     memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;

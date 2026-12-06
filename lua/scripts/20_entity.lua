@@ -344,11 +344,11 @@ function Player.methods.GetNumKeys(self) return self._keys end
 function Player.methods.AddCoins(self, n) api.add_counter(self, 0, n) end
 function Player.methods.AddBombs(self, n) api.add_counter(self, 1, n) end
 function Player.methods.AddKeys(self, n) api.add_counter(self, 2, n) end
--- the movement actions (left 0, right 1, up 2, down 3) as the stick vector; keys and pads both map to them
+-- the movement actions (left 0, right 1, up 2, down 3) read analog (the touch stick's deflection)
 function Player.methods.GetMovementInput(self)
     local c = self.ControllerIndex
-    local function h(a) return api.action(a, c, 0) ~= 0 and 1 or 0 end
-    return Vector(h(1) - h(0), h(3) - h(2))
+    local function v(a) return Input.GetActionValue(a, c) end
+    return Vector(v(1) - v(0), v(3) - v(2))
 end
 function Player.methods.GetSoulCharge(self) return self._soulcharge end
 function Player.methods.GetBloodCharge(self) return self._bloodcharge end

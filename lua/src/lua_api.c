@@ -261,6 +261,20 @@ static int api_key_state(int key, int which) {
     return now && *(const unsigned char *) (B + KB_PREVIOUS + key) == 0;
 }
 
+/* the touch pointer (uikit.c) in the overlay's window units, converted to the render area's (screen.c) */
+int shim_touch_pointer(float *x, float *y) __attribute__((weak));
+unsigned shim_touch_downs(void) __attribute__((weak));
+float shim_screen_overlay_to_area_x(float x) __attribute__((weak));
+float shim_screen_overlay_to_area_y(float y) __attribute__((weak));
+static int api_pointer(float *out) {
+    float x = 0, y = 0;
+    int down = shim_touch_pointer ? shim_touch_pointer(&x, &y) : 0;
+    out[0] = shim_screen_overlay_to_area_x ? shim_screen_overlay_to_area_x(x) : x;
+    out[1] = shim_screen_overlay_to_area_y ? shim_screen_overlay_to_area_y(y) : y;
+    out[2] = shim_touch_downs ? (float) shim_touch_downs() : 0.0f;
+    return down;
+}
+
 /* keep this order identical to struct PortApi in lua/scripts/10_native.lua */
 struct PortApi {
     void *(*game)(void);
@@ -307,6 +321,7 @@ struct PortApi {
     int (*key_state)(int, int);
     void *(*base)(void);
     int (*continued)(void);
+    int (*pointer)(float *);
 };
 
 static const struct PortApi API = {
@@ -317,7 +332,7 @@ static const struct PortApi API = {
     api_font_new, api_font_load, api_font_draw, api_font_width,
     api_sprite_new, api_sprite_load, api_sprite_play, api_sprite_set_frame, api_sprite_update,
     api_sprite_render, api_sprite_replace, api_sprite_graphics, api_world_to_screen,
-    api_grid_index, api_grid_collision, api_grid_spawn, api_set_wants, api_key_state, api_base, api_continued,
+    api_grid_index, api_grid_collision, api_grid_spawn, api_set_wants, api_key_state, api_base, api_continued, api_pointer,
 };
 
 const void *luaport_api(void) { return &API; }

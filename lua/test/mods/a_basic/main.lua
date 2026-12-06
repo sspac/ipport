@@ -303,6 +303,10 @@ end)
 
 -- smaller PC API pieces
 assert(type(GetPtrHash) == "function" and GetPtrHash(Isaac.GetPlayer(0)) == GetPtrHash(Isaac.GetPlayer(0)) and GetPtrHash(Isaac.GetPlayer(0)) ~= 0, "GetPtrHash")
+assert(Isaac.GetSoundIdByName("Boom") == 1 and Isaac.GetSoundIdByName("Nope") == -1, "GetSoundIdByName")
 assert(Game().ScreenShakeOffset.X == 0, "ScreenShakeOffset")
-assert(Input.GetMousePosition().X == 0, "GetMousePosition")
+assert(Input.GetMousePosition().X == 100 and Input.GetMousePosition().Y == 50, "GetMousePosition")
+assert(Input.IsMouseBtnPressed(0) and not Input.IsMouseBtnPressed(1), "mouse button")
+local mv = Isaac.GetPlayer(0):GetMovementInput()
+assert(mv.X == 0.5 and mv.Y == -1, "GetMovementInput " .. tostring(mv))
 assert(type(Game():GetLevel():IsAscent()) == "boolean" and type(Game():GetRoom():IsMirrorWorld()) == "boolean", "ascent / mirror")

@@ -670,6 +670,28 @@ end
 function Isaac.GetEntityTypeByName(name) local e = entity_names()[tostring(name)]; return e and e[1] or 0 end
 function Isaac.GetEntityVariantByName(name) local e = entity_names()[tostring(name)]; return e and e[2] or -1 end
 
+-- sounds.xml (loader 0x7efedc, measured 2026-12-06): the table at manager + 0x55ea0 holds a vector of
+-- 0x1f0-byte records at +8 .. +0x10, indexed by the sound id; a record's name string is at +0x1d8
+local SOUND_TABLE, SOUND_STRIDE, SOUND_NAME = 0x55ea0, 0x1f0, 0x1d8
+local sound_ids, sound_count = nil, -1
+function Isaac.GetSoundIdByName(name)
+    local m = api.manager()
+    if m == nil then return -1 end
+    local t = ffi.cast("uint8_t *", m) + SOUND_TABLE
+    local first, last = tonumber(ffi.cast("uint64_t *", t)[1]), tonumber(ffi.cast("uint64_t *", t)[2])
+    if first == 0 or last < first then return -1 end
+    local count = (last - first) / SOUND_STRIDE
+    if sound_ids == nil or count ~= sound_count then
+        sound_ids, sound_count = {}, count
+        local base = ffi.cast("uint8_t *", ffi.cast("uintptr_t", first))
+        for i = 0, count - 1 do
+            local n = P.cxx_string(base + i * SOUND_STRIDE + SOUND_NAME)
+            if n ~= "" and sound_ids[n] == nil then sound_ids[n] = i end
+        end
+    end
+    return sound_ids[tostring(name)] or -1
+end
+
 local function read_field(p, f)
     local b = ffi.cast("uint8_t *", p) + f[2]
     local t = f[1]
@@ -969,6 +991,42 @@ function Room:IsFirstVisit() local d = Level:GetCurrentRoomDesc(); return d ~= n
 function Room:IsMirrorWorld() return false end
 function Level:IsAscent() return false end
 
--- the touch screen has no pointer; the game's screen shake offset is not exposed yet
-function Input.GetMousePosition() return Vector(0, 0) end
+-- Input.GetActionValue: the game's analog read, 0x8b6728 (input, action, controller, int *device) -> float;
+-- the touch sticks answer it with their deflection (the same call the game's own movement makes)
+function Input.GetActionValue(action, controller)
+    local base = api.base()
+    if base == nil then return 0 end
+    return tonumber(P.fn(0x8b6728, "float (*)(void *, int, int, int *)")(ffi.cast("uint8_t *", base) + INPUT_MANAGER, action, controller or 0, nil)) or 0
+end
+
+-- The mouse is the latest finger the port's buttons did not take (uikit.c shim_touch_pointer); its
+-- position is in the render area's units, which is what Isaac.WorldToScreen answers in, so the world
+-- position is that map run backwards (it is a scale and an offset).
+local pointer_buf = ffi.new("float[3]")
+local function pointer()
+    local down = api.pointer(pointer_buf) ~= 0
+    return pointer_buf[0], pointer_buf[1], down
+end
+function Input.GetMousePosition(game_coords)
+    local x, y = pointer()
+    if not game_coords then return Vector(x, y) end
+    local o, s = Isaac.WorldToScreen(Vector(0, 0)), Isaac.WorldToScreen(Vector(100, 100))
+    local kx, ky = (s.X - o.X) / 100, (s.Y - o.Y) / 100
+    if kx == 0 or ky == 0 then return Vector(0, 0) end
+    return Vector((x - o.X) / kx, (y - o.Y) / ky)
+end
+-- mouse button 0 is the finger on the glass; the others do not exist on a touch screen
+-- triggered: a finger went down since the last frame this was asked in (uikit.c counts the downs)
+local seen_downs, seen_frame, frame_start_downs = 0, -1, 0
+function Input.IsMouseBtnPressed(btn) local _, _, d = pointer(); return btn == 0 and d end
+function Input.IsMouseBtnTriggered(btn)
+    if btn ~= 0 then return false end
+    pointer()
+    local downs = pointer_buf[2]
+    local g = api.game()
+    local frame = g ~= nil and i32(g, GAME_FRAME) or 0
+    if frame ~= seen_frame then frame_start_downs = seen_downs; seen_frame = frame end
+    seen_downs = downs
+    return downs ~= frame_start_downs
+end
 GameObj.ScreenShakeOffset = Vector(0, 0)

@@ -65,6 +65,14 @@ work from there. They are weaker than every mod of `mods/`: a file both have is 
 `luamods/` folders; a `luamods/` folder of the same name wins for the script, and the
 `mods/` copy answers for the resources).
 
+### Touch as mouse and analog input
+
+`Input.GetMousePosition(gameCoords)` is the latest finger the port's own buttons did not take
+(a finger on a stick counts, it is the game's), `Input.IsMouseBtnPressed/Triggered(0)` its press;
+without `gameCoords` the position is in render-area units, with it the world position
+(`Isaac.WorldToScreen` run backwards). `Input.GetActionValue` and `EntityPlayer:GetMovementInput`
+read the game's analog value, so the touch stick's deflection arrives as on a pad.
+
 ### content/ (as on the PC)
 
 A `luamods/` folder's `content/` goes through the game's own loaders, the way the PC's
