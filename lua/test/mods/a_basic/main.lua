@@ -334,3 +334,11 @@ end
 assert(Isaac.GetMusicIdByName("No Such Track") == -1, "GetMusicIdByName unknown")
 assert(Isaac.GetCurseIdByName("No Such Curse") == -1, "GetCurseIdByName unknown")
 assert(Isaac.GetCurseIdByName("Curse of the Unknown") == 4, "GetCurseIdByName vanilla")
+
+-- sprite state readers exist
+do
+    local sp = Sprite()
+    for _, n in ipairs({ "GetAnimation", "GetOverlayAnimation", "IsPlaying", "IsOverlayPlaying", "IsFinished", "IsOverlayFinished", "GetOverlayFrame", "Stop" }) do
+        assert(type(sp[n]) == "function", "missing Sprite:" .. n)
+    end
+end

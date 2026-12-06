@@ -271,6 +271,39 @@ function SpriteMethods:SetLastFrame()
     local count = ffi.cast("int32_t *", anim + ANIM_FRAMES)[0]
     P.fn(0x89eb6c, "void (*)(void *, int)")(self.ptr, math.max(0, count - 1))
 end
+-- Animation state (measured 2026-12-06, 0x89d488 advance, 0x89d524 reset, 0x89e82c Play): the main state is at
+-- Sprite + 0x30, the overlay's at + 0x60. In a state: +8 the AnimationData (its name is a std::string at +0, the
+-- frame count int at +0x44, the loop byte at +0x48), +0x20 the frame (float), +0x24 the "playing" byte, cleared
+-- when a non-looping animation runs out.
+local function anim_state(self, overlay) return ffi.cast("uint8_t *", self.ptr) + (overlay and 0x60 or 0x30) end
+local function anim_name(self, overlay)
+    local st = anim_state(self, overlay)
+    local a = ffi.cast("uint8_t **", st + 8)[0]
+    return a ~= nil and P.cxx_string(a) or ""
+end
+local function anim_playing(self, overlay, name)
+    local st = anim_state(self, overlay)
+    if st[0x24] == 0 then return false end
+    return name == nil or anim_name(self, overlay) == name
+end
+local function anim_finished(self, overlay, name)
+    local st = anim_state(self, overlay)
+    local a = ffi.cast("uint8_t **", st + 8)[0]
+    if a == nil or (name ~= nil and anim_name(self, overlay) ~= name) then return false end
+    return st[0x24] == 0
+end
+function SpriteMethods:GetAnimation() return anim_name(self, false) end
+function SpriteMethods:GetOverlayAnimation() return anim_name(self, true) end
+function SpriteMethods:IsPlaying(name) return anim_playing(self, false, name) end
+function SpriteMethods:IsOverlayPlaying(name) return anim_playing(self, true, name) end
+function SpriteMethods:IsFinished(name) return anim_finished(self, false, name) end
+function SpriteMethods:IsOverlayFinished(name) return anim_finished(self, true, name) end
+function SpriteMethods:GetOverlayFrame()
+    local st = anim_state(self, true)
+    if ffi.cast("void **", st + 8)[0] == nil then return 0 end
+    return math.floor(ffi.cast("float *", st + 0x20)[0])
+end
+function SpriteMethods:Stop() anim_state(self, false)[0x24] = 0 end
 function SpriteMethods:Update() api.sprite_update(self.ptr) end
 function SpriteMethods:Render(pos, _tl, _br) api.sprite_render(self.ptr, pos.X, pos.Y) end
 function SpriteMethods:ReplaceSpritesheet(layer, path) api.sprite_replace(self.ptr, layer, path) end
