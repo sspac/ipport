@@ -300,6 +300,16 @@ function Entity.methods.Die(self) self:Kill() end
 function Entity.methods.GetColor(self) return self:GetSprite().Color end
 function Entity.methods.SetSpriteFrame(self, anim, frame) self:GetSprite():SetFrame(anim, frame) end
 
+-- the parent chain (+0x390, the same walk the status adders at 0x82f0fc make)
+function Entity.methods.GetLastParent(self)
+    local e, n = self, 0
+    while e._parent ~= nil and n < 64 do e = P.entity(e._parent); n = n + 1 end
+    return e
+end
+function Entity.methods.HasCommonParentWithEntity(self, other)
+    return other ~= nil and P.addr(ffi.cast("void *", self:GetLastParent())) == P.addr(ffi.cast("void *", other:GetLastParent()))
+end
+
 -- the casts
 function Entity.methods.ToPlayer(self) return self.Type == 1 and cast("EntityPlayer", self) or nil end
 function Entity.methods.ToTear(self) return self.Type == 2 and cast("EntityTear", self) or nil end
