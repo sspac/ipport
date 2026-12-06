@@ -1072,6 +1072,20 @@ function seeds:HasSeedEffect(e)
     end
     return false
 end
+-- the effects set's size is its third word (libc++ tree: begin, end node, size)
+function seeds:CountSeedEffects()
+    local s = seeds_ptr()
+    return s ~= nil and ffi.cast("uint64_t *", s + SEEDS_EFFECTS)[2] and tonumber(ffi.cast("uint64_t *", s + SEEDS_EFFECTS)[2]) or 0
+end
+function seeds:SetStartSeed(seed) local s = seeds_ptr(); if s ~= nil then ffi.cast("uint32_t *", s + SEEDS_START)[0] = seed end end
+function seeds:ClearStartSeed() self:SetStartSeed(0) end
+-- "XXXX XXXX" over the game's alphabet (Seed2String's 0xa5abf2) (the checksum letter is not verified)
+function seeds:IsStringValidSeed(str)
+    str = tostring(str):upper()
+    if not str:match("^%w%w%w%w %w%w%w%w$") then return false end
+    for ch in str:gmatch("%w") do if not SEED_ALPHABET:find(ch, 1, true) then return false end end
+    return true
+end
 function seeds:IsCustomRun() return P.missing_fn("Seeds:IsCustomRun")() end
 function GameObj:GetSeeds() return seeds end
 

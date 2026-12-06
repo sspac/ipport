@@ -350,3 +350,10 @@ do
     assert(Game():GetNearestPlayer(Vector(0, 0)) ~= nil, "GetNearestPlayer")
     for _, n in ipairs({ "ScreenToWorld", "WorldToScreenDistance", "ScreenToWorldDistance", "GetTime", "CountEnemies" }) do assert(type(Isaac[n]) == "function", "missing Isaac." .. n) end
 end
+
+-- Seeds helpers
+do
+    local sd = Game():GetSeeds()
+    assert(sd:IsStringValidSeed("ABCD EFGH") == true and sd:IsStringValidSeed("ABCD EFGI") == false and sd:IsStringValidSeed("ABC") == false, "IsStringValidSeed")
+    assert(type(sd:CountSeedEffects()) == "number", "CountSeedEffects")
+end
