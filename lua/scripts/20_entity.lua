@@ -383,6 +383,11 @@ function Player.methods.AddBlueSpider(self, pos)
     local r = P.fn(0x551880, "void *(*)(void *, float *)")(self, vec2(pos or self.Position))
     return r ~= nil and cast("EntityFamiliar", r) or nil
 end
+-- item wisp (0x5943cc: player, item id, pos*, add to orbit); the game's callers pass the player's own position
+function Player.methods.AddItemWisp(self, id, pos, orbit)
+    local r = P.fn(0x5943cc, "void *(*)(void *, int, float *, int)")(self, id, vec2(pos or self.Position), (orbit == nil or orbit) and 1 or 0)
+    return r ~= nil and cast("EntityFamiliar", r) or nil
+end
 function Player.methods.GetBrokenHearts(self) return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x16cc)[0] end
 function Player.methods.GetNumCoins(self) return self._coins end
 function Player.methods.GetNumBombs(self) return self._bombs end
