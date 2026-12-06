@@ -292,6 +292,14 @@ end
 function Entity.methods.AddFear(self, src, dur) P.fn(STATUS_FN.Fear[1], STATUS_FN.Fear[2])(self, source_ref(src), dur or 0) end
 function Entity.methods.AddBurn(self, src, dur, dmg) P.fn(STATUS_FN.Burn[1], STATUS_FN.Burn[2])(self, source_ref(src), dur or 0, dmg or 0) end
 
+-- derived from the measured fields
+function Entity.methods.AddVelocity(self, v) self.Velocity = self.Velocity + v end
+function Entity.methods.HasFullHealth(self) return self.HitPoints >= self.MaxHitPoints end
+function Entity.methods.AddHealth(self, amount) self.HitPoints = math.min(self.MaxHitPoints, self.HitPoints + amount) end
+function Entity.methods.Die(self) self:Kill() end
+function Entity.methods.GetColor(self) return self:GetSprite().Color end
+function Entity.methods.SetSpriteFrame(self, anim, frame) self:GetSprite():SetFrame(anim, frame) end
+
 -- the casts
 function Entity.methods.ToPlayer(self) return self.Type == 1 and cast("EntityPlayer", self) or nil end
 function Entity.methods.ToTear(self) return self.Type == 2 and cast("EntityTear", self) or nil end
