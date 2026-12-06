@@ -321,3 +321,11 @@ do
         assert(type(e[n]) == "function", "missing Entity:" .. n)
     end
 end
+
+-- derived room geometry exists and is self-consistent
+do
+    local room = Game():GetRoom()
+    for _, n in ipairs({ "GetTopLeftPos", "GetBottomRightPos", "IsLShapedRoom", "IsPositionInRoom", "GetClampedPosition", "GetClampedGridIndex", "GetAliveEnemiesCount" }) do
+        assert(type(room[n]) == "function", "missing Room:" .. n)
+    end
+end

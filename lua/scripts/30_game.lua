@@ -503,6 +503,42 @@ function Room:GetCenterPos()
     return Vector(v.x, v.y)
 end
 
+-- ---------- room geometry and counts, derived from the measured grid (PC: top-left (60,140), bottom-right
+-- (580,420) in a 1x1 room: the centres of the first and last walkable tiles) ----------
+function Room:GetTopLeftPos()
+    return self:GetGridPosition(self:GetGridWidth() + 1)
+end
+function Room:GetBottomRightPos()
+    local w, h = self:GetGridWidth(), self:GetGridHeight()
+    return self:GetGridPosition((h - 2) * w + (w - 2))
+end
+function Room:IsLShapedRoom() local sh = self:GetRoomShape(); return sh >= 9 and sh <= 12 end
+function Room:IsPositionInRoom(pos, margin)
+    margin = margin or 0
+    local tl, br = self:GetTopLeftPos(), self:GetBottomRightPos()
+    return pos.X >= tl.X - margin and pos.X <= br.X + margin and pos.Y >= tl.Y - margin and pos.Y <= br.Y + margin
+end
+function Room:GetClampedPosition(pos, margin)
+    margin = margin or 0
+    local tl, br = self:GetTopLeftPos(), self:GetBottomRightPos()
+    return Vector(math.min(math.max(pos.X, tl.X - margin), br.X + margin), math.min(math.max(pos.Y, tl.Y - margin), br.Y + margin))
+end
+function Room:GetClampedGridIndex(idx)
+    local w, h = self:GetGridWidth(), self:GetGridHeight()
+    if w == 0 then return idx end
+    local x = math.min(math.max(idx % w, 1), w - 2)
+    local y = math.min(math.max(math.floor(idx / w), 1), h - 2)
+    return y * w + x
+end
+-- alive enemies: the game's own "active enemy" test (vtable +0x90) over the room's entities
+function Room:GetAliveEnemiesCount()
+    local n = 0
+    for _, e in ipairs(Isaac.GetRoomEntities()) do
+        if e:IsEnemy() and e:IsActiveEnemy(false) then n = n + 1 end
+    end
+    return n
+end
+
 -- ---------- sound and music (audio.c, ffsound.c, mods.c) ----------
 
 local MGR_SFX, MGR_MUSIC, MUSIC_NOW = 0x55ea0, 0x55a60, 0x3c8
