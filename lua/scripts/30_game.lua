@@ -987,9 +987,15 @@ end
 function Level:GetLastRoomDesc() return Level:GetRoomByIdx(Level:GetPreviousRoomIndex()) end
 -- Room init 0x5c953c increments VisitedCount on entry, so the first visit reads 1
 function Room:IsFirstVisit() local d = Level:GetCurrentRoomDesc(); return d ~= nil and d.VisitedCount <= 1 end
--- not measured in the image yet: the mirror world / the ascent state flags read as off
-function Room:IsMirrorWorld() return false end
-function Level:IsAscent() return false end
+-- The Ascent is STATE_BACKWARDS_PATH (48): the game's flag bytes start at Game+0x1cf400, so it is bit 0 of
+-- the byte at +0x1cf406 (mods.c GAME_ASCENT, which already keys the planetarium chance off it).
+function Level:IsAscent() local p = gp(0x1cf406); return p ~= nil and bit.band(p[0], 1) ~= 0 end
+-- The mirror world is dimension 1 (Game + 0x21560) on the Downpour / Dross floors; the only other use of
+-- dimension 1, the Mines escape, is on stage 4, so the stage tells them apart (docs: Room.IsMirrorWorld)
+function Room:IsMirrorWorld()
+    local p = gp(0x21560)
+    return p ~= nil and ffi.cast("int32_t *", p)[0] == 1 and Level:GetStage() <= 2
+end
 
 -- Input.GetActionValue: the game's analog read, 0x8b6728 (input, action, controller, int *device) -> float;
 -- the touch sticks answer it with their deflection (the same call the game's own movement makes)

@@ -310,3 +310,6 @@ assert(Input.IsMouseBtnPressed(0) and not Input.IsMouseBtnPressed(1), "mouse but
 local mv = Isaac.GetPlayer(0):GetMovementInput()
 assert(mv.X == 0.5 and mv.Y == -1, "GetMovementInput " .. tostring(mv))
 assert(type(Game():GetLevel():IsAscent()) == "boolean" and type(Game():GetRoom():IsMirrorWorld()) == "boolean", "ascent / mirror")
+
+-- ascent byte and mirror dimension
+assert(Game():GetLevel():IsAscent() == false and Game():GetRoom():IsMirrorWorld() == false, "ascent / mirror off")
