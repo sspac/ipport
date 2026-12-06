@@ -300,3 +300,9 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
         else Isaac.DebugString("[a_basic-test] FAILED: " .. table.concat(errors, "; ")) end
     end
 end)
+
+-- smaller PC API pieces
+assert(type(GetPtrHash) == "function" and GetPtrHash(Isaac.GetPlayer(0)) == GetPtrHash(Isaac.GetPlayer(0)) and GetPtrHash(Isaac.GetPlayer(0)) ~= 0, "GetPtrHash")
+assert(Game().ScreenShakeOffset.X == 0, "ScreenShakeOffset")
+assert(Input.GetMousePosition().X == 0, "GetMousePosition")
+assert(type(Game():GetLevel():IsAscent()) == "boolean" and type(Game():GetRoom():IsMirrorWorld()) == "boolean", "ascent / mirror")

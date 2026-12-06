@@ -948,3 +948,27 @@ Options = setmetatable({}, {
         if spec[2] == "b" then p[0] = v and 1 or 0 else p[0] = tonumber(v) or 0 end
     end,
 })
+
+-- ---------- smaller PC API pieces ----------
+
+-- descriptors are tables here; PC mods see userdata
+P.pc_class("RoomDescriptor", desc_mt)
+
+-- GetPtrHash: a number that identifies the native object, equal for every handle of it
+function GetPtrHash(o)
+    if P.raw_type(o) == "cdata" then return tonumber(ffi.cast("uintptr_t", o)) end
+    if P.raw_type(o) == "table" and rawget(o, "_hash") ~= nil then return rawget(o, "_hash") end
+    if P.raw_type(o) == "table" and rawget(o, "_p") ~= nil then return tonumber(ffi.cast("uintptr_t", rawget(o, "_p"))) end
+    return 0
+end
+
+function Level:GetLastRoomDesc() return Level:GetRoomByIdx(Level:GetPreviousRoomIndex()) end
+-- Room init 0x5c953c increments VisitedCount on entry, so the first visit reads 1
+function Room:IsFirstVisit() local d = Level:GetCurrentRoomDesc(); return d ~= nil and d.VisitedCount <= 1 end
+-- not measured in the image yet: the mirror world / the ascent state flags read as off
+function Room:IsMirrorWorld() return false end
+function Level:IsAscent() return false end
+
+-- the touch screen has no pointer; the game's screen shake offset is not exposed yet
+function Input.GetMousePosition() return Vector(0, 0) end
+GameObj.ScreenShakeOffset = Vector(0, 0)

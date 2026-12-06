@@ -12,11 +12,20 @@ ffi.cdef[[ struct Vector { float X, Y; }; ]]
 -- metatable (mods test types with it: MinimapAPI's InstanceOf, the save manager's __type:find("Entity")).
 -- Here the objects are FFI cdata, which LuaJIT reports as "cdata" with the metatable "ffi"; these two
 -- wrappers answer the PC way for the types registered below. Plain tables are untouched.
+-- Some objects are Lua tables (a RoomDescriptor, Game(), the stand-in of a removed entity); their
+-- class metatables are marked here and they answer "userdata" as well. The port's own code asks
+-- P.raw_type when it needs to know what an object really is.
 local raw_type, raw_getmetatable = type, getmetatable
 local mt_of_ctype = {}                         -- [ctype id] = the class metatable
+local object_mt = setmetatable({}, { __mode = "k" })
+P.raw_type = raw_type
 function type(o)
     local t = raw_type(o)
     if t == "cdata" then return "userdata" end
+    if t == "table" then
+        local m = raw_getmetatable(o)
+        if m ~= nil and object_mt[m] then return "userdata" end
+    end
     return t
 end
 function getmetatable(o)
@@ -30,6 +39,7 @@ end
 -- let its methods be read off it as on PC, and tie the cdata types to it
 function P.pc_class(name, mt, methods, ...)
     mt.__type = name
+    object_mt[mt] = true
     if methods and raw_getmetatable(mt) == nil then setmetatable(mt, { __index = methods }) end
     for i = 1, select("#", ...) do mt_of_ctype[tonumber(ffi.typeof((select(i, ...))))] = mt end
 end

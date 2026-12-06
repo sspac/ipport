@@ -401,6 +401,7 @@ local gone_mt = { __index = function(t, k)
     if Gone[k] then return Gone[k] end
     return P.missing_fn("Entity:" .. tostring(k) .. " (on an entity already removed)")
 end }
+P.pc_class("Entity", gone_mt)   -- PC mods read getmetatable(e).__type on it
 function Gone.GetData(self) return self._data or {} end
 function Gone.Exists() return false end
 function Gone.IsDead() return true end
