@@ -262,6 +262,36 @@ function Entity.methods.Remove(self) P.virtual(self, 0x58 / 8, "void (*)(void *)
 -- the death (0x82df94) unless slot 19 says no; NPCs override it (0x684790), as on PC.
 function Entity.methods.Kill(self) P.virtual(self, 0x50 / 8, "void (*)(void *)")(self) end
 
+-- Status effects: the game's own adders (module 0x82f000..0x830800). Each takes (entity, EntityRef *source,
+-- duration) plus a float / colour where the PC one has it; the flag word at +0x1b8 and the timers are theirs.
+local STATUS_FN = {
+    Freeze   = { 0x82f14c, "void (*)(void *, struct PortEntityRef *, int)" },
+    Poison   = { 0x82f294, "void (*)(void *, struct PortEntityRef *, int, float)" },
+    Slowing  = { 0x82f4a0, "void (*)(void *, struct PortEntityRef *, int, float *, float)" },
+    Charmed  = { 0x82f5c4, "void (*)(void *, struct PortEntityRef *, int)" },
+    Confusion = { 0x82f914, "void (*)(void *, struct PortEntityRef *, int, int)" },
+    Fear     = { 0x82fc08, "void (*)(void *, struct PortEntityRef *, int)" },
+    Burn     = { 0x82fde8, "void (*)(void *, struct PortEntityRef *, int, float)" },
+}
+local function source_ref(src)
+    local ref = ffi.new("struct PortEntityRef")
+    if src and src.Entity then ref.entity = src.Entity end
+    return ref
+end
+function Entity.methods.AddFreeze(self, src, dur) P.fn(STATUS_FN.Freeze[1], STATUS_FN.Freeze[2])(self, source_ref(src), dur or 0) end
+function Entity.methods.AddPoison(self, src, dur, dmg) P.fn(STATUS_FN.Poison[1], STATUS_FN.Poison[2])(self, source_ref(src), dur or 0, dmg or 0) end
+function Entity.methods.AddSlowing(self, src, dur, slow, color)
+    local mem = ffi.new("float[11]")
+    P.color_to_mem(mem, color or Color(1, 1, 1, 1, 0, 0, 0))
+    P.fn(STATUS_FN.Slowing[1], STATUS_FN.Slowing[2])(self, source_ref(src), dur or 0, mem, slow or 0.5)
+end
+function Entity.methods.AddCharmed(self, src, dur) P.fn(STATUS_FN.Charmed[1], STATUS_FN.Charmed[2])(self, source_ref(src), dur or 0) end
+function Entity.methods.AddConfusion(self, src, dur, ignore_bosses)
+    P.fn(STATUS_FN.Confusion[1], STATUS_FN.Confusion[2])(self, source_ref(src), dur or 0, ignore_bosses and 1 or 0)
+end
+function Entity.methods.AddFear(self, src, dur) P.fn(STATUS_FN.Fear[1], STATUS_FN.Fear[2])(self, source_ref(src), dur or 0) end
+function Entity.methods.AddBurn(self, src, dur, dmg) P.fn(STATUS_FN.Burn[1], STATUS_FN.Burn[2])(self, source_ref(src), dur or 0, dmg or 0) end
+
 -- the casts
 function Entity.methods.ToPlayer(self) return self.Type == 1 and cast("EntityPlayer", self) or nil end
 function Entity.methods.ToTear(self) return self.Type == 2 and cast("EntityTear", self) or nil end

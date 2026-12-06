@@ -313,3 +313,11 @@ assert(type(Game():GetLevel():IsAscent()) == "boolean" and type(Game():GetRoom()
 
 -- ascent byte and mirror dimension
 assert(Game():GetLevel():IsAscent() == false and Game():GetRoom():IsMirrorWorld() == false, "ascent / mirror off")
+
+-- status-effect adders exist on every entity (the game's own functions run on the device)
+do
+    local e = Isaac.GetPlayer(0)
+    for _, n in ipairs({ "AddFreeze", "AddPoison", "AddSlowing", "AddCharmed", "AddConfusion", "AddFear", "AddBurn" }) do
+        assert(type(e[n]) == "function", "missing Entity:" .. n)
+    end
+end
