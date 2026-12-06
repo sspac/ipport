@@ -329,3 +329,8 @@ do
         assert(type(room[n]) == "function", "missing Room:" .. n)
     end
 end
+
+-- ids by name: an unknown name is -1; a vanilla curse name maps to the PC id (bit index + 1)
+assert(Isaac.GetMusicIdByName("No Such Track") == -1, "GetMusicIdByName unknown")
+assert(Isaac.GetCurseIdByName("No Such Curse") == -1, "GetCurseIdByName unknown")
+assert(Isaac.GetCurseIdByName("Curse of the Unknown") == 4, "GetCurseIdByName vanilla")

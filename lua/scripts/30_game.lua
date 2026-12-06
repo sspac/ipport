@@ -728,6 +728,41 @@ function Isaac.GetSoundIdByName(name)
     return sound_ids[tostring(name)] or -1
 end
 
+-- music.xml (loader 0x75fc64, measured 2026-12-06): the music manager (manager + 0x55a60) keeps its records as a
+-- vector at +0x3d8 .. +0x3e0, stride 0x70, indexed by the music id. The loader's "name" attribute is a string
+-- assigned into the start of a zeroed record whose destructor (0x761c78) frees strings at +8, +0x20 and +0x38,
+-- so the name is looked up at both +0 and +8 until a device log says which one it is.
+local music_ids, music_count = nil, -1
+function Isaac.GetMusicIdByName(name)
+    local m = mgr(MGR_MUSIC)
+    if m == nil then return -1 end
+    local first, last = tonumber(ffi.cast("uint64_t *", m + 0x3d8)[0]), tonumber(ffi.cast("uint64_t *", m + 0x3d8)[1])
+    if first == 0 or last < first then return -1 end
+    local count = (last - first) / 0x70
+    if music_ids == nil or count ~= music_count then
+        music_ids, music_count = {}, count
+        local base = ffi.cast("uint8_t *", ffi.cast("uintptr_t", first))
+        for i = 0, count - 1 do
+            for _, off in ipairs({ 0, 8 }) do
+                local ok, n = pcall(P.cxx_string, base + i * 0x70 + off)
+                if ok and n ~= "" and n:find("^[%w _%-%.']+$") and music_ids[n] == nil then music_ids[n] = i end
+            end
+        end
+    end
+    return music_ids[tostring(name)] or -1
+end
+
+-- curses: the vanilla ones are LevelCurse names ("Curse of Darkness" -> CURSE_OF_DARKNESS); a curses.xml of
+-- a mod is not loaded by the port, so a custom curse is -1 as on PC when the name is unknown
+function Isaac.GetCurseIdByName(name)
+    local key = "CURSE_" .. tostring(name):gsub("^[Cc]urse of ", "OF_"):gsub("^[Cc]urse ", ""):gsub("[ %-]", "_"):upper()
+    local v = LevelCurse and (LevelCurse[key] or LevelCurse[tostring(name):upper():gsub(" ", "_")])
+    if v == nil then return -1 end
+    local id = 0
+    while v > 1 do v = math.floor(v / 2); id = id + 1 end
+    return id + 1
+end
+
 local function read_field(p, f)
     local b = ffi.cast("uint8_t *", p) + f[2]
     local t = f[1]
