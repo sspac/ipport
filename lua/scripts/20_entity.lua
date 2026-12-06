@@ -372,6 +372,17 @@ function Player.methods.AddBoneHearts(self, n) api.add_hearts(self, 4, n) end
 function Player.methods.AddEternalHearts(self, n) P.fn(0x4f0590, "void (*)(void *, int)")(self, n) end
 function Player.methods.AddBrokenHearts(self, n) P.fn(0x4f09c8, "void (*)(void *, int)")(self, n) end
 function Player.methods.GetEternalHearts(self) return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x16c0)[0] end
+-- blue flies (0x4f07bc: player, count, pos*, target; spawns 3.43, counter +0x16e4, doubled by item 0x5e) and
+-- the blue spider (0x551880: player, pos*; spawns 3.73, counter +0x16e8); both return the new familiar
+local function vec2(v) local f = ffi.new("float[2]"); f[0], f[1] = v.X, v.Y; return f end
+function Player.methods.AddBlueFlies(self, count, pos, target)
+    local r = P.fn(0x4f07bc, "void *(*)(void *, int, float *, void *)")(self, count or 1, vec2(pos or self.Position), target)
+    return r ~= nil and cast("EntityFamiliar", r) or nil
+end
+function Player.methods.AddBlueSpider(self, pos)
+    local r = P.fn(0x551880, "void *(*)(void *, float *)")(self, vec2(pos or self.Position))
+    return r ~= nil and cast("EntityFamiliar", r) or nil
+end
 function Player.methods.GetBrokenHearts(self) return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x16cc)[0] end
 function Player.methods.GetNumCoins(self) return self._coins end
 function Player.methods.GetNumBombs(self) return self._bombs end
