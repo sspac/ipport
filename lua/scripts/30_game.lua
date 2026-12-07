@@ -29,28 +29,6 @@ P.pc_class_global("Level", getmetatable(Level))
 function Level:GetStage() local g = api.game(); return g ~= nil and i32(g, GAME_STAGE) or 0 end
 function Level:GetStageType() local g = api.game(); return g ~= nil and i32(g, GAME_STAGE_TYPE) or 0 end
 -- the game's getter 0x6d02c4 (Level = Game): it folds in the curses a seed effect forces on or off (eid.c)
--- The map effects: the game's own HUD (0x578278..0x578308) and room-reveal code ask "does any player hold" Mind (333),
--- Compass (21), Blue Map (246), Treasure Map (54), so these four flags are answered the same way. The other
--- LevelStateFlags are not found in the image yet; they are logged and report false.
-local MAP_FLAG_ITEMS = { [7] = { 21 }, [8] = { 54 }, [9] = { 246 } }
-local function anyone_has(id)
-    for i = 0, (api.player_count and api.player_count() or 1) - 1 do
-        local p = Isaac.GetPlayer(i)
-        if p ~= nil and p:HasCollectible(id) then return true end
-    end
-    return false
-end
-function Level:GetStateFlag(flag)
-    local items = MAP_FLAG_ITEMS[flag]
-    if items == nil then
-        if flag == 10 then return false end        -- STATE_FULL_MAP_EFFECT: no item sets it here
-        P.missing_fn("Level:GetStateFlag(" .. tostring(flag) .. ") (reports false)")()
-        return false
-    end
-    if anyone_has(333) then return true end
-    for _, id in ipairs(items) do if anyone_has(id) then return true end end
-    return false
-end
 function Level:GetCurses() local g = api.game(); return g ~= nil and P.fn(0x6d02c4, "unsigned (*)(void *)")(g) or 0 end
 
 local Room = api_object("Room", {})
