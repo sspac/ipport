@@ -266,6 +266,14 @@ int shim_touch_pointer(float *x, float *y) __attribute__((weak));
 unsigned shim_touch_downs(void) __attribute__((weak));
 float shim_screen_overlay_to_area_x(float x) __attribute__((weak));
 float shim_screen_overlay_to_area_y(float y) __attribute__((weak));
+/* the render units the Lua side draws in (screen.c: the canvas, 480 wide plus the widening) */
+float shim_screen_width(void) __attribute__((weak));
+float shim_screen_height(void) __attribute__((weak));
+static void api_screen_size(float *out) {
+    out[0] = shim_screen_width ? shim_screen_width() : 480.0f;
+    out[1] = shim_screen_height ? shim_screen_height() : 270.0f;
+}
+
 static int api_pointer(float *out) {
     float x = 0, y = 0;
     int down = shim_touch_pointer ? shim_touch_pointer(&x, &y) : 0;
@@ -322,6 +330,7 @@ struct PortApi {
     void *(*base)(void);
     int (*continued)(void);
     int (*pointer)(float *);
+    void (*screen_size)(float *);
 };
 
 static const struct PortApi API = {
@@ -332,7 +341,7 @@ static const struct PortApi API = {
     api_font_new, api_font_load, api_font_draw, api_font_width,
     api_sprite_new, api_sprite_load, api_sprite_play, api_sprite_set_frame, api_sprite_update,
     api_sprite_render, api_sprite_replace, api_sprite_graphics, api_world_to_screen,
-    api_grid_index, api_grid_collision, api_grid_spawn, api_set_wants, api_key_state, api_base, api_continued, api_pointer,
+    api_grid_index, api_grid_collision, api_grid_spawn, api_set_wants, api_key_state, api_base, api_continued, api_pointer, api_screen_size,
 };
 
 const void *luaport_api(void) { return &API; }

@@ -167,6 +167,10 @@ function Isaac.FindInRadius(pos, radius, _partitions)
     return out
 end
 
+-- the render units mods draw in: the canvas (480 wide, wider on a wide screen), as the game's own layout asks
+local screen_buf = ffi.new("float[2]")
+function Isaac.GetScreenWidth() api.screen_size(screen_buf); return screen_buf[0] end
+function Isaac.GetScreenHeight() api.screen_size(screen_buf); return screen_buf[1] end
 function Isaac.GetPlayerTypeByName(_) return P.missing_fn("Isaac.GetPlayerTypeByName")() or -1 end
 function Isaac.ExecuteCommand(_) return P.missing_fn("Isaac.ExecuteCommand")() or "" end
 setmetatable(Isaac, { __index = function(_, k) return P.missing_fn("Isaac." .. tostring(k)) end })
@@ -701,6 +705,8 @@ function hud:ShowFortuneText(...)
     P.fn(0x6ece18, "void (*)(void *, void *)")(h, head)
     local _ = #keep                                    -- the long lines' buffers live until here
 end
+-- the port has no hide-HUD control (the PC's key), so the HUD is always shown
+function hud:IsVisible() return true end
 function GameObj:GetHUD() return hud end
 
 -- ---------- ItemConfig (Manager + 0x55f30, measured 2026-12-03) ----------

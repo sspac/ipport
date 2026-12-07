@@ -357,3 +357,12 @@ do
     assert(sd:IsStringValidSeed("ABCD EFGH") == true and sd:IsStringValidSeed("ABCD EFGI") == false and sd:IsStringValidSeed("ABC") == false, "IsStringValidSeed")
     assert(type(sd:CountSeedEffects()) == "number", "CountSeedEffects")
 end
+
+-- what MinimapAPI needs to draw: HUD visible, a screen size, an effects object that answers
+do
+    assert(Game():GetHUD():IsVisible() == true, "HUD:IsVisible")
+    assert(type(Isaac.GetScreenWidth()) == "number" and Isaac.GetScreenWidth() > 0, "Isaac.GetScreenWidth")
+    assert(type(Isaac.GetScreenHeight()) == "number" and Isaac.GetScreenHeight() > 0, "Isaac.GetScreenHeight")
+    local fx = Isaac.GetPlayer(0):GetEffects()
+    assert(fx:HasTrinketEffect(1) == false and fx:GetCollectibleEffectNum(1) == 0, "GetEffects")
+end

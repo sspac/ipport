@@ -177,6 +177,19 @@ static unsigned long entity_count(unsigned long manager) {
 
 typedef void (*fn_load)(unsigned long, const char *, unsigned long);
 
+/* the game's own resource open (0x8dfb00: the resource object at 0xac6658, a path): a stream or NULL.
+   The loaders read through it, so a probe says whether a path will resolve before a loader is handed it. */
+#define FN_RES_OPEN 0x8dfb00
+#define RES_OBJECT  0xac6658
+static int resolves(unsigned char *base, const char *path) {
+    void *(*open_res)(void *, const char *) = (void *(*)(void *, const char *)) (base + FN_RES_OPEN);
+    void *stream = open_res(base + RES_OBJECT, path);
+    if (!stream) return 0;
+    void **vt = *(void ***) stream;
+    ((void (*)(void *)) vt[1])(stream);               /* the loaders release the stream the same way (vtable +8) */
+    return 1;
+}
+
 /* after the game's load-all: every Lua mod's content/, table by table */
 void luaport_content_load(unsigned long manager) {
     unsigned char *base = luaport_base();
@@ -194,7 +207,25 @@ void luaport_content_load(unsigned long manager) {
         for (int i = 0; i < g_nmods; i++) {
             if (!(g_mods[i].has & (1u << t))) continue;
             snprintf(path, sizeof(path), "port_luacontent/%d/%s", i, TABLES[t].file);
+            if (!i && !strcmp(TABLES[t].file, "entities2.xml")) {
+                /* measured on the device: which spellings of a path resolve (the shapes mods and the game use) */
+                static const char *const SHAPES[] = { "port_luacontent/%d/%s", "data/port_luacontent/%d/%s",
+                    "resources/data/port_luacontent/%d/%s", "content/%.0d%s", "resources/content/%.0d%s",
+                    "data/content/%.0d%s" };
+                for (unsigned k = 0; k < sizeof(SHAPES) / sizeof(SHAPES[0]); k++) {
+                    char probe[200];
+                    snprintf(probe, sizeof(probe), SHAPES[k], i, TABLES[t].file);
+                    snprintf(line, sizeof(line), "content: probe %s -> %s", probe, resolves(base, probe) ? "opens" : "missing");
+                    luaport_log(line);
+                }
+            }
+            unsigned long before = TABLES[t].on == ON_ENTITIES ? entity_count(manager) : 0;
             load(on, path, TABLES[t].arg == ARG_MOD ? (unsigned long) g_mods[i].entry : 1);
+            if (TABLES[t].on == ON_ENTITIES) {
+                snprintf(line, sizeof(line), "content: %.255s/content/%s added %lu entity entr%s", g_mods[i].folder,
+                         TABLES[t].file, entity_count(manager) - before, entity_count(manager) - before == 1 ? "y" : "ies");
+                luaport_log(line);
+            }
             snprintf(line, sizeof(line), "content: %.255s/content/%s loaded", g_mods[i].folder, TABLES[t].file);
             luaport_log(line);
         }

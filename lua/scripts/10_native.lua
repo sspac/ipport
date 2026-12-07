@@ -52,6 +52,7 @@ struct PortApi {
     void *(*base)(void);
     int (*continued)(void);
     int (*pointer)(float *);
+    void (*screen_size)(float *);
 };
 ]]
 

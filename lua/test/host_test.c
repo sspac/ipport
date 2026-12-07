@@ -150,6 +150,8 @@ static void record(const char *what, unsigned long on, const char *path, unsigne
     if (nloads < 16) snprintf(loads[nloads++], sizeof(loads[0]), "%s %lx %s %s", what, on, path, arg == 1 ? "add" : arg ? "mod" : "none");
     if (arg > 1) load_mod_arg = arg;
 }
+/* the game's resource open: the fake resolves nothing, so the probes report "missing" */
+static void *f_res_open(void *res, const char *path) { (void) res; (void) path; return NULL; }
 static void f_load_items(unsigned long on, const char *path, unsigned long arg) { record("items", on, path, arg); }
 static void f_load_entities(unsigned long on, const char *path, unsigned long arg) {
     record("entities", on, path, arg);
@@ -275,7 +277,7 @@ int main(int argc, char **argv) {
     shim_lua_setup(dir);
 
     /* the load-all's end: the content/ of the Lua mods through the (fake) loaders */
-    place(0x73857c, f_load_items); place(0x782360, f_load_entities);
+    place(0x8dfb00, f_res_open); place(0x73857c, f_load_items); place(0x782360, f_load_entities);
     unsigned long ent_map_size = *(unsigned long *) (manager + 0x56150 + 0x10);
     luaport_content_load((unsigned long) manager);
     luaport_content_itempools(0x4242, f_read_pools);
