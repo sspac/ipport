@@ -392,29 +392,22 @@ function Player.methods.FullCharge(self, slot, force)
     P.fn(0x504f64, "void (*)(void *, int, int)")(self, slot or 0, force and 1 or 0)
     return true
 end
--- TemporaryEffects (EntityPlayer:GetEffects). The game counts a collectible effect in the same count as a held item
--- (as on PC, where GetCollectibleNum(id, true) leaves the modifiers out), so the effect number of a collectible is the
--- difference of the two counts. Where the game keeps trinket and null effects is not measured yet: those queries report
--- none and the writers are logged.
+-- TemporaryEffects (EntityPlayer:GetEffects): where the game keeps a player's temporary item effects is not measured
+-- yet, so the queries report none (the permanent items are still found by HasCollectible) and the writers are logged
 local effects_mt = { __index = {} }
-local fx = effects_mt.__index
-function fx.GetCollectibleEffectNum(self, id)
-    local n = self._player:GetCollectibleNum(id, false) - self._player:GetCollectibleNum(id, true)
-    return n > 0 and n or 0
+for _, n in ipairs({ "HasCollectibleEffect", "HasTrinketEffect", "HasNullEffect" }) do
+    effects_mt.__index[n] = function() P.missing_fn("TemporaryEffects:" .. n .. " (reports none)")(); return false end
 end
-function fx.HasCollectibleEffect(self, id) return fx.GetCollectibleEffectNum(self, id) > 0 end
-for _, n in ipairs({ "HasTrinketEffect", "HasNullEffect" }) do
-    fx[n] = function() P.missing_fn("TemporaryEffects:" .. n .. " (reports none)")(); return false end
-end
-for _, n in ipairs({ "GetTrinketEffectNum", "GetNullEffectNum" }) do
-    fx[n] = function() P.missing_fn("TemporaryEffects:" .. n .. " (reports 0)")(); return 0 end
+for _, n in ipairs({ "GetCollectibleEffectNum", "GetTrinketEffectNum", "GetNullEffectNum" }) do
+    effects_mt.__index[n] = function() P.missing_fn("TemporaryEffects:" .. n .. " (reports 0)")(); return 0 end
 end
 for _, n in ipairs({ "AddCollectibleEffect", "AddTrinketEffect", "AddNullEffect", "RemoveCollectibleEffect",
                      "RemoveTrinketEffect", "RemoveNullEffect", "ClearEffects", "GetEffectsList" }) do
-    fx[n] = P.missing_fn("TemporaryEffects:" .. n)
+    effects_mt.__index[n] = P.missing_fn("TemporaryEffects:" .. n)
 end
 P.pc_class("TemporaryEffects", effects_mt)
-function Player.methods.GetEffects(self) return setmetatable({ _player = self }, effects_mt) end
+local the_effects = setmetatable({}, effects_mt)
+function Player.methods.GetEffects(self) return the_effects end
 
 -- using things: the game's own functions (measured, lua_hooks.c), so MC_PRE_USE / MC_USE callbacks run as on PC
 function Player.methods.UseActiveItem(self, id, flags, slot, var)
