@@ -431,7 +431,8 @@ function Level:GetRooms()
     local n = p ~= nil and ffi.cast("int32_t *", p)[0] or 0
     local list = { Size = n }
     function list:Get(i) if i >= 0 and i < n then return descriptor(i, i) end end
-    return list
+    -- PC's RoomList answers # with its size; MinimapAPI loops "for i = 0, #rooms - 1" (the map stayed empty)
+    return setmetatable(list, { __len = function() return n end })
 end
 function Level:GetRoomCount() local p = gp(GAME_ROOM_COUNT); return p ~= nil and ffi.cast("int32_t *", p)[0] or 0 end
 function Level:GetCurrentRoom() return GameObj:GetRoom() end
@@ -949,7 +950,8 @@ local function cfg_list(kind, wrap)
         local v = ffi.cast("uint64_t *", c + IC_VEC[kind])
         n = tonumber((v[1] - v[0]) / 8)
     end
-    return setmetatable({ Size = n }, { __index = { Get = function(_, i) return wrap(cfg_get(kind, i)) end } })
+    return setmetatable({ Size = n }, { __len = function() return n end,
+        __index = { Get = function(_, i) return wrap(cfg_get(kind, i)) end } })
 end
 function ItemConfig:GetCollectibles() return cfg_list("coll", wrap_item) end
 function ItemConfig:GetTrinkets() return cfg_list("trinket", wrap_item) end

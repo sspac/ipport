@@ -149,6 +149,7 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
     check(d and d.GridIndex == 84 and d.SafeGridIndex == 84 and d.Data.Type == RoomType.ROOM_DEFAULT
           and d.Data.Shape == RoomShape.ROOMSHAPE_1x1, "GetCurrentRoomDesc")
     check(Game():GetLevel():GetRooms().Size == 2, "GetRooms")
+    check(#Game():GetLevel():GetRooms() == 2, "GetRooms length operator")
     check(CollectibleType.COLLECTIBLE_SAD_ONION == 1 and Challenge.CHALLENGE_NULL == 0
           and UseFlag.USE_NOANIM == 1 and EntityFlag.FLAG_FRIENDLY == 1 << 29 and Card.CARD_HERMIT == 10, "enums")
     local tf = TearFlags.TEAR_SPECTRAL | TearFlags.TEAR_HOMING
