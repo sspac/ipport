@@ -195,6 +195,7 @@ static float fade_level(void) {
     return v > 1.0f ? 1.0f : v;
 }
 static char g_path[512];
+const char *shim_sticks_ini_path(void) { return g_path; }
 /*
  * When port-touch.ini was last written, by us or by anyone: an edit from a file
  * manager while the game runs is picked up within two seconds (the watch in

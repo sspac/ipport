@@ -232,6 +232,7 @@ The first header line of every source, as written in the code (`tools/map_index.
 | `lifediff.c` | WHAT A MINIMISE CHANGES IN THE RUN. Report builds only (the owner's item 5, |
 | `loader.c` | A Mach-O image loader for Android. |
 | `marked.c` | Marked on the touch screen: a button of our own in the overlay's row. |
+| `keybind.c` | Your own keybind: one touch button that holds a keyboard key (picked on a QWERTY picker in the touch editor; port-keybind.ini). |
 | `menu.c` | Options menu: the order of the rows and the rows we add ourselves. |
 | `modcheck_jni.c` | modcheck_jni.c - the installer's judge of mod.json (plan 30.09, M6 and |
 | `mods.c` | TWO PC MODS, WITHOUT LUA. |

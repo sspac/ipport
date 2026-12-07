@@ -51,6 +51,7 @@
 #include <android/log.h>
 #include "diag.h"
 #include "touchedit_tools.h"
+#include "keybind.h"
 
 #if ISAAC_DIAG
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "isaac", __VA_ARGS__)
@@ -208,6 +209,7 @@ static void open_here(unsigned long menu) {
     g_menu = menu;
     g_open = 1;
     g_held = -1;
+    shim_keybind_editor_open();
     shim_menu_page_sound();                   /* the same page the menu turns (credits.c) */
     LOG("editor: opened, the camera goes to %.0f,%.0f", (double) a[0], (double) a[1]);
     if (shim_report_active()) {
@@ -257,6 +259,7 @@ void shim_touchedit_screen(unsigned long menu, unsigned long screen, unsigned lo
         regs[1] = SCREEN_CONTROLS;
         open_here(menu);
     } else if (g_open) {
+        shim_keybind_editor_end(0);
         close_here();                   /* any other change of screen closes it */
     }
     pthread_mutex_unlock(&g_lock);
@@ -283,7 +286,14 @@ int shim_touchedit_touch(int id, int phase, float x, float y) {
     int mine = g_open;
     if (mine) {
         float gx = 0.0f, gy = 0.0f;
-        int on = to_field(x, y, &gx, &gy) ? tool_at(gx, gy) : -1;
+        int field = to_field(x, y, &gx, &gy);
+        int on = field ? tool_at(gx, gy) : -1;
+        /* the keybind's piece and its key picker take their fingers first (keybind.c) */
+        if (field && (shim_keybind_picker_open() || !(phase == 0 && on >= 0))
+            && shim_keybind_editor_touch(id, phase, gx, gy)) {
+            pthread_mutex_unlock(&g_lock);
+            return 1;
+        }
         if (phase == 0) {
             g_ours = id;                         /* this one is ours from the start */
             /*
@@ -307,12 +317,14 @@ int shim_touchedit_touch(int id, int phase, float x, float y) {
                     if (hit == TOOL_GRID) g_grid = !g_grid;
                     else if (hit == TOOL_RESET) {
                         shim_sticks_reset_places();
+                        shim_keybind_reset_place();
                         shim_sticks_alpha_set(0.5f);             /* the game's own half */
                     }
-                    else if (hit == TOOL_DONE) { shim_sticks_places_save(); close_here(); }
+                    else if (hit == TOOL_DONE) { shim_sticks_places_save(); shim_keybind_editor_end(1); close_here(); }
                     else if (hit == TOOL_CANCEL) {
                         shim_sticks_places_set(g_places_were);   /* leave it as it was found */
                         shim_sticks_alpha_set(g_alpha_were);
+                        shim_keybind_editor_end(0);
                         close_here();
                     }
                 }
@@ -1321,6 +1333,80 @@ static void draw_slider(int held) {
     draw_sprite(SP_TOOLS, value[v], lx + (OPACITY_W[set] + SLIDER_WORD_GAP) * k, ly, k, k, 1.0f);
 }
 
+
+/* ------------------------------------------------------- your own keybind */
+
+float shim_eid_width_scaled(const char *text, float scale);
+float shim_eid_line_height(void);
+void shim_eid_write_scaled(const char *text, float x, float y, float scale,
+                           float r, float g, float bl, float a);
+
+/* a word in the game's own face, its middle at (cx, cy); shrunk to fit `fit` wide */
+static void kb_word(const char *text, float cx, float cy, float fit, float alpha, float shade) {
+    float sc = 1.0f, w = shim_eid_width_scaled(text, 1.0f);
+    if (fit > 0.0f && w > fit) sc = fit / w;
+    w *= sc;
+    shim_eid_write_scaled(text, floorf(cx - w * 0.5f), floorf(cy - shim_eid_line_height() * sc * 0.5f),
+                          sc, shade, shade, shade, alpha);
+}
+
+/* a plate with a one-unit white rim */
+static void kb_plate(float x, float y, float w, float h, float plate, float rim) {
+    draw_rect_paint(x, y, w, h, plate, PAINT_BLACK);
+    draw_rect(x, y, w, 1.0f, rim);
+    draw_rect(x, y + h - 1.0f, w, 1.0f, rim);
+    draw_rect(x, y + 1.0f, 1.0f, h - 2.0f, rim);
+    draw_rect(x + w - 1.0f, y + 1.0f, 1.0f, h - 2.0f, rim);
+}
+
+static void kb_piece(float cx, float cy, int hid, float alpha, int pressed) {
+    float half = KB_BUTTON * 0.5f;
+    kb_plate(cx - half, cy - half, KB_BUTTON, KB_BUTTON, pressed ? 0.85f * alpha : 0.5f * alpha, 0.9f * alpha);
+    const char *label = hid > 0 ? shim_keybind_label_of(hid) : NULL;
+    kb_word(label ? label : "+", cx, cy, KB_BUTTON - 8.0f, alpha, 1.0f);
+}
+
+/* the run: the button where the owner put it, while a key is chosen */
+void shim_keybind_draw(void) {
+    pthread_mutex_lock(&g_lock);
+    int open = g_open;
+    pthread_mutex_unlock(&g_lock);
+    if (open || !shim_keybind_shown()) return;
+    float cx, cy;
+    if (!shim_keybind_place(&cx, &cy)) return;
+    g_fade = 1.0f;                        /* the editor's fade is not the run's */
+    kb_piece(cx, cy, shim_keybind_hid(), shim_touch_alpha_live(), shim_keybind_held());
+}
+
+/* the editor: the piece, and over everything the key picker when it is up */
+static void draw_keybind_piece(float a) {
+    float cx, cy;
+    if (!shim_keybind_place(&cx, &cy)) return;
+    int hid = shim_keybind_hid();
+    kb_piece(cx, cy, hid, a, 0);
+    if (!hid) {
+        float below = cy + KB_BUTTON * 0.5f + 2.0f + shim_eid_line_height() * 0.5f;
+        kb_word("ADD YOUR OWN KEYBIND", cx, below, 0.0f, a * g_fade, 1.0f);
+    }
+}
+
+static void draw_keybind_picker(float w, float h) {
+    if (!shim_keybind_picker_open()) return;
+    kb_cell_t cells[KB_CELLS_MAX];
+    float title = 0.0f;
+    int n = shim_keybind_picker_layout(w, h, cells, KB_CELLS_MAX, &title);
+    draw_rect_paint(0.0f, 0.0f, w, h, 0.88f, PAINT_BLACK);
+    kb_word("PICK A KEY", w * 0.5f, title, 0.0f, g_fade, 1.0f);
+    int pressed = shim_keybind_pressed_cell(), now = shim_keybind_hid();
+    for (int i = 0; i < n; i++) {
+        int down = i == pressed, on = cells[i].hid == now && now > 0;
+        kb_plate(cells[i].x, cells[i].y, cells[i].w, cells[i].h, 0.6f, on ? 1.0f : 0.5f);
+        if (down) draw_rect(cells[i].x + 1.0f, cells[i].y + 1.0f, cells[i].w - 2.0f, cells[i].h - 2.0f, 0.9f);
+        kb_word(cells[i].label, cells[i].x + cells[i].w * 0.5f, cells[i].y + cells[i].h * 0.5f,
+                cells[i].w - 4.0f, g_fade, down ? 0.0f : 1.0f);
+    }
+}
+
 /* the overlay's draw (hook O), every frame while the editor is up */
 void shim_touchedit_draw(void) {
     pthread_mutex_lock(&g_lock);
@@ -1448,8 +1534,10 @@ void shim_touchedit_draw(void) {
             draw_sprite(SP_TRINKET0 + i, "Icon32", ix, iy, 1.0f, 1.0f, a);
         }
 
+    draw_keybind_piece(a);
     draw_tools(held, grid);
     draw_slider(sliding);
+    draw_keybind_picker(w, h);
 
     static int told;
     if (!told && shim_report_active()) {

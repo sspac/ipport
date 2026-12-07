@@ -1587,6 +1587,9 @@ void shim_touch_push(int id, int phase, float x, float y) {
     if (shim_items_touch(id, phase, x, y)) { tell_claim("items", phase, x, y); return; }
     int shim_reset_touch(int, int, float, float);
     if (shim_reset_touch(id, phase, x, y)) { tell_claim("reset", phase, x, y); return; }
+    /* your own keybind's button, a whole finger at a time (keybind.c) */
+    int shim_keybind_touch(int, int, float, float);
+    if (shim_keybind_touch(id, phase, x, y)) { tell_claim("keybind", phase, x, y); return; }
     /* the Marked button, a whole finger at a time (marked.c) */
     int shim_marked_touch(int, int, float, float);
     if (shim_marked_touch(id, phase, x, y)) { tell_claim("marked", phase, x, y); return; }

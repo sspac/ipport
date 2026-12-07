@@ -715,7 +715,8 @@ void *shim_trace_hit(long idx, unsigned long a0, unsigned long a1,
                              void shim_touchedit_draw(void);
                              void shim_spawner_draw(void);
                              void shim_fps_draw(void);
-                             shim_marked_draw(); shim_items_draw(); shim_touchedit_draw();
+                             void shim_keybind_draw(void);
+                             shim_marked_draw(); shim_items_draw(); shim_keybind_draw(); shim_touchedit_draw();
                              shim_spawner_draw(); shim_fps_draw(); }
     /* which font object the game draws its own text with (eid.c) */
     if (t->mark == 'Q') { void shim_eid_saw_font(unsigned long);

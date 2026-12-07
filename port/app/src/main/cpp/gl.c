@@ -561,6 +561,7 @@ int shim_gl_present(void) {
     { void shim_rumble_between_frames(void); shim_rumble_between_frames(); }
     shim_pocket_between_frames();
     { void shim_marked_between_frames(void); shim_marked_between_frames(); }
+    { void shim_keybind_between_frames(void); shim_keybind_between_frames(); }
     { void shim_touchedit_between_frames(void); shim_touchedit_between_frames(); }
     { void shim_credits_between_frames(void); shim_credits_between_frames(); }
     { void shim_tweaks_between_frames(void); shim_tweaks_between_frames(); }
