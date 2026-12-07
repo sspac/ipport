@@ -115,6 +115,7 @@ static int f_grid_destroy(void *g, int immediate) { (void) g; grid_destroys += i
 static void *grid_vt[8];
 static unsigned char rock20[0x80], door7[0x380];
 static int f_greed(void *g) { (void) g; return 1; }
+static int f_coll_num(void *p, int id, int only_true) { (void) p; (void) id; return only_true ? 0 : 1; }
 static int f_room_frames(unsigned char *r) { return 120 - *(int *) (r + 0x191c); }
 static int f_paused(void *g) { (void) g; return 1; }
 /* a pad device: index 1, button A (4) held, Start (15) gone down this frame */
@@ -247,7 +248,7 @@ int main(int argc, char **argv) {
     place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
-    place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x88c994, f_greed); place(0x5b3520, f_room_frames); place(0x88f6a4, f_paused); place(0x8b5d18, f_device_at); place(0x8b6728, f_action_value); pad_vtable[6] = (void *) f_dev_pressed; pad_vtable[7] = (void *) f_dev_triggered; place(0x6dd964, f_abs_stage); place(0x6ec3c4, f_hud_text);
+    place(0x6d02c4, f_curses); place(0x4ff70c, f_coll_num); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x88c994, f_greed); place(0x5b3520, f_room_frames); place(0x88f6a4, f_paused); place(0x8b5d18, f_device_at); place(0x8b6728, f_action_value); pad_vtable[6] = (void *) f_dev_pressed; pad_vtable[7] = (void *) f_dev_triggered; place(0x6dd964, f_abs_stage); place(0x6ec3c4, f_hud_text);
     /* item 1: a passive, "The Sad Onion" inline (libc++ short string), quality 1, tags TEARS_UP | NO_EDEN */
     *(int *) (item1 + 0x00) = 1; *(int *) (item1 + 0x04) = 1;
     memcpy(item1 + 0x08, "The Sad Onion", 13); item1[0x08 + 23] = 13;
