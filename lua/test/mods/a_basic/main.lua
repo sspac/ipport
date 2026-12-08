@@ -151,6 +151,7 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
           and d.Data.Shape == RoomShape.ROOMSHAPE_1x1, "GetCurrentRoomDesc")
     check(Game():GetLevel():GetRooms().Size == 2, "GetRooms")
     check(#Game():GetLevel():GetRooms() == 2, "GetRooms length operator")
+    check(Isaac.GetChallengeIdByName("High Brow") == 2 and Isaac.GetChallengeIdByName("Nope") == -1, "GetChallengeIdByName")
     local rc = Game():GetLevel():GetRooms():Get(0).Data
     check(rc.Variant == 7 and rc.Difficulty == 3 and rc.Weight == 2.5 and rc.Width == 13 and rc.Height == 7, "RoomConfig scalar fields")
     check(#rc.Spawns == 1 and rc.Spawns[1].X == 4 and rc.Spawns[1].Y == 5, "RoomConfig.Spawns")

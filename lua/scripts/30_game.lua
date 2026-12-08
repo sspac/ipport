@@ -875,6 +875,24 @@ function Isaac.GetMusicIdByName(name)
     return music_ids[tostring(name)] or -1
 end
 
+-- challenges: the vector at manager + 0x56138 (begin, end), stride 0xf0, filled by the challenges.xml loader
+-- 0x66f898 (0x2b20 / 0xf0 = 46 entries = 45 challenges + the empty entry 0). The loader assigns the "name"
+-- attribute to a std::string at the start of the record and never stores the parsed "id" in it, so the
+-- id is the index. A challenges.xml of a mod is not loaded by the port: an unknown name is -1.
+function Isaac.GetChallengeIdByName(name)
+    local m = api.manager()
+    if m == nil then return -1 end
+    local v = ffi.cast("uint8_t *", m) + 0x56138
+    local first, last = tonumber(ffi.cast("uint64_t *", v)[0]), tonumber(ffi.cast("uint64_t *", v)[1])
+    if first == 0 or last < first then return -1 end
+    local base = ffi.cast("uint8_t *", ffi.cast("uintptr_t", first))
+    local want = tostring(name)
+    for i = 1, (last - first) / 0xf0 - 1 do
+        if P.cxx_string(base + i * 0xf0) == want then return i end
+    end
+    return -1
+end
+
 -- curses: the vanilla ones are LevelCurse names ("Curse of Darkness" -> CURSE_OF_DARKNESS); a curses.xml of
 -- a mod is not loaded by the port, so a custom curse is -1 as on PC when the name is unknown
 function Isaac.GetCurseIdByName(name)

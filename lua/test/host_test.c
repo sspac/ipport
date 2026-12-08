@@ -206,6 +206,12 @@ int main(int argc, char **argv) {
         strcpy((char *) recs + 0x1f0 + 0x1d8, "Boom"); recs[0x1f0 + 0x1d8 + 23] = 4;
         *(unsigned char **) (manager + 0x55ea0 + 8) = recs; *(unsigned char **) (manager + 0x55ea0 + 0x10) = recs + 2 * 0x1f0;
     }
+    {   /* challenges: three records of 0xf0, inline names at +0 (libc++: length in byte 23) */
+        static unsigned char chal[3 * 0xf0];
+        memcpy(chal + 0xf0, "Pitch Black", 11); chal[0xf0 + 23] = 11;
+        memcpy(chal + 0x1e0, "High Brow", 9); chal[0x1e0 + 23] = 9;
+        *(unsigned char **) (manager + 0x56138) = chal; *(unsigned char **) (manager + 0x56138 + 8) = chal + sizeof chal;
+    }
     *(float *) (manager + 0x55ec8 + 0x20) = 0.75f;   /* settings block: MapOpacity */
     *(float *) (manager + 0x55ec8 + 0x44) = 0.5f;    /* HudOffset */
     *(unsigned char **) (game + 0x21550) = room;
