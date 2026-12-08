@@ -151,6 +151,11 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
           and d.Data.Shape == RoomShape.ROOMSHAPE_1x1, "GetCurrentRoomDesc")
     check(Game():GetLevel():GetRooms().Size == 2, "GetRooms")
     check(#Game():GetLevel():GetRooms() == 2, "GetRooms length operator")
+    local rc = Game():GetLevel():GetRooms():Get(0).Data
+    check(rc.Variant == 7 and rc.Difficulty == 3 and rc.Weight == 2.5 and rc.Width == 13 and rc.Height == 7, "RoomConfig scalar fields")
+    check(#rc.Spawns == 1 and rc.Spawns[1].X == 4 and rc.Spawns[1].Y == 5, "RoomConfig.Spawns")
+    check(#rc.Spawns[1].EntityList == 2 and rc.Spawns[1].EntityList[1].Type == 10 and rc.Spawns[1].EntityList[1].Subtype == 2
+        and rc.Spawns[1].EntityList[1].Weight == 1.5 and rc.Spawns[1].EntityList[2].Type == 20, "RoomConfig entity list")
     check(CollectibleType.COLLECTIBLE_SAD_ONION == 1 and Challenge.CHALLENGE_NULL == 0
           and UseFlag.USE_NOANIM == 1 and EntityFlag.FLAG_FRIENDLY == 1 << 29 and Card.CARD_HERMIT == 10, "enums")
     local tf = TearFlags.TEAR_SPECTRAL | TearFlags.TEAR_HOMING

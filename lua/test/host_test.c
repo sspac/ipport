@@ -218,6 +218,13 @@ int main(int argc, char **argv) {
     static unsigned char cfg0[0x100], cfg1[0x100];
     *(int *) (cfg0 + 0x8) = 1; *(int *) (cfg0 + 0x5c) = 1;
     *(int *) (cfg1 + 0x8) = 4; *(int *) (cfg1 + 0x5c) = 1;
+    static unsigned char spawn0[0x18], ents0[24];
+    *(int *) (cfg0 + 0xc) = 7; cfg0[0x30] = 3; *(float *) (cfg0 + 0x34) = 2.5f; cfg0[0x5a] = 13; cfg0[0x5b] = 7;
+    *(unsigned char **) (cfg0 + 0x50) = spawn0; *(unsigned short *) (cfg0 + 0x58) = 1;
+    *(unsigned short *) spawn0 = 4; *(unsigned short *) (spawn0 + 2) = 5;
+    *(unsigned char **) (spawn0 + 8) = ents0; spawn0[0x10] = 2;
+    *(int *) ents0 = 10; *(unsigned short *) (ents0 + 4) = 1; *(unsigned short *) (ents0 + 6) = 2; *(float *) (ents0 + 8) = 1.5f;
+    *(int *) (ents0 + 12) = 20;
     *(int *) (game + 0x21510) = 2;
     unsigned char *d0 = game + 0x18, *d1 = game + 0x18 + 0x100;
     *(int *) (d0 + 0) = 84; *(int *) (d0 + 4) = 84; *(unsigned char **) (d0 + 0x10) = cfg0;

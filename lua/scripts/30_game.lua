@@ -371,7 +371,29 @@ local cfg_mt = { __index = function(t, k)
     local c = rawget(t, "_p")
     if k == "Type" then return ffi.cast("int32_t *", c + CFG_TYPE)[0]
     elseif k == "Subtype" then return ffi.cast("int32_t *", c + CFG_SUBTYPE)[0]
-    elseif k == "Shape" then return ffi.cast("int32_t *", c + CFG_SHAPE)[0] end
+    elseif k == "Shape" then return ffi.cast("int32_t *", c + CFG_SHAPE)[0]
+    -- measured in the STB parser 0x751324 (entry stride 0x80)
+    elseif k == "Variant" then return ffi.cast("int32_t *", c + 0xc)[0]
+    elseif k == "Difficulty" then return c[0x30]
+    elseif k == "Weight" then return ffi.cast("float *", c + 0x34)[0]
+    elseif k == "Width" then return c[0x5a]
+    elseif k == "Height" then return c[0x5b]
+    elseif k == "Spawns" then
+        -- spawns pointer +0x50 (stride 0x18), count u16 +0x58; entity list pointer +8 (12 bytes each), count byte +0x10
+        local n, base = ffi.cast("uint16_t *", c + 0x58)[0], ptr_at(c + 0x50)
+        local list = {}
+        for i = 0, n - 1 do
+            local sp = base + i * 0x18
+            local ents, en, eb = {}, sp[0x10], ptr_at(sp + 8)
+            for j = 0, en - 1 do
+                local e = eb + j * 12
+                ents[j + 1] = { Type = ffi.cast("int32_t *", e)[0], Variant = ffi.cast("uint16_t *", e + 4)[0],
+                                Subtype = ffi.cast("uint16_t *", e + 6)[0], Weight = ffi.cast("float *", e + 8)[0] }
+            end
+            list[i + 1] = { X = ffi.cast("uint16_t *", sp)[0], Y = ffi.cast("uint16_t *", sp + 2)[0], EntityList = ents }
+        end
+        return setmetatable(list, { __len = function() return n end })
+    end
     return P.missing_fn("RoomConfig." .. tostring(k))()
 end }
 
