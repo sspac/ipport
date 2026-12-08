@@ -184,7 +184,10 @@ static void *api_font_new(void) {
 static int api_font_load(void *f, const char *path) {
     if (!f || !path) return 0;
     ((void (*)(void *, const char *, void *)) (B + FN_FONT_LOAD))(f, path, NULL);
-    return *(void *const *) ((unsigned char *) f + 0x38) != NULL;      /* eid.c: the page table is set when it loaded */
+    /* +0x38 is allocated before the file is looked for (eid.c), so it says nothing: a missing file leaves the glyph
+     * table at +0x50 (one u16 per code point, 65535 = no glyph) empty */
+    const unsigned short *glyphs = (const unsigned short *) ((unsigned char *) f + 0x50);
+    return glyphs['A'] != 0xffff || glyphs['a'] != 0xffff;
 }
 static void api_font_draw(void *f, const char *text, float x, float y, float sx, float sy,
                           float r, float g, float b, float a, int box, int centre) {

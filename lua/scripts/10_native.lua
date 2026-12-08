@@ -66,6 +66,12 @@ __PORT = {
 local P = __PORT
 
 function P.log(msg) __port_log(tostring(msg)) end
+local logged_once = {}
+function P.log_once(key, msg)
+    if logged_once[key] then return end
+    logged_once[key] = true
+    P.log(msg)
+end
 
 -- A name the port does not implement yet: logged once, then it answers nil.
 -- Many mods keep working when an optional call (a sound, a HUD tweak) is a no-op;

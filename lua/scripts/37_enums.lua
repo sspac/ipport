@@ -1298,6 +1298,20 @@ DoorVariant = {
     DOOR_UNLOCKED = 8,
 }
 end
+-- RoomDescriptor flags: the PC numbering. The image agrees on the bits it sets itself (measured 2026-12-08, ORs into
+-- descriptor +0x50: 0x10, 0x20, 0x80, 0x100, 0x1000, 0x2000, 0x4000, 0x8000 = SURPRISE_MINIBOSS, HAS_WATER,
+-- NO_REWARD, FLOODED, USE_ALTERNATE_BACKDROP, CURSED_MIST, MAMA_MEGA, NO_WALLS); the others are PC's, not seen set
+-- by a plain OR. DISPLAY_*: the map reveal ORs 1 / 2 / 4 (0x6d2df4, 0x6d2e30).
+if RoomDescriptor == nil then
+RoomDescriptor = {
+    FLAG_CLEAR = 1, FLAG_PRESSURE_PLATES_TRIGGERED = 2, FLAG_SACRIFICE_DONE = 4, FLAG_CHALLENGE_DONE = 8,
+    FLAG_SURPRISE_MINIBOSS = 0x10, FLAG_HAS_WATER = 0x20, FLAG_ALT_BOSS_MUSIC = 0x40, FLAG_NO_REWARD = 0x80,
+    FLAG_FLOODED = 0x100, FLAG_PITCH_BLACK = 0x200, FLAG_RED_ROOM = 0x400, FLAG_DEVIL_TREASURE = 0x800,
+    FLAG_USE_ALTERNATE_BACKDROP = 0x1000, FLAG_CURSED_MIST = 0x2000, FLAG_MAMA_MEGA = 0x4000, FLAG_NO_WALLS = 0x8000,
+    FLAG_GOLD = 0x10000,
+    DISPLAY_BOX = 1, DISPLAY_LOCK = 2, DISPLAY_ICON = 4,
+}
+end
 if DrawStringAlignment == nil then
 DrawStringAlignment = {
     TOP_LEFT = 0,

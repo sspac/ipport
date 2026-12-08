@@ -221,7 +221,28 @@ function Input.IsButtonTriggered(button, controller) return key(button, controll
 local FontMethods = {}
 local font_mt = { __index = function(_, k) return FontMethods[k] or P.missing_fn("Font:" .. tostring(k)) end }
 P.pc_class("Font", font_mt, FontMethods)
-function FontMethods:Load(path) self.loaded = api.font_load(self.ptr, path) ~= 0; return self.loaded end
+-- The image's own font files (strings in the image). PC names them in lower case ("font/teammeatfont10.fnt") and the
+-- iOS file system does not care; a mod's path is retried with the image's spelling when the first try loads nothing.
+local IMAGE_FONTS = {
+    "TeamMeatFontExtended16Bold", "TeamMeatFontExtended12", "TeamMeatFontExtended10", "TeamMeatFont10", "TeamMeatFont12",
+    "TeamMeatFont16Bold", "TeamMeatFont20Bold", "PFTempestaSevenCondensed", "MPlus_12b", "MPlus_10r", "UpheavalExtended",
+    "Upheaval", "UpheavalMini", "LuaMiniOutlined", "KR_Font14", "KR_Font12", "KR_MeatFont14", "terminus", "terminus8", "droid",
+}
+local image_font = {}
+for _, n in ipairs(IMAGE_FONTS) do image_font[n:lower()] = n end
+function FontMethods:Load(path)
+    path = tostring(path)
+    self.loaded = api.font_load(self.ptr, path) ~= 0
+    if not self.loaded then
+        local dir, base = path:match("^(.-)([^/]*)%.fnt$")
+        local canon = base and image_font[base:lower()]
+        if canon and canon ~= base then
+            self.loaded = api.font_load(self.ptr, dir .. canon .. ".fnt") ~= 0
+        end
+    end
+    if not self.loaded then P.log_once("font:" .. path, "Font:Load could not load " .. path .. " (text drawn with it stays invisible)") end
+    return self.loaded
+end
 function FontMethods:IsLoaded() return self.loaded end
 function FontMethods:GetStringWidth(s) return api.font_width(self.ptr, tostring(s)) end
 function FontMethods:GetStringWidthUTF8(s) return api.font_width(self.ptr, tostring(s)) end
