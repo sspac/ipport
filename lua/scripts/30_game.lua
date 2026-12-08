@@ -639,6 +639,24 @@ function sfx:Stop(id)
     local m = mgr(MGR_SFX)
     if m ~= nil then P.fn(FN_SFX_STOP, "void (*)(void *, int)")(m, id) end
 end
+-- IsPlaying: the sound table at the manager is a vector of 0x1f0-byte entries (Stop 0x7f0c5c walks it); an entry holds its
+-- voice count at +0x1c8 and its voices from +0x20, 0x40 bytes each. Stop asks 0x8ae464(voice) and stops the voice only
+-- when it answers yes, so a yes is "this voice is playing".
+local FN_VOICE_PLAYING = 0x8ae464
+function sfx:IsPlaying(id)
+    local m = mgr(MGR_SFX)
+    if m == nil or type(id) ~= "number" or id < 0 then return false end
+    local pp = ffi.cast("uint8_t **", m)
+    local first, last = pp[0], pp[1]
+    if first == nil or id >= tonumber(last - first) / 0x1f0 then return false end
+    local e = first + id * 0x1f0
+    if ffi.cast("int *", e + 0x1c8)[0] == 0 or e[0x1d0] == 0 then return false end
+    local fn = P.fn(FN_VOICE_PLAYING, "int (*)(void *)")
+    for i = 0, ffi.cast("int *", e + 0x1c8)[0] - 1 do
+        if fn(e + 0x20 + i * 0x40) ~= 0 then return true end
+    end
+    return false
+end
 function SFXManager() return sfx end
 
 local music = api_object("MusicManager", {})

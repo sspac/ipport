@@ -366,6 +366,7 @@ local function new_run()
     for k in pairs(seen) do seen[k] = nil end
     for k in pairs(players_seen) do players_seen[k] = nil end
     for k in pairs(alive) do alive[k] = nil end
+    for k in pairs(P.item_rngs) do P.item_rngs[k] = nil end
     last_level, last_room = nil, nil
 end
 

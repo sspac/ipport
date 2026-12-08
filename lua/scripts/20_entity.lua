@@ -31,6 +31,9 @@ local ENTITY_FIELDS = {
     { "struct Vector", "_pos", 0x310 },             -- Position (ffminion.c E_POS)
     { "struct Vector", "_spriteoffset", 0x320 },    -- SpriteOffset (ffoffsets.h)
     { "struct Vector", "_vel", 0x334 },             -- Velocity (ffminion.c E_VEL_DEFAULT)
+    { "float", "Friction", 0x340 },                 -- the ctor 0x82bd2c copies the config's +0x33c here; ffminion.c: pickups scale it
+    { "uint8_t", "_visible", 0x1c1 },               -- 1 from the ctor 0x82bd5c; gates the sprite draw of the entity updates (0x5b4b6c, 0x5b5cac, ..) and flickers (0x6453c0 xor 1)
+    { "int", "_spawnframe", 0x2f4 },                -- the ctor 0x82bd00-0x82bd0c stores the game's frame counter (Game+0x1af34c) here
     { "float", "Size", 0x344 },                     -- ffminion.c E_SIZE
     { "float", "Mass", 0x350 },                     -- ffoffsets.h
     { "float", "HitPoints", 0x354 },                -- bossbars.c E_HP
@@ -199,6 +202,13 @@ plain(Entity, ENTITY_FIELDS)
 vec_field(Entity, "Position", "_pos")
 vec_field(Entity, "Velocity", "_vel")
 vec_field(Entity, "SpriteOffset", "_spriteoffset")
+bool_field(Entity, "Visible", "_visible")
+-- FrameCount: frames since the entity was made, the game's counter minus the one its ctor stored (0x82bd00)
+Entity.get.FrameCount = function(self)
+    local g = api.game()
+    if g == nil then return 0 end
+    return ffi.cast("int *", ffi.cast("uint8_t *", g) + 0x1af34c)[0] - self._spawnframe
+end
 
 local function cast(cname, e) return ffi.cast(classes[cname].ptr, e) end
 P.cast = cast
@@ -235,7 +245,11 @@ function Entity.methods.IsVulnerableEnemy(self) return self:IsEnemy() and self.M
 function Entity.methods.IsActiveEnemy(self, include_dead)
     return self:IsEnemy() and P.virtual(self, 0x90 / 8, "bool (*)(void *, bool)")(self, include_dead and true or false)
 end
-function Entity.methods.IsBoss(self) return P.missing_fn("Entity:IsBoss")() end
+-- an NPC (type 10..999) is a boss when its byte +0xcc9 is set (bossbars.c NPC_BOSS)
+function Entity.methods.IsBoss(self)
+    local t = self.Type
+    return t >= 10 and t < 1000 and ffi.cast("uint8_t *", self)[0xcc9] ~= 0
+end
 function Entity.get.Parent(self) return P.entity(self._parent) end
 function Entity.set.Parent(self, v) self._parent = v end
 function Entity.get.SpawnerEntity(self) return P.entity(self._spawner) end
@@ -448,6 +462,52 @@ function Player.methods.AddBoneHearts(self, n) api.add_hearts(self, 4, n) end
 -- eternal (+0x16c0, two make a max heart: 0x4f0590) and broken hearts (+0x16cc, capped at 8: 0x4f09c8), measured
 function Player.methods.AddEternalHearts(self, n) P.fn(0x4f0590, "void (*)(void *, int)")(self, n) end
 function Player.methods.AddBrokenHearts(self, n) P.fn(0x4f09c8, "void (*)(void *, int)")(self, n) end
+-- a Minisaac (0x5111ac: player, position*, with-effects; spawns 3.228 for the player and returns it; the second
+-- flag picks a random launch direction, the "Appear" animation and the poof; read in the image)
+function Player.methods.AddMinisaac(self, pos, play_sound)
+    local r = P.fn(0x5111ac, "void *(*)(void *, float *, int)")(self, (function(v) local f = ffi.new("float[2]"); f[0], f[1] = v.X, v.Y; return f end)(pos or self.Position), (play_sound == nil or play_sound) and 1 or 0)
+    return P.entity(r)
+end
+-- The per-item RNG of a player (GetCollectibleRNG / GetTrinketRNG / GetCardRNG): the image keeps no RNG object a mod can
+-- hold, so each (player, kind, id) gets one RNG object of this layer, seeded from the run's start seed and kept for the
+-- run (cleared with the run's state, 40_mods.lua new_run), as PC keeps one per item.
+P.item_rngs = {}
+local function item_rng(self, kind, id)
+    local key = P.addr(self) .. ":" .. kind .. ":" .. tostring(id)
+    local r = P.item_rngs[key]
+    if r == nil then
+        r = RNG()
+        local seed = Game():GetSeeds():GetStartSeed() + (id or 0) * 0x9E3779B1 + self.Index * 0x85EBCA6B + #kind
+        r:SetSeed(seed % 0xffffffff + 1, 35)
+        P.item_rngs[key] = r
+    end
+    return r
+end
+function Player.methods.GetCollectibleRNG(self, id) return item_rng(self, "c", id) end
+function Player.methods.GetTrinketRNG(self, id) return item_rng(self, "t", id) end
+function Player.methods.GetCardRNG(self, id) return item_rng(self, "k", id) end
+-- The other twin of the Forgotten/Soul pair: the game's heart adders hand the Soul's hearts to the pointer at +0x2460
+-- (0x4ef0c4, 0x4f03a0 when the player type is 17) and the Tainted Soul's to +0x2580 (0x4ee8c8, 0x4ef0a0 for type 40), and
+-- the destructor 0x4eaeac frees +0x2460. The Jacob/Esau link is not located: those return nothing and are logged.
+local TWIN_PTR = { [16] = 0x2460, [17] = 0x2460, [35] = 0x2580, [40] = 0x2580 }
+local twin_missing = P.missing_fn("EntityPlayer:GetOtherTwin for Jacob/Esau (returns nil)")
+function Player.methods.GetOtherTwin(self)
+    local t = self:GetPlayerType()
+    local off = TWIN_PTR[t]
+    if off == nil then
+        if t == 19 or t == 20 or t == 37 or t == 39 then twin_missing() end
+        return nil
+    end
+    local p = ffi.cast("void **", ffi.cast("uint8_t *", self) + off)[0]
+    if p == nil then return nil end
+    return P.entity(p)
+end
+-- golden (+0x1dc4, 0x552ab8(p, n)) and rotten hearts (+0x2474 in wholes, 0x554794(p, halves, flag)): spawner_stats.c; the
+-- pickups call the rotten adder with 2 for a heart and 1 for a half (0x584860, 0x81c96c) and flag 0
+function Player.methods.AddGoldenHearts(self, n) P.fn(0x552ab8, "void (*)(void *, int)")(self, n) end
+function Player.methods.AddRottenHearts(self, n) P.fn(0x554794, "void (*)(void *, int, int)")(self, n, 0) end
+function Player.methods.GetGoldenHearts(self) return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x1dc4)[0] end
+function Player.methods.GetRottenHearts(self) return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x2474)[0] end
 function Player.methods.GetEternalHearts(self) return ffi.cast("int *", ffi.cast("uint8_t *", self) + 0x16c0)[0] end
 -- blue flies (0x4f07bc: player, count, pos*, target; spawns 3.43, counter +0x16e4, doubled by item 0x5e) and
 -- the blue spider (0x551880: player, pos*; spawns 3.73, counter +0x16e8); both return the new familiar
