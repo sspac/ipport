@@ -563,6 +563,9 @@ function NPC.set.CanShutDoors(self, v) self._nodoors = v and 0 or 1 end
 local Pickup = class("EntityPickup", Entity)
 plain(Pickup, PICKUP_FIELDS)
 bool_field(Pickup, "Touched", "_touched")
+-- IsShopItem: the field PC calls ShopItemId was not located in the pickup (0x55c..0x5e0 is what the pickup save copies).
+-- The test used is the one EID's price tag already relies on (eid.c): a pickup with a price is on sale.
+function Pickup.methods.IsShopItem(self) return self.Price ~= 0 end
 
 local Projectile = class("EntityProjectile", Entity)
 plain(Projectile, PROJ_FIELDS)

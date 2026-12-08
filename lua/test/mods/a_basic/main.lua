@@ -155,9 +155,15 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
     local rc = Game():GetLevel():GetRooms():Get(0).Data
     check(rc.Variant == 7 and rc.Difficulty == 3 and rc.Weight == 2.5 and rc.Width == 13 and rc.Height == 7, "RoomConfig scalar fields")
     check(rc.Name == "Start Room" and rc.StageID == 5 and rc.Mode == 1 and rc.Doors == 5, "RoomConfig Name/StageID/Mode/Doors")
-    check(#rc.Spawns == 1 and rc.Spawns[1].X == 4 and rc.Spawns[1].Y == 5, "RoomConfig.Spawns")
-    check(#rc.Spawns[1].EntityList == 2 and rc.Spawns[1].EntityList[1].Type == 10 and rc.Spawns[1].EntityList[1].Subtype == 2
-        and rc.Spawns[1].EntityList[1].Weight == 1.5 and rc.Spawns[1].EntityList[2].Type == 20, "RoomConfig entity list")
+    Game():StartRoomTransition(84, -1, 3)
+    local d0 = Game():GetLevel():GetRooms():Get(0)
+    check(d0.SpawnSeed == 0x11 and d0.DecorationSeed == 0x22 and d0.AwardSeed == 0x33, "RoomDescriptor seeds")
+    local ri = Game():GetLevel():GetRandomRoomIndex(false, 7)
+    check(ri == Game():GetLevel():GetRandomRoomIndex(false, 7) and type(ri) == "number" and ri >= 0, "GetRandomRoomIndex is deterministic")
+    local sp = rc.Spawns:Get(0)
+    check(rc.Spawns.Size == 1 and #rc.Spawns == 1 and sp.X == 4 and sp.Y == 5 and sp.EntryCount == 2 and rc.Spawns:Get(1) == nil, "RoomConfig.Spawns")
+    local e1, e2 = sp:PickEntry(0), sp:PickEntry(0.99)
+    check(e1.Type == 10 and e1.Variant == 1 and e1.Subtype == 2 and e1.Weight == 1.5 and e2.Type == 20, "RoomConfig entries")
     check(CollectibleType.COLLECTIBLE_SAD_ONION == 1 and Challenge.CHALLENGE_NULL == 0
           and UseFlag.USE_NOANIM == 1 and EntityFlag.FLAG_FRIENDLY == 1 << 29 and Card.CARD_HERMIT == 10, "enums")
     local tf = TearFlags.TEAR_SPECTRAL | TearFlags.TEAR_HOMING

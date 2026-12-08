@@ -406,24 +406,42 @@ local cfg_mt = { __index = function(t, k)
     elseif k == "Width" then return c[0x5a]
     elseif k == "Height" then return c[0x5b]
     elseif k == "Spawns" then
-        -- spawns pointer +0x50 (stride 0x18), count u16 +0x58; entity list pointer +8 (12 bytes each), count byte +0x10
+        -- PC shape: RoomConfig_Spawns (Size, Get(i) from 0) of RoomConfig_Spawn (X, Y, EntryCount, PickEntry(r)) of
+        -- RoomConfig_Entry (Type, Variant, Subtype, Weight). Measured: spawns pointer +0x50 (stride 0x18), count u16 +0x58;
+        -- a spawn: x u16 +0, y u16 +2, entries pointer +8 (12 bytes each), count byte +0x10, sum of the weights float +0x14
         local n, base = ffi.cast("uint16_t *", c + 0x58)[0], ptr_at(c + 0x50)
-        local list = {}
-        for i = 0, n - 1 do
-            local sp = base + i * 0x18
-            local ents, en, eb = {}, sp[0x10], ptr_at(sp + 8)
-            for j = 0, en - 1 do
-                local e = eb + j * 12
-                ents[j + 1] = { Type = ffi.cast("int32_t *", e)[0], Variant = ffi.cast("uint16_t *", e + 4)[0],
-                                Subtype = ffi.cast("uint16_t *", e + 6)[0], Weight = ffi.cast("float *", e + 8)[0] }
-            end
-            list[i + 1] = { X = ffi.cast("uint16_t *", sp)[0], Y = ffi.cast("uint16_t *", sp + 2)[0], EntityList = ents }
+        local spawns = { Size = n }
+        local function entry(eb, j)
+            local e = eb + j * 12
+            return { Type = ffi.cast("int32_t *", e)[0], Variant = ffi.cast("uint16_t *", e + 4)[0],
+                     Subtype = ffi.cast("uint16_t *", e + 6)[0], Weight = ffi.cast("float *", e + 8)[0] }
         end
-        return setmetatable(list, { __len = function() return n end })
+        function spawns:Get(i)
+            if i < 0 or i >= n then return nil end
+            local sp = base + i * 0x18
+            local count, eb = sp[0x10], ptr_at(sp + 8)
+            local spawn = { X = ffi.cast("uint16_t *", sp)[0], Y = ffi.cast("uint16_t *", sp + 2)[0], EntryCount = count }
+            function spawn:PickEntry(r)
+                local total, acc = ffi.cast("float *", sp + 0x14)[0], 0
+                local want = (r or 0) * total
+                for j = 0, count - 1 do
+                    local e = entry(eb, j)
+                    acc = acc + e.Weight
+                    if want < acc or j == count - 1 then return e end
+                end
+                return nil
+            end
+            return spawn
+        end
+        return setmetatable(spawns, { __len = function() return n end })
     end
     return P.missing_fn("RoomConfig." .. tostring(k))()
 end }
 
+-- Three seeds in a row at desc +0x64 / +0x68 / +0x6c, found by the code that feeds each to an RNG (0x76f8a8): +0x68 seeds
+-- the room's own spawn code (0x5c94cc, Room init); +0x6c is read where the room has just been cleared (0x5b0410, behind the
+-- Clear flag test: the reward) and in the room's content setup; +0x64 by the decoration / floor-layout choices (0x5a2910, 0x59c7e4).
+local DESC_SEEDS = { DecorationSeed = 0x64, SpawnSeed = 0x68, AwardSeed = 0x6c }
 local desc_mt = { __index = function(t, k)
     local d = rawget(t, "_p")
     if k == "GridIndex" then return ffi.cast("int32_t *", d + DESC_GRID)[0]
@@ -431,6 +449,7 @@ local desc_mt = { __index = function(t, k)
     elseif k == "ListIndex" then return rawget(t, "_list")
     elseif k == "Flags" then return ffi.cast("uint32_t *", d + DESC_FLAGS)[0]
     elseif k == "Clear" then return bit.band(ffi.cast("uint32_t *", d + DESC_FLAGS)[0], 1) ~= 0
+    elseif DESC_SEEDS[k] then return ffi.cast("uint32_t *", d + DESC_SEEDS[k])[0]
     elseif DESC_INT[k] then return ffi.cast("int32_t *", d + DESC_INT[k])[0]
     elseif k == "Data" then
         local c = ptr_at(d + DESC_CONFIG)
@@ -474,6 +493,38 @@ function Level:GetRoomByIdx(idx, dim)
     d = ffi.cast("uint8_t *", d)
     local list = math.floor((P.addr(d) - P.addr(gp(GAME_ROOMS))) / DESC_BYTES)
     return setmetatable({ _p = d, _list = (list >= 0 and list < 0x1fa) and list or nil }, desc_mt)
+end
+-- StartRoomTransition(idx, direction, animation, player, dimension): the game's ChangeRoom 0x88f8cc(Game, idx, direction,
+-- animation, player, dimension), called the way the Emperor card does (0x544a1c, which also clears Game+0x2156c, the door
+-- the player left by, first).
+function GameObj:StartRoomTransition(idx, direction, animation, player, dimension)
+    local g = api.game()
+    if g == nil then return end
+    player = player or Isaac.GetPlayer(0)
+    if player == nil then return end
+    ffi.cast("int32_t *", gp(0x2156c))[0] = -1
+    P.fn(0x88f8cc, "void (*)(void *, int, int, int, void *, int)")(g, idx, direction or -1, animation or 0,
+        ffi.cast("void *", player), dimension or -1)
+end
+-- Level:GetRandomRoomIndex(any, seed): no image function was found, so this is PC's documented behaviour: the grid index of
+-- one of the floor's rooms in the current dimension, chosen from the seed (the same seed gives the same room). With
+-- IAmErrorRoom false the error room (grid index < 0) and rooms without a config are left out.
+function Level:GetRandomRoomIndex(i_am_error_room, seed)
+    local g = api.game()
+    local n = g ~= nil and ffi.cast("int32_t *", gp(GAME_ROOM_COUNT))[0] or 0
+    local dim = g ~= nil and ffi.cast("int32_t *", gp(0x21560))[0] or 0
+    local pool = {}
+    for i = 0, n - 1 do
+        local d = ffi.cast("uint8_t *", gp(GAME_ROOMS)) + i * DESC_BYTES
+        if ffi.cast("int32_t *", d + DESC_DIMENSION)[0] == dim and (i_am_error_room or ffi.cast("int32_t *", d + DESC_GRID)[0] >= 0)
+           and ptr_at(d + DESC_CONFIG) ~= nil then
+            pool[#pool + 1] = ffi.cast("int32_t *", d + DESC_GRID)[0]
+        end
+    end
+    if #pool == 0 then return -1 end
+    local x = bit.tobit((seed or 0) * 1103515245 + 12345)
+    x = bit.bxor(x, bit.rshift(x, 15))
+    return pool[(bit.band(x, 0x7fffffff) % #pool) + 1]
 end
 function Level:GetRooms()
     local p = gp(GAME_ROOM_COUNT)
@@ -585,6 +636,7 @@ end
 function GridMethods:Destroy(immediate)
     return P.virtual(self._p, 0x30 / 8, "bool (*)(void *, bool)")(self._p, immediate and true or false)
 end
+function GridMethods:IsOpen() return self:GetType() == GRID_DOOR and gi32(self._p, GE_DESC + GE_DESC_FIELDS.State) == DoorState.STATE_OPEN end
 function GridMethods:ToDoor() return self:GetType() == GRID_DOOR and self or nil end
 local function grid_at(idx)
     local r = api.room()

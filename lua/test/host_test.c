@@ -56,6 +56,10 @@ static int f_random(void) { return 12345; }
 static int f_has(unsigned long p, int id, int ign) { (void) p; (void) ign; has_calls++; return id == 7; }
 static void f_eval(unsigned long p) { (void) p; evaluated++; }
 static void f_add_coins(unsigned long p, int n) { *(int *) (p + 0x16e0) += n; }
+static int g_transition[4];
+static void f_change_room(unsigned long g, int idx, int dir, int anim, unsigned long player, int dim) {
+    (void) player; *(int *) (g + 0x2156c) += 100; g_transition[0] = idx; g_transition[1] = dir; g_transition[2] = anim; g_transition[3] = dim;
+}
 static void f_add_soul(unsigned long p, int n) { *(int *) (p + 0x16c4) += n; }
 static void f_kcolor(float *c, float r, float g, float b, float a) { c[0] = r; c[1] = g; c[2] = b; c[3] = a; }
 static void f_draw(unsigned long font, const char *t, void *c, int box, int centre, float x, float y, float sx, float sy) {
@@ -233,8 +237,10 @@ int main(int argc, char **argv) {
     *(unsigned char **) (spawn0 + 8) = ents0; spawn0[0x10] = 2;
     *(int *) ents0 = 10; *(unsigned short *) (ents0 + 4) = 1; *(unsigned short *) (ents0 + 6) = 2; *(float *) (ents0 + 8) = 1.5f;
     *(int *) (ents0 + 12) = 20;
+    *(float *) (spawn0 + 0x14) = 2.5f; *(float *) (ents0 + 12 + 8) = 1.0f;
     *(int *) (game + 0x21510) = 2;
     unsigned char *d0 = game + 0x18, *d1 = game + 0x18 + 0x100;
+    *(unsigned *) (d0 + 0x64) = 0x22; *(unsigned *) (d0 + 0x68) = 0x11; *(unsigned *) (d0 + 0x6c) = 0x33;
     *(int *) (d0 + 0) = 84; *(int *) (d0 + 4) = 84; *(unsigned char **) (d0 + 0x10) = cfg0;
     *(int *) (d1 + 0) = 71; *(int *) (d1 + 4) = 71; *(unsigned char **) (d1 + 0x10) = cfg1;
     *(int *) (d1 + 0x48) = 5; *(int *) (d1 + 0x4c) = 2;     /* DisplayFlags, VisitedCount */
@@ -269,7 +275,7 @@ int main(int argc, char **argv) {
     new_entity(10, 0, 0, 100, 100);            /* a gaper */
 
     place(0x4da574, f_player_at); place(0x88fcbc, f_spawn); place(0x7f1cc0, f_random);
-    place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul);
+    place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul); place(0x88f8cc, f_change_room);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
     place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x88c994, f_greed); place(0x5b3520, f_room_frames); place(0x88f6a4, f_paused); place(0x8b5d18, f_device_at); place(0x8b6728, f_action_value); pad_vtable[6] = (void *) f_dev_pressed; pad_vtable[7] = (void *) f_dev_triggered; place(0x6dd964, f_abs_stage); place(0x6ec3c4, f_hud_text);
@@ -419,6 +425,8 @@ int main(int argc, char **argv) {
     CHECK(!strstr(log, "f_turned_off"), "a mod off in mods/mods.txt ran");
     CHECK(strstr(log, "[a_basic-test] OK"), "the test mod's own checks did not all pass");
     CHECK(strstr(log, "callback 21 never fires here"), "unsupported callback not logged");
+    CHECK(g_transition[0] == 84 && g_transition[1] == -1 && g_transition[2] == 3 && g_transition[3] == -1 && *(int *) (game + 0x2156c) == 99,
+          "StartRoomTransition did not reach ChangeRoom with the game's argument order");
     printf("\n----- lua-log.txt -----\n%s-----\n", log);
     printf(fails ? "HOST TEST: %d FAILED\n" : "HOST TEST: all passed\n", fails);
     return fails != 0;
