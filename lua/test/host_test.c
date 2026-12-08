@@ -56,6 +56,9 @@ static int f_random(void) { return 12345; }
 static int f_has(unsigned long p, int id, int ign) { (void) p; (void) ign; has_calls++; return id == 7; }
 static void f_eval(unsigned long p) { (void) p; evaluated++; }
 static void f_add_coins(unsigned long p, int n) { *(int *) (p + 0x16e0) += n; }
+static int g_null_adds, g_null_removes, g_null_key;
+static void f_add_null(unsigned long obj, int key) { (void) obj; g_null_adds++; g_null_key = key; }
+static void f_remove_null(unsigned long obj, int key) { (void) obj; g_null_removes++; g_null_key = key; }
 static int g_transition[4];
 static void f_change_room(unsigned long g, int idx, int dir, int anim, unsigned long player, int dim) {
     (void) player; *(int *) (g + 0x2156c) += 100; g_transition[0] = idx; g_transition[1] = dir; g_transition[2] = anim; g_transition[3] = dim;
@@ -81,7 +84,8 @@ static void f_hud_text(unsigned long h, const char *name, const char *desc, int 
 }
 static unsigned char item1[0x100];
 static unsigned long f_coll_cfg(unsigned long cfg, int id) { (void) cfg; return id == 1 ? (unsigned long) item1 : 0; }
-static unsigned char card5[0x78], pill3[0x58];
+static unsigned char card5[0x78], pill3[0x58], null9[0x100];
+static unsigned long f_null_cfg(unsigned long cfg, int id) { (void) cfg; return id == 9 || id == 5 ? (unsigned long) null9 : 0; }
 static unsigned long f_card_cfg(unsigned long cfg, int id) { (void) cfg; return id == 5 ? (unsigned long) card5 : 0; }
 static unsigned long f_pill_cfg(unsigned long cfg, int id) { (void) cfg; return id == 3 ? (unsigned long) pill3 : 0; }
 static int pool_flags = -1;
@@ -264,6 +268,8 @@ int main(int argc, char **argv) {
         *(int *) (n1 + 0x1c) = ~5; *(int *) (n1 + 0x20) = 2; *(unsigned char **) n1 = n2;
         *(int *) (n2 + 0x1c) = ~9; *(int *) (n2 + 0x20) = 1;
         *(unsigned char **) (players[0] + 0x2748 + 0x10) = n1;
+        *(unsigned char **) (players[0] + 0x2748 + 8) = n2;                                 /* begin = the leftmost node */
+        *(unsigned char **) (n2 + 0x10) = n1; *(unsigned char **) (n1 + 0x10) = players[0] + 0x2748 + 0x10;   /* parents */
         static unsigned char coll_bytes[8], trinket_bytes[4];
         coll_bytes[3] = 2; trinket_bytes[1] = 1;
         *(unsigned char **) (players[0] + 0x2748 + 0x20) = coll_bytes; *(unsigned char **) (players[0] + 0x2748 + 0x28) = coll_bytes + 8;
@@ -275,7 +281,7 @@ int main(int argc, char **argv) {
     new_entity(10, 0, 0, 100, 100);            /* a gaper */
 
     place(0x4da574, f_player_at); place(0x88fcbc, f_spawn); place(0x7f1cc0, f_random);
-    place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul); place(0x88f8cc, f_change_room);
+    place(0x4eeb74, f_has); place(0x4f0ee4, f_eval); place(0x4f0a14, f_add_coins); place(0x4ef2d0, f_add_soul); place(0x88f8cc, f_change_room); place(0x5d143c, f_add_null); place(0x5d1618, f_remove_null);
     place(0x8a34f4, f_kcolor); place(0x8be42c, f_draw); place(0x8bdec8, f_width); place(0x671c5c, f_action);
     place(0x5a18ac, f_grid_index); place(0x7f06cc, f_sfx);
     place(0x6d02c4, f_curses); place(0x73f7f4, f_coll_cfg); place(0x877ea8, f_pool_coll); place(0x877a3c, f_pool_room); place(0x6ece18, f_fortune); place(0x6d4cb8, f_room_by_idx); place(0x59d1d4, f_grid_pos); place(0x88c994, f_greed); place(0x5b3520, f_room_frames); place(0x88f6a4, f_paused); place(0x8b5d18, f_device_at); place(0x8b6728, f_action_value); pad_vtable[6] = (void *) f_dev_pressed; pad_vtable[7] = (void *) f_dev_triggered; place(0x6dd964, f_abs_stage); place(0x6ec3c4, f_hud_text);
@@ -288,7 +294,7 @@ int main(int argc, char **argv) {
     static unsigned long coll_vec[2];
     *(unsigned long **) (manager + 0x55f30) = coll_vec; *(unsigned long **) (manager + 0x55f38) = coll_vec + 2;
     /* card 5 "The Hermit" (hud "10_TheHermit", tarot), pill effect 3 "Bad Trip" (class 3-) */
-    place(0x73f8b4, f_card_cfg); place(0x73f88c, f_pill_cfg);
+    place(0x73f864, f_null_cfg); place(0x73f8b4, f_card_cfg); place(0x73f88c, f_pill_cfg);
     static unsigned long card_vec[6], pill_vec[4];
     *(unsigned long **) (manager + 0x55f30 + 0x48) = card_vec; *(unsigned long **) (manager + 0x55f30 + 0x50) = card_vec + 6;
     *(unsigned long **) (manager + 0x55f30 + 0x60) = pill_vec; *(unsigned long **) (manager + 0x55f30 + 0x68) = pill_vec + 4;
@@ -425,6 +431,7 @@ int main(int argc, char **argv) {
     CHECK(!strstr(log, "f_turned_off"), "a mod off in mods/mods.txt ran");
     CHECK(strstr(log, "[a_basic-test] OK"), "the test mod's own checks did not all pass");
     CHECK(strstr(log, "callback 21 never fires here"), "unsupported callback not logged");
+    CHECK(g_null_adds == 2 && g_null_removes == 1 + 3 && g_null_key == ~5, "TemporaryEffects null add / remove / clear did not reach the game's functions");
     CHECK(g_transition[0] == 84 && g_transition[1] == -1 && g_transition[2] == 3 && g_transition[3] == -1 && *(int *) (game + 0x2156c) == 99,
           "StartRoomTransition did not reach ChangeRoom with the game's argument order");
     printf("\n----- lua-log.txt -----\n%s-----\n", log);

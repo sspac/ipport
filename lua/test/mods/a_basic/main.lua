@@ -383,6 +383,10 @@ do
     local pl = Isaac.GetPlayer(0)
     assert(type(pl.AddMinisaac) == "function" and type(pl.GetRottenHearts) == "function" and type(pl.GetGoldenHearts) == "function", "heart/minisaac fns")
     local r1 = pl:GetCollectibleRNG(1); assert(r1 == pl:GetCollectibleRNG(1) and r1 ~= pl:GetCollectibleRNG(2) and r1:RandomInt(10) < 10, "GetCollectibleRNG")
+    fx:AddNullEffect(5, false, 2); fx:RemoveNullEffect(5)
+    local fl = fx:GetEffectsList()
+    assert(fl.Size == 2 and fl:Get(0).Count == 1 and fl:Get(1).Count == 2 and fx:GetNullEffect(9).Count == 1 and fx:GetNullEffect(4) == nil, "null effects list")
+    fx:ClearEffects()
     assert(fx:HasTrinketEffect(1) and fx:GetTrinketEffectNum(1) == 1 and not fx:HasTrinketEffect(2) and fx:GetCollectibleEffectNum(3) == 2 and not fx:HasCollectibleEffect(1) and fx:GetCollectibleEffectNum(99) == 0, "collectible and trinket effects")
     assert(fx:HasNullEffect(5) and fx:GetNullEffectNum(5) == 2 and fx:HasNullEffect(9) and not fx:HasNullEffect(4), "null effects")
 end

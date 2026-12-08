@@ -443,8 +443,68 @@ function fx.GetCollectibleEffectNum(self, id) return granted(self._player, 0x20,
 function fx.GetTrinketEffectNum(self, id) return granted(self._player, 0x38, id) end
 function fx.HasCollectibleEffect(self, id) return granted(self._player, 0x20, id) > 0 end
 function fx.HasTrinketEffect(self, id) return granted(self._player, 0x38, id) > 0 end
-for _, n in ipairs({ "AddCollectibleEffect", "AddTrinketEffect", "AddNullEffect", "RemoveCollectibleEffect",
-                     "RemoveTrinketEffect", "RemoveNullEffect", "ClearEffects", "GetEffectsList" }) do
+-- Null effects, written the way the game does: 0x5d143c(effects, key) inserts the node or adds 1 to its count, 0x5d1618(effects,
+-- key) takes 1 off and erases the node at 0, and both end in the recount 0x5d14d4 (byte vectors and the six stat sums at
+-- +0x50). The key is ~id. The costume the game adds next to it (0x5d1118) is not made, so addCostume is not honoured.
+-- Collectible and trinket effects are only ever derived from null items by that recount (a null item config names the item
+-- it grants), so there is nothing to add or remove for them on their own: they stay "not on the port".
+local FN_ADD_NULL, FN_REMOVE_NULL = 0x5d143c, 0x5d1618
+local function null_nodes(player)
+    local out = {}
+    local obj = ffi.cast("uint8_t *", player) + 0x2748
+    local node = ffi.cast("uint8_t **", obj + 8)[0]
+    local sentinel = obj + 0x10
+    while node ~= nil and node ~= sentinel do
+        out[#out + 1] = { id = bit.bnot(ffi.cast("int *", node + 0x1c)[0]), count = ffi.cast("int *", node + 0x20)[0] }
+        local nxt = ffi.cast("uint8_t **", node + 8)[0]
+        if nxt ~= nil then
+            while ffi.cast("uint8_t **", nxt)[0] ~= nil do nxt = ffi.cast("uint8_t **", nxt)[0] end
+        else
+            local up = ffi.cast("uint8_t **", node + 0x10)[0]
+            while up ~= nil and ffi.cast("uint8_t **", up + 8)[0] == node do node = up; up = ffi.cast("uint8_t **", node + 0x10)[0] end
+            nxt = up
+        end
+        node = nxt
+    end
+    return out
+end
+local function refresh(player)
+    player:AddCacheFlags(0xffffffff)
+    player:EvaluateItems()
+end
+function fx.AddNullEffect(self, id, add_costume, count)
+    local obj = ffi.cast("uint8_t *", self._player) + 0x2748
+    for _ = 1, count or 1 do P.fn(FN_ADD_NULL, "void (*)(void *, int)")(obj, bit.bnot(id)) end
+    refresh(self._player)
+end
+function fx.RemoveNullEffect(self, id, count)
+    local obj = ffi.cast("uint8_t *", self._player) + 0x2748
+    for _ = 1, math.min(count or 1, null_count(self._player, id)) do P.fn(FN_REMOVE_NULL, "void (*)(void *, int)")(obj, bit.bnot(id)) end
+    refresh(self._player)
+end
+function fx.ClearEffects(self)
+    local obj = ffi.cast("uint8_t *", self._player) + 0x2748
+    for _, n in ipairs(null_nodes(self._player)) do
+        for _ = 1, n.count do P.fn(FN_REMOVE_NULL, "void (*)(void *, int)")(obj, bit.bnot(n.id)) end
+    end
+    refresh(self._player)
+end
+-- TemporaryEffect (Item, Count) for the null effects; Cooldown is not kept by the game's null map
+local function effect_of(id, count) return { Item = ItemConfig:GetNullItem(id), Count = count, Cooldown = 0 } end
+function fx.GetNullEffect(self, id)
+    local n = null_count(self._player, id)
+    return n > 0 and effect_of(id, n) or nil
+end
+function fx.GetEffectsList(self)
+    local list = { Size = 0 }
+    for _, n in ipairs(null_nodes(self._player)) do
+        if n.count > 0 then list.Size = list.Size + 1; list[list.Size] = effect_of(n.id, n.count) end
+    end
+    function list:Get(i) return self[i + 1] end
+    return setmetatable(list, { __len = function() return list.Size end })
+end
+for _, n in ipairs({ "AddCollectibleEffect", "AddTrinketEffect", "RemoveCollectibleEffect", "RemoveTrinketEffect",
+                     "GetCollectibleEffect", "GetTrinketEffect" }) do
     fx[n] = P.missing_fn("TemporaryEffects:" .. n)
 end
 P.pc_class("TemporaryEffects", effects_mt)
