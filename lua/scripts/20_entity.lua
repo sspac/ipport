@@ -392,22 +392,40 @@ function Player.methods.FullCharge(self, slot, force)
     P.fn(0x504f64, "void (*)(void *, int, int)")(self, slot or 0, force and 1 or 0)
     return true
 end
--- TemporaryEffects (EntityPlayer:GetEffects): where the game keeps a player's temporary item effects is not measured
--- yet, so the queries report none (the permanent items are still found by HasCollectible) and the writers are logged
+-- TemporaryEffects (EntityPlayer:GetEffects). Measured: the null items of a player are a std::map<int, int> (key,
+-- count) at Player+0x2748, root at +0x10 of it, node key at +0x1c and count at +0x20 (HasCollectible 0x4eeb74 sends
+-- every negative id to the lookup 0x5d169c; RemoveCollectible 0x5051e0 sends them to 0x5d1618). The key of null item
+-- N is ~N: the erase walk 0x5d1740 reads the item config of index "mvn key" (config index = id, 0x9ec20 stores it).
+-- Where collectible and trinket effects are kept is not measured, so those stay logged.
 local effects_mt = { __index = {} }
-for _, n in ipairs({ "HasCollectibleEffect", "HasTrinketEffect", "HasNullEffect" }) do
-    effects_mt.__index[n] = function() P.missing_fn("TemporaryEffects:" .. n .. " (reports none)")(); return false end
+local fx = effects_mt.__index
+local function null_count(player, id)
+    local obj = ffi.cast("uint8_t *", player) + 0x2748
+    local key = bit.bnot(id)
+    local node = ffi.cast("uint8_t **", obj + 0x10)[0]
+    local found = nil
+    while node ~= nil do                                   -- lower bound, as 0x5d169c walks it
+        if ffi.cast("int *", node + 0x1c)[0] < key then node = ffi.cast("uint8_t **", node + 8)[0]
+        else found = node; node = ffi.cast("uint8_t **", node)[0] end
+    end
+    if found == nil or ffi.cast("int *", found + 0x1c)[0] ~= key then return 0 end
+    local n = ffi.cast("int *", found + 0x20)[0]
+    return n > 0 and n or 0
 end
-for _, n in ipairs({ "GetCollectibleEffectNum", "GetTrinketEffectNum", "GetNullEffectNum" }) do
-    effects_mt.__index[n] = function() P.missing_fn("TemporaryEffects:" .. n .. " (reports 0)")(); return 0 end
+function fx.GetNullEffectNum(self, id) return null_count(self._player, id) end
+function fx.HasNullEffect(self, id) return null_count(self._player, id) > 0 end
+for _, n in ipairs({ "HasCollectibleEffect", "HasTrinketEffect" }) do
+    fx[n] = function() P.missing_fn("TemporaryEffects:" .. n .. " (reports none)")(); return false end
+end
+for _, n in ipairs({ "GetCollectibleEffectNum", "GetTrinketEffectNum" }) do
+    fx[n] = function() P.missing_fn("TemporaryEffects:" .. n .. " (reports 0)")(); return 0 end
 end
 for _, n in ipairs({ "AddCollectibleEffect", "AddTrinketEffect", "AddNullEffect", "RemoveCollectibleEffect",
                      "RemoveTrinketEffect", "RemoveNullEffect", "ClearEffects", "GetEffectsList" }) do
-    effects_mt.__index[n] = P.missing_fn("TemporaryEffects:" .. n)
+    fx[n] = P.missing_fn("TemporaryEffects:" .. n)
 end
 P.pc_class("TemporaryEffects", effects_mt)
-local the_effects = setmetatable({}, effects_mt)
-function Player.methods.GetEffects(self) return the_effects end
+function Player.methods.GetEffects(self) return setmetatable({ _player = self }, effects_mt) end
 
 -- using things: the game's own functions (measured, lua_hooks.c), so MC_PRE_USE / MC_USE callbacks run as on PC
 function Player.methods.UseActiveItem(self, id, flags, slot, var)

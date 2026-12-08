@@ -238,6 +238,12 @@ int main(int argc, char **argv) {
     players[0] = new_entity(1, 0, 0, 320, 280); nplayers = 1;
     *(float *) (players[0] + 0x1844) = 3.5f;   /* Damage */
     *(int *) (players[0] + 0x16e0) = 5;        /* coins */
+    {   /* a null-item map: two nodes, keys ~5 and ~9 (a libc++ tree: left, right at the node start, key +0x1c, count +0x20) */
+        static unsigned char n1[0x30], n2[0x30];
+        *(int *) (n1 + 0x1c) = ~5; *(int *) (n1 + 0x20) = 2; *(unsigned char **) n1 = n2;
+        *(int *) (n2 + 0x1c) = ~9; *(int *) (n2 + 0x20) = 1;
+        *(unsigned char **) (players[0] + 0x2748 + 0x10) = n1;
+    }
     nents = 0; *(int *) (list + 0x84) = 0;     /* the player is not in the room list for this test */
     unsigned long *pl = (unsigned long *) (game + 0x25c50);
     pl[0] = (unsigned long) players; pl[1] = (unsigned long) (players + 1);

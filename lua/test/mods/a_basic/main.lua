@@ -96,6 +96,7 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
         check(p.Position.X == 320, "Position is a copy")
         check(Game():GetFrameCount() == 2, "GetFrameCount " .. Game():GetFrameCount())
         check(Game():GetLevel():GetCurses() == 64, "GetCurses")
+        check(type(Game():GetLevel():GetStateFlag(LevelStateFlag.STATE_MAP_EFFECT)) == "boolean", "GetStateFlag")
         check(Game():GetRoom():GetGridWidth() == 15, "GetGridWidth")
         check(Game():GetRoom():GetGridIndex(Vector(80, 40)) == 17, "GetGridIndex")
         check(Input.IsActionPressed(ButtonAction.ACTION_BOMB, 0), "IsActionPressed")
@@ -366,4 +367,5 @@ do
     assert(type(Isaac.GetScreenHeight()) == "number" and Isaac.GetScreenHeight() > 0, "Isaac.GetScreenHeight")
     local fx = Isaac.GetPlayer(0):GetEffects()
     assert(fx:HasTrinketEffect(1) == false and fx:GetCollectibleEffectNum(1) == 0, "GetEffects")
+    assert(fx:HasNullEffect(5) and fx:GetNullEffectNum(5) == 2 and fx:HasNullEffect(9) and not fx:HasNullEffect(4), "null effects")
 end

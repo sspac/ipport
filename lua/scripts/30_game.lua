@@ -1156,6 +1156,14 @@ end
 function Level:GetLastRoomDesc() return Level:GetRoomByIdx(Level:GetPreviousRoomIndex()) end
 -- Room init 0x5c953c increments VisitedCount on entry, so the first visit reads 1
 function Room:IsFirstVisit() local d = Level:GetCurrentRoomDesc(); return d ~= nil and d.VisitedCount <= 1 end
+-- LevelStateFlag: a 64-bit word at Game+0x215f0 (add #0x21,lsl 12 + #0x5f0), bit index = the flag's number. Measured:
+-- the game's own setters OR 0x80 (compass, 0x6dcc8c), 0x100 (map, 0x6dcaf8) and 0x200 (blue map, 0x6dcbd0) into it,
+-- 0x80000 is tested-then-set once per level start (0x5b09f0), 0x10000 is the shovel quest (0x5b4a70), 0x20 damage (0x50d614).
+function Level:GetStateFlag(flag)
+    local p = gp(0x215f0)
+    if p == nil or type(flag) ~= "number" or flag < 0 or flag > 63 then return false end
+    return bit.band(ffi.cast("uint32_t *", p)[flag >= 32 and 1 or 0], bit.lshift(1, flag % 32)) ~= 0
+end
 -- The Ascent is STATE_BACKWARDS_PATH (48): the game's flag bytes start at Game+0x1cf400, so it is bit 0 of
 -- the byte at +0x1cf406 (mods.c GAME_ASCENT, which already keys the planetarium chance off it).
 function Level:IsAscent() local p = gp(0x1cf406); return p ~= nil and bit.band(p[0], 1) ~= 0 end
