@@ -154,6 +154,7 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
     check(Isaac.GetChallengeIdByName("High Brow") == 2 and Isaac.GetChallengeIdByName("Nope") == -1, "GetChallengeIdByName")
     local rc = Game():GetLevel():GetRooms():Get(0).Data
     check(rc.Variant == 7 and rc.Difficulty == 3 and rc.Weight == 2.5 and rc.Width == 13 and rc.Height == 7, "RoomConfig scalar fields")
+    check(rc.Name == "Start Room" and rc.StageID == 5 and rc.Mode == 1 and rc.Doors == 5, "RoomConfig Name/StageID/Mode/Doors")
     check(#rc.Spawns == 1 and rc.Spawns[1].X == 4 and rc.Spawns[1].Y == 5, "RoomConfig.Spawns")
     check(#rc.Spawns[1].EntityList == 2 and rc.Spawns[1].EntityList[1].Type == 10 and rc.Spawns[1].EntityList[1].Subtype == 2
         and rc.Spawns[1].EntityList[1].Weight == 1.5 and rc.Spawns[1].EntityList[2].Type == 20, "RoomConfig entity list")
@@ -376,6 +377,6 @@ do
     local pl = Isaac.GetPlayer(0)
     assert(type(pl.AddMinisaac) == "function" and type(pl.GetRottenHearts) == "function" and type(pl.GetGoldenHearts) == "function", "heart/minisaac fns")
     local r1 = pl:GetCollectibleRNG(1); assert(r1 == pl:GetCollectibleRNG(1) and r1 ~= pl:GetCollectibleRNG(2) and r1:RandomInt(10) < 10, "GetCollectibleRNG")
-    assert(fx:HasTrinketEffect(1) == false and fx:GetCollectibleEffectNum(1) == 0, "GetEffects")
+    assert(fx:HasTrinketEffect(1) and fx:GetTrinketEffectNum(1) == 1 and not fx:HasTrinketEffect(2) and fx:GetCollectibleEffectNum(3) == 2 and not fx:HasCollectibleEffect(1) and fx:GetCollectibleEffectNum(99) == 0, "collectible and trinket effects")
     assert(fx:HasNullEffect(5) and fx:GetNullEffectNum(5) == 2 and fx:HasNullEffect(9) and not fx:HasNullEffect(4), "null effects")
 end

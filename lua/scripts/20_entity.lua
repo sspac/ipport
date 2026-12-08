@@ -410,7 +410,6 @@ end
 -- count) at Player+0x2748, root at +0x10 of it, node key at +0x1c and count at +0x20 (HasCollectible 0x4eeb74 sends
 -- every negative id to the lookup 0x5d169c; RemoveCollectible 0x5051e0 sends them to 0x5d1618). The key of null item
 -- N is ~N: the erase walk 0x5d1740 reads the item config of index "mvn key" (config index = id, 0x9ec20 stores it).
--- Where collectible and trinket effects are kept is not measured, so those stay logged.
 local effects_mt = { __index = {} }
 local fx = effects_mt.__index
 local function null_count(player, id)
@@ -428,12 +427,22 @@ local function null_count(player, id)
 end
 function fx.GetNullEffectNum(self, id) return null_count(self._player, id) end
 function fx.HasNullEffect(self, id) return null_count(self._player, id) > 0 end
-for _, n in ipairs({ "HasCollectibleEffect", "HasTrinketEffect" }) do
-    fx[n] = function() P.missing_fn("TemporaryEffects:" .. n .. " (reports none)")(); return false end
+-- Collectible and trinket effects (measured 2026-12-08): the object at Player+0x2748 holds two byte vectors, begin / end at
+-- +0x20 / +0x28 (one byte per collectible, sized from the collectible config vector at manager+0x55f30 by 0x5d1324) and at
+-- +0x38 / +0x40 (one per trinket, 0x55f48). The recount 0x5d14d4 clears both, then walks the null-effect map: each null
+-- item config (manager+0x2a58c8, entry +0x18 -> { kind, id }) of kind 2 adds the node's count to the trinket byte of its id,
+-- any other kind to the collectible byte. So a byte is how many active null effects grant that item.
+local function granted(player, off, id)
+    local obj = ffi.cast("uint8_t *", player) + 0x2748
+    local first = ffi.cast("uint8_t **", obj + off)[0]
+    local last = ffi.cast("uint8_t **", obj + off + 8)[0]
+    if first == nil or id < 0 or id >= last - first then return 0 end
+    return first[id]
 end
-for _, n in ipairs({ "GetCollectibleEffectNum", "GetTrinketEffectNum" }) do
-    fx[n] = function() P.missing_fn("TemporaryEffects:" .. n .. " (reports 0)")(); return 0 end
-end
+function fx.GetCollectibleEffectNum(self, id) return granted(self._player, 0x20, id) end
+function fx.GetTrinketEffectNum(self, id) return granted(self._player, 0x38, id) end
+function fx.HasCollectibleEffect(self, id) return granted(self._player, 0x20, id) > 0 end
+function fx.HasTrinketEffect(self, id) return granted(self._player, 0x38, id) > 0 end
 for _, n in ipairs({ "AddCollectibleEffect", "AddTrinketEffect", "AddNullEffect", "RemoveCollectibleEffect",
                      "RemoveTrinketEffect", "RemoveNullEffect", "ClearEffects", "GetEffectsList" }) do
     fx[n] = P.missing_fn("TemporaryEffects:" .. n)

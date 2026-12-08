@@ -225,6 +225,8 @@ int main(int argc, char **argv) {
     *(int *) (cfg0 + 0x8) = 1; *(int *) (cfg0 + 0x5c) = 1;
     *(int *) (cfg1 + 0x8) = 4; *(int *) (cfg1 + 0x5c) = 1;
     static unsigned char spawn0[0x18], ents0[24];
+    *(int *) cfg0 = 5; *(int *) (cfg0 + 4) = 1; memcpy(cfg0 + 0x18, "Start Room", 10); cfg0[0x18 + 23] = 10;
+    *(unsigned long *) (cfg0 + 0x40) = 0x05;     /* LEFT0 and RIGHT0 */
     *(int *) (cfg0 + 0xc) = 7; cfg0[0x30] = 3; *(float *) (cfg0 + 0x34) = 2.5f; cfg0[0x5a] = 13; cfg0[0x5b] = 7;
     *(unsigned char **) (cfg0 + 0x50) = spawn0; *(unsigned short *) (cfg0 + 0x58) = 1;
     *(unsigned short *) spawn0 = 4; *(unsigned short *) (spawn0 + 2) = 5;
@@ -256,6 +258,10 @@ int main(int argc, char **argv) {
         *(int *) (n1 + 0x1c) = ~5; *(int *) (n1 + 0x20) = 2; *(unsigned char **) n1 = n2;
         *(int *) (n2 + 0x1c) = ~9; *(int *) (n2 + 0x20) = 1;
         *(unsigned char **) (players[0] + 0x2748 + 0x10) = n1;
+        static unsigned char coll_bytes[8], trinket_bytes[4];
+        coll_bytes[3] = 2; trinket_bytes[1] = 1;
+        *(unsigned char **) (players[0] + 0x2748 + 0x20) = coll_bytes; *(unsigned char **) (players[0] + 0x2748 + 0x28) = coll_bytes + 8;
+        *(unsigned char **) (players[0] + 0x2748 + 0x38) = trinket_bytes; *(unsigned char **) (players[0] + 0x2748 + 0x40) = trinket_bytes + 4;
     }
     nents = 0; *(int *) (list + 0x84) = 0;     /* the player is not in the room list for this test */
     unsigned long *pl = (unsigned long *) (game + 0x25c50);

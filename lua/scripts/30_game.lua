@@ -394,6 +394,12 @@ local cfg_mt = { __index = function(t, k)
     elseif k == "Subtype" then return ffi.cast("int32_t *", c + CFG_SUBTYPE)[0]
     elseif k == "Shape" then return ffi.cast("int32_t *", c + CFG_SHAPE)[0]
     -- measured in the STB parser 0x751324 (entry stride 0x80)
+    elseif k == "Name" then return P.cxx_string(c + 0x18)      -- the parser (0x751324) reads the name into a std::string at +0x18
+    elseif k == "StageID" then return ffi.cast("int32_t *", c)[0]  -- +0: the stage index the loader (0x750cf0) was given, also the table row
+    elseif k == "Mode" then return ffi.cast("int32_t *", c + 4)[0] -- +4: 1 for the greed rooms (0x750fb0 stores the loader's mode argument)
+    -- Doors: u64 at +0x40, bit = DoorSlot. 0x750b04 maps a door's (x, y) to 0..7: left (-1,3) 0, up (6,-1) 1, right (13,3) 2,
+    -- down (6,7) 3, then the second row of doors of the tall / wide shapes 4..7 (left (-1,10), up (19,-1), right, down (19,7/14))
+    elseif k == "Doors" then return tonumber(ffi.cast("uint64_t *", c + 0x40)[0])
     elseif k == "Variant" then return ffi.cast("int32_t *", c + 0xc)[0]
     elseif k == "Difficulty" then return c[0x30]
     elseif k == "Weight" then return ffi.cast("float *", c + 0x34)[0]
