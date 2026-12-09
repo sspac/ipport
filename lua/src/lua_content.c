@@ -82,7 +82,87 @@ typedef struct {
     char folder[256];
     unsigned char *entry;          /* the ModEntry stand-in; lives for the whole run */
     unsigned has;                  /* bit i: TABLES[i] is there; bit 31: itempools.xml */
+    int chal_max;                  /* challenges.xml: the highest id it writes (a record at that index must exist) */
 } cmod_t;
+
+/*
+ * challenges.xml: the loader (0x66f898) writes record [id] of the vector at manager+0x56138 with no bound (0x67069c), and in
+ * add mode (a mod's file, flag bit 0, 0x66f974) it neither clears nor resizes: the vector the game built holds 46 records
+ * (0x66f9a0 resize(46) = id 0 plus the 45 challenges), so a record with an id of 46 or more writes past it. Measured
+ * 2026-12-08. The loader also keeps the id in a stack slot only an "id" attribute writes (0x66ff54): a record without one
+ * takes the previous record's, the first one the stack's. So a file is scanned first: every <challenge> must carry an id,
+ * between 0 and CHAL_ID_MAX, or the file is not loaded; the vector is grown with the game's own resize (0x671e98) to hold
+ * the highest id before the loader runs.
+ */
+#define MGR_CHALLENGES   0x56138
+#define CHAL_RECORD      0xf0
+#define CHAL_VANILLA     46
+#define CHAL_ID_MAX      199
+#define FN_VECTOR_RESIZE 0x671e98
+static int g_chal_total = CHAL_VANILLA;
+
+/* 0 when the file cannot be loaded; else 1, and *max_id is the highest id (-1: no record) */
+static int scan_challenges(const char *text, long len, int *max_id) {
+    *max_id = -1;
+    const char *p = text, *end = text + len;
+    while (p < end) {
+        if (p + 4 <= end && !memcmp(p, "<!--", 4)) {
+            const char *q = p + 4;
+            while (q + 3 <= end && memcmp(q, "-->", 3)) q++;
+            p = q + 3 <= end ? q + 3 : end;
+            continue;
+        }
+        if (*p != '<' || p + 10 > end || memcmp(p, "<challenge", 10) ||
+            !(p[10] == ' ' || p[10] == '\t' || p[10] == '\r' || p[10] == '\n' || p[10] == '/' || p[10] == '>')) { p++; continue; }
+        const char *q = p + 10;
+        int id = -1, have = 0;
+        while (q < end && *q != '>') {
+            while (q < end && (*q == ' ' || *q == '\t' || *q == '\r' || *q == '\n' || *q == '/')) q++;
+            const char *name = q;
+            while (q < end && *q != '=' && *q != '>' && *q != ' ' && *q != '\t' && *q != '\r' && *q != '\n') q++;
+            size_t nlen = (size_t) (q - name);
+            while (q < end && (*q == ' ' || *q == '\t')) q++;
+            if (q < end && *q == '=') {
+                q++;
+                while (q < end && (*q == ' ' || *q == '\t')) q++;
+                if (q < end && (*q == '"' || *q == '\'')) {
+                    char quote = *q++;
+                    const char *v = q;
+                    while (q < end && *q != quote) q++;
+                    if (nlen == 2 && name[0] == 'i' && name[1] == 'd') {
+                        have = 1;
+                        id = atoi(v);                     /* the loader's atoi; the last "id" wins */
+                    }
+                    if (q < end) q++;
+                }
+            } else if (nlen == 0 && q < end && *q != '>') {
+                q++;                                      /* a stray character: step over it, never over the tag's end */
+            }
+        }
+        if (!have || id < 0 || id > CHAL_ID_MAX) return 0;
+        if (id > *max_id) *max_id = id;
+        p = q;
+    }
+    return 1;
+}
+
+static unsigned long chal_vector(unsigned long manager) { return manager + MGR_CHALLENGES; }
+static unsigned long chal_count(unsigned long manager) {
+    const unsigned long *v = (const unsigned long *) chal_vector(manager);
+    return v[0] ? (v[1] - v[0]) / CHAL_RECORD : 0;
+}
+static unsigned long g_manager;
+
+/* the records the mods added are kept alive past the vector's end while the sheet of the game is on screen */
+void luaport_challenge_table(int extended) {
+    if (!g_manager) return;
+    unsigned long *v = (unsigned long *) chal_vector(g_manager);
+    if (!v[0]) return;
+    v[1] = v[0] + (unsigned long) (extended ? g_chal_total : CHAL_VANILLA) * CHAL_RECORD;
+}
+int luaport_challenge_total(void) { return g_chal_total; }
+
+
 static cmod_t g_mods[CONTENT_MODS_MAX];
 static int g_nmods, g_scanned;
 
@@ -152,9 +232,32 @@ static void scan(void) {
         if (is_file(p)) continue;
         cmod_t *m = &g_mods[g_nmods];
         memset(m, 0, sizeof(*m));
+        m->chal_max = -1;
         for (unsigned t = 0; t < sizeof(TABLES) / sizeof(TABLES[0]); t++) {
             snprintf(p, sizeof(p), "%.511s/%.255s/content/%s", dir, names[i], TABLES[t].file);
-            if (is_file(p) && bring_in(p, g_nmods, TABLES[t].file)) m->has |= 1u << t;
+            if (!is_file(p)) continue;
+            if (!strcmp(TABLES[t].file, "challenges.xml")) {
+                FILE *f = fopen(p, "rb");
+                long len = 0;
+                char *text = NULL;
+                if (f) {
+                    fseek(f, 0, SEEK_END);
+                    len = ftell(f);
+                    fseek(f, 0, SEEK_SET);
+                    text = len > 0 && len <= CONTENT_FILE_MAX ? malloc((size_t) len) : NULL;
+                    if (text && fread(text, 1, (size_t) len, f) != (size_t) len) { free(text); text = NULL; }
+                    fclose(f);
+                }
+                int ok = text && scan_challenges(text, len, &m->chal_max);
+                free(text);
+                if (!ok) {
+                    char line[400];
+                    snprintf(line, sizeof(line), "content: %.255s/content/challenges.xml not loaded: a <challenge> without an id, or an id outside 0..%d", names[i], CHAL_ID_MAX);
+                    luaport_log(line);
+                    continue;
+                }
+            }
+            if (bring_in(p, g_nmods, TABLES[t].file)) m->has |= 1u << t;
         }
         snprintf(p, sizeof(p), "%.511s/%.255s/content/%s", dir, names[i], ITEMPOOLS_FILE);
         if (is_file(p) && bring_in(p, g_nmods, ITEMPOOLS_FILE)) m->has |= 1u << 31;
@@ -170,6 +273,7 @@ static void scan(void) {
         g_nmods++;
     }
 }
+
 
 static unsigned long entity_count(unsigned long manager) {
     return *(const unsigned long *) (manager + MGR_ENTITY_CFG + 0x10);   /* std::map size */
@@ -220,6 +324,11 @@ void luaport_content_load(unsigned long manager) {
                 }
             }
             unsigned long before = TABLES[t].on == ON_ENTITIES ? entity_count(manager) : 0;
+            if (!strcmp(TABLES[t].file, "challenges.xml") && g_mods[i].chal_max >= (int) chal_count(manager)) {
+                ((void (*)(unsigned long, unsigned long)) (base + FN_VECTOR_RESIZE))(chal_vector(manager), (unsigned long) g_mods[i].chal_max + 1);
+                snprintf(line, sizeof(line), "content: challenge table grown to %lu records for %.255s", chal_count(manager), g_mods[i].folder);
+                luaport_log(line);
+            }
             load(on, path, TABLES[t].arg == ARG_MOD ? (unsigned long) g_mods[i].entry : 1);
             if (TABLES[t].on == ON_ENTITIES) {
                 snprintf(line, sizeof(line), "content: %.255s/content/%s added %lu entity entr%s", g_mods[i].folder,
@@ -229,6 +338,11 @@ void luaport_content_load(unsigned long manager) {
             snprintf(line, sizeof(line), "content: %.255s/content/%s loaded", g_mods[i].folder, TABLES[t].file);
             luaport_log(line);
         }
+    }
+    g_manager = manager;
+    if (chal_count(manager) > CHAL_VANILLA) {
+        g_chal_total = (int) chal_count(manager);
+        luaport_challenge_table(0);            /* the game's sheet counts its records (0x769e30, 0x77dcd8): it keeps the 46 */
     }
     unsigned long entities_after = entity_count(manager);
     if (entities_after != entities_before) {

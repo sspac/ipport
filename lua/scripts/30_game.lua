@@ -966,7 +966,9 @@ function Isaac.GetChallengeIdByName(name)
     if first == 0 or last < first then return -1 end
     local base = ffi.cast("uint8_t *", ffi.cast("uintptr_t", first))
     local want = tostring(name)
-    for i = 1, (last - first) / 0xf0 - 1 do
+    -- the game's vector ends at its own 46 records; the ones the mods added live past that end (see lua_content.c)
+    local count = math.max((last - first) / 0xf0, api.challenge_total())
+    for i = 1, count - 1 do
         if P.cxx_string(base + i * 0xf0) == want then return i end
     end
     return -1

@@ -334,6 +334,8 @@ struct PortApi {
     int (*continued)(void);
     int (*pointer)(float *);
     void (*screen_size)(float *);
+    int (*challenge_total)(void);
+    void (*challenge_table)(int);
 };
 
 static const struct PortApi API = {
@@ -345,6 +347,7 @@ static const struct PortApi API = {
     api_sprite_new, api_sprite_load, api_sprite_play, api_sprite_set_frame, api_sprite_update,
     api_sprite_render, api_sprite_replace, api_sprite_graphics, api_world_to_screen,
     api_grid_index, api_grid_collision, api_grid_spawn, api_set_wants, api_key_state, api_base, api_continued, api_pointer, api_screen_size,
+    luaport_challenge_total, luaport_challenge_table,
 };
 
 const void *luaport_api(void) { return &API; }

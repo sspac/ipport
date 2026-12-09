@@ -165,6 +165,19 @@ static void f_load_entities(unsigned long on, const char *path, unsigned long ar
     record("entities", on, path, arg);
     (*(unsigned long *) (on + 0x10))++;                   /* one more entry in the entity map */
 }
+static void f_load_challenges(unsigned long on, const char *path, unsigned long arg) {
+    record("challenges", on, path, arg);
+    unsigned long *v = (unsigned long *) (on + 0x56138);   /* the loader writes the record of its id, unchecked */
+    unsigned char *rec = (unsigned char *) v[0] + 46 * 0xf0;
+    memcpy(rec, "Mod Challenge", 13); rec[23] = 13;
+}
+static unsigned long resized_to;
+static void f_vector_resize(unsigned long vec, unsigned long n) {
+    unsigned long *v = (unsigned long *) vec;
+    unsigned char *old = (unsigned char *) v[0], *neu = calloc(n, 0xf0);
+    memcpy(neu, old, (v[1] - v[0]) < n * 0xf0 ? (v[1] - v[0]) : n * 0xf0);
+    v[0] = (unsigned long) neu; v[1] = (unsigned long) neu + n * 0xf0; resized_to = n;
+}
 static void f_read_pools(unsigned long on, const char *path, unsigned long arg) { record("pools", on, path, arg); }
 
 /* lua_api.c's other neighbours in the real library */
@@ -315,21 +328,28 @@ int main(int argc, char **argv) {
 
     /* the load-all's end: the content/ of the Lua mods through the (fake) loaders */
     place(0x8dfb00, f_res_open); place(0x73857c, f_load_items); place(0x782360, f_load_entities);
+    place(0x66f898, f_load_challenges); place(0x671e98, f_vector_resize);
     unsigned long ent_map_size = *(unsigned long *) (manager + 0x56150 + 0x10);
     luaport_content_load((unsigned long) manager);
     luaport_content_itempools(0x4242, f_read_pools);
     char expect[200];
-    CHECK(nloads == 3, "content: %d loader calls", nloads);
+    CHECK(resized_to == 48 && luaport_challenge_total() == 48, "challenge table: resized to %lu, total %d", resized_to, luaport_challenge_total());
+    CHECK(*(unsigned long *) (manager + 0x56138 + 8) - *(unsigned long *) (manager + 0x56138) == 46 * 0xf0, "challenge table not shrunk to the game's 46");
+    luaport_challenge_table(1);
+    CHECK(*(unsigned long *) (manager + 0x56138 + 8) - *(unsigned long *) (manager + 0x56138) == 48 * 0xf0, "challenge table not extended");
+    luaport_challenge_table(0);
+    CHECK(nloads == 4, "content: %d loader calls", nloads);
     snprintf(expect, sizeof(expect), "items %lx port_luacontent/0/items.xml mod", (unsigned long) manager + 0x55f30);
     CHECK(nloads > 0 && !strcmp(loads[0], expect), "content items call: %s", loads[0]);
     snprintf(expect, sizeof(expect), "entities %lx port_luacontent/0/entities2.xml mod", (unsigned long) manager + 0x56150);
-    CHECK(nloads > 1 && !strcmp(loads[1], expect), "content entities call: %s", loads[1]);
-    CHECK(nloads > 2 && !strcmp(loads[2], "pools 4242 port_luacontent/0/itempools.xml add"), "content pools call: %s", loads[2]);
-    CHECK(npack == 9 && !strcmp(pack_paths[0], "port_luacontent/0/items.xml") && !strcmp(pack_paths[2], "resources/data/port_luacontent/0/items.xml"),
+    CHECK(nloads > 2 && !strcmp(loads[2], expect), "content entities call: %s", loads[2]);
+    CHECK(nloads > 3 && !strcmp(loads[3], "pools 4242 port_luacontent/0/itempools.xml add"), "content pools call: %s", loads[3]);
+    CHECK(npack == 12 && !strcmp(pack_paths[0], "port_luacontent/0/items.xml") && !strcmp(pack_paths[2], "resources/data/port_luacontent/0/items.xml"),
           "content: %d table rows, first %s", npack, pack_paths[0]);
     CHECK(load_mod_arg && *(unsigned long *) (load_mod_arg + 0x108) == load_mod_arg + 0x110
           && *(unsigned long *) (load_mod_arg + 0x120) == load_mod_arg + 0x128 && *(unsigned long *) (load_mod_arg + 0x110) == 0,
           "content: the mod entry's maps are not empty std::maps");
+    CHECK(nloads > 1 && !strncmp(loads[1], "challenges", 10), "content challenges call: %s", loads[1]);
     *(unsigned long *) (manager + 0x56150 + 0x10) = ent_map_size;
 
     { extern int luaport_run_continued; luaport_run_continued = 1; }   /* the run came from Continue */

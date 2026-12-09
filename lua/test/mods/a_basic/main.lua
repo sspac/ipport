@@ -152,6 +152,7 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
     check(Game():GetLevel():GetRooms().Size == 2, "GetRooms")
     check(#Game():GetLevel():GetRooms() == 2, "GetRooms length operator")
     check(Isaac.GetChallengeIdByName("High Brow") == 2 and Isaac.GetChallengeIdByName("Nope") == -1, "GetChallengeIdByName")
+    check(Isaac.GetChallengeIdByName("Mod Challenge") == 46, "GetChallengeIdByName for a mod challenge")
     local rc = Game():GetLevel():GetRooms():Get(0).Data
     check(rc.Variant == 7 and rc.Difficulty == 3 and rc.Weight == 2.5 and rc.Width == 13 and rc.Height == 7, "RoomConfig scalar fields")
     check(rc.Name == "Start Room" and rc.StageID == 5 and rc.Mode == 1 and rc.Doors == 5, "RoomConfig Name/StageID/Mode/Doors")
