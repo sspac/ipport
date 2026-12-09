@@ -1574,6 +1574,9 @@ void shim_touch_push(int id, int phase, float x, float y) {
     /* the port's credits: the plaque on the main menu, and the page it opens */
     int shim_credits_touch(int, int, float, float);
     if (shim_credits_touch(id, phase, x, y)) { tell_claim("credits", phase, x, y); return; }
+    /* the custom challenges: the note on the CHALLENGES sheet and the screen it opens (custchal.c) */
+    int shim_custchal_touch(int, int, float, float);
+    if (shim_custchal_touch(id, phase, x, y)) { tell_claim("custchal", phase, x, y); return; }
     int shim_tweaks_touch(int, int, float, float);
     if (shim_tweaks_touch(id, phase, x, y)) { tell_claim("tweaks", phase, x, y); return; }
     /* the item spawner's card: while it is up every finger is its own (spawner.c) */

@@ -151,15 +151,7 @@ static unsigned long chal_count(unsigned long manager) {
     const unsigned long *v = (const unsigned long *) chal_vector(manager);
     return v[0] ? (v[1] - v[0]) / CHAL_RECORD : 0;
 }
-static unsigned long g_manager;
 
-/* the records the mods added are kept alive past the vector's end while the sheet of the game is on screen */
-void luaport_challenge_table(int extended) {
-    if (!g_manager) return;
-    unsigned long *v = (unsigned long *) chal_vector(g_manager);
-    if (!v[0]) return;
-    v[1] = v[0] + (unsigned long) (extended ? g_chal_total : CHAL_VANILLA) * CHAL_RECORD;
-}
 int luaport_challenge_total(void) { return g_chal_total; }
 
 
@@ -339,11 +331,9 @@ void luaport_content_load(unsigned long manager) {
             luaport_log(line);
         }
     }
-    g_manager = manager;
-    if (chal_count(manager) > CHAL_VANILLA) {
-        g_chal_total = (int) chal_count(manager);
-        luaport_challenge_table(0);            /* the game's sheet counts its records (0x769e30, 0x77dcd8): it keeps the 46 */
-    }
+    /* the vector stays as long as the mods made it: the game's own custom-challenges screen (menu state 15, 0x77dbbc) lists the
+       records from index 46 up, and opens its confirm only when the vector is longer than 46 (0x77dcdc) */
+    if (chal_count(manager) > CHAL_VANILLA) g_chal_total = (int) chal_count(manager);
     unsigned long entities_after = entity_count(manager);
     if (entities_after != entities_before) {
         snprintf(line, sizeof(line), "content: %lu new entity type(s) / variant(s)", entities_after - entities_before);

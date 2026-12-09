@@ -54,7 +54,6 @@ struct PortApi {
     int (*pointer)(float *);
     void (*screen_size)(float *);
     int (*challenge_total)(void);
-    void (*challenge_table)(int);
 };
 ]]
 

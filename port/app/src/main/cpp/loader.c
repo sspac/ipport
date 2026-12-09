@@ -4335,6 +4335,7 @@ Java_ru_isaac_port_MainActivity_setAssets(JNIEnv *env, jobject thiz,
         { void shim_marked_open(void *); shim_marked_open(mgr); }
         { void shim_touchedit_open_assets(void *); shim_touchedit_open_assets(mgr); }
         { void shim_credits_open_assets(void *); shim_credits_open_assets(mgr); }
+        { void shim_custchal_open_assets(void *); shim_custchal_open_assets(mgr); }
         { void shim_tweaks_open_assets(void *); shim_tweaks_open_assets(mgr); }
         { void shim_mods_open_assets(void *); shim_mods_open_assets(mgr); }
     }

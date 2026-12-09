@@ -334,10 +334,7 @@ int main(int argc, char **argv) {
     luaport_content_itempools(0x4242, f_read_pools);
     char expect[200];
     CHECK(resized_to == 48 && luaport_challenge_total() == 48, "challenge table: resized to %lu, total %d", resized_to, luaport_challenge_total());
-    CHECK(*(unsigned long *) (manager + 0x56138 + 8) - *(unsigned long *) (manager + 0x56138) == 46 * 0xf0, "challenge table not shrunk to the game's 46");
-    luaport_challenge_table(1);
-    CHECK(*(unsigned long *) (manager + 0x56138 + 8) - *(unsigned long *) (manager + 0x56138) == 48 * 0xf0, "challenge table not extended");
-    luaport_challenge_table(0);
+    CHECK(*(unsigned long *) (manager + 0x56138 + 8) - *(unsigned long *) (manager + 0x56138) == 48 * 0xf0, "challenge table keeps the mods' records");
     CHECK(nloads == 4, "content: %d loader calls", nloads);
     snprintf(expect, sizeof(expect), "items %lx port_luacontent/0/items.xml mod", (unsigned long) manager + 0x55f30);
     CHECK(nloads > 0 && !strcmp(loads[0], expect), "content items call: %s", loads[0]);

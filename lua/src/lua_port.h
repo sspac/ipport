@@ -73,7 +73,6 @@ const void *luaport_api(void);
 unsigned char *luaport_base(void);
 /* lua_content.c: the mods' content/ through the game's own loaders */
 void luaport_content_load(unsigned long manager);
-void luaport_challenge_table(int extended);   /* 1: the records the mods added count, 0: the game's 46 */
 int luaport_challenge_total(void);
 void luaport_content_itempools(unsigned long pool, void (*read)(unsigned long, const char *, unsigned long));
 unsigned long luaport_content_itempools_fn(void);

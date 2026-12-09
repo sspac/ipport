@@ -782,6 +782,7 @@ void *shim_trace_hit(long idx, unsigned long a0, unsigned long a1,
          * update and its draw - and only the draw is the moment for it.
          */
         if (strstr(t->name, "draw")) { void shim_credits_draw(void); shim_credits_draw();
+                                       void shim_custchal_draw(void); shim_custchal_draw();
                                        void shim_tweaks_draw(void); shim_tweaks_draw(); }
     }
     /* a sprite layer is about to be drawn: the pause strap goes under its paper (straps.c) */
