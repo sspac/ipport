@@ -9,3 +9,4 @@ local.properties
 *.pak
 *.ipa
 isaac.arm64
+__pycache__/
