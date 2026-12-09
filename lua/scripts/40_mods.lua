@@ -490,6 +490,14 @@ function P.Render()
         P.log(string.format("draw probe, frame %d: %d sprite renders, %d on sprites that never loaded, %d font draws, %d skipped (font not loaded)",
             P.render_frames, pr.sprite, pr.dead_sprite, pr.font, pr.dead_font))
         pr.sprite, pr.dead_sprite, pr.font, pr.dead_font = 0, 0, 0, 0
+        local n = 0
+        for path, rec in pairs(pr.by_path) do
+            if n < 12 and (path:find("minimap", 1, true) or path:find("modconfig", 1, true)) then
+                n = n + 1
+                P.log(string.format("  rendered %s: %d, last at %.0f,%.0f anim '%s'", path, rec.n, rec.x, rec.y, rec.anim))
+            end
+            rec.n = 0
+        end
     end
 end
 

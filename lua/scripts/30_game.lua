@@ -230,6 +230,9 @@ local IMAGE_FONTS = {
 }
 local image_font = {}
 for _, n in ipairs(IMAGE_FONTS) do image_font[n:lower()] = n end
+-- the draw probe: what the mods draw, counted and summed up in lua-log.txt every 600 frames (40_mods.lua P.Render)
+local probe = { sprite = 0, dead_sprite = 0, font = 0, dead_font = 0, seen = {}, distinct = 0, by_path = {} }
+P.probe = probe
 function FontMethods:Load(path)
     path = tostring(path)
     self.loaded = api.font_load(self.ptr, path) ~= 0
@@ -296,12 +299,10 @@ local sprite_mt = {
     end,
 }
 P.pc_class("Sprite", sprite_mt, SpriteMethods)
--- the draw probe: what the mods draw, counted and summed up in lua-log.txt every 600 frames (40_mods.lua P.Render)
-local probe = { sprite = 0, dead_sprite = 0, font = 0, dead_font = 0, seen = {}, distinct = 0 }
-P.probe = probe
 function SpriteMethods:Load(path, graphics)
     api.sprite_load(self.ptr, path, (graphics == nil or graphics) and 1 or 0)
     local ok = ffi.cast("uint8_t *", self.ptr)[SPRITE_LOADED] ~= 0
+    rawset(self, "path", tostring(path))
     local key = tostring(path) .. (ok and "+" or "-")
     if not probe.seen[key] and probe.distinct < 80 then
         probe.seen[key] = true
@@ -369,6 +370,10 @@ function SpriteMethods:Stop() anim_state(self, false)[0x24] = 0 end
 function SpriteMethods:Update() api.sprite_update(self.ptr) end
 function SpriteMethods:Render(pos, _tl, _br)
     if ffi.cast("uint8_t *", self.ptr)[SPRITE_LOADED] ~= 0 then probe.sprite = probe.sprite + 1 else probe.dead_sprite = probe.dead_sprite + 1 end
+    local rec = probe.by_path[rawget(self, "path") or "?"]
+    if not rec then rec = { n = 0 }; probe.by_path[rawget(self, "path") or "?"] = rec end
+    rec.n = rec.n + 1
+    rec.x, rec.y, rec.anim = pos.X, pos.Y, self:GetAnimation()
     api.sprite_render(self.ptr, pos.X, pos.Y)
 end
 function SpriteMethods:ReplaceSpritesheet(layer, path) api.sprite_replace(self.ptr, layer, path) end
