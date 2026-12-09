@@ -393,7 +393,10 @@ function P.PreUpdate()
     if lk ~= last_level then last_level = lk; last_room = nil; run(18, nil) end
     local rk = room_key(g)
     if rk ~= last_room then last_room = rk; run(19, nil) end
-    if started then run(15, nil, continued) end
+    if started then
+        for c = 0, 31 do api.set_controls(c, 1) end          -- a run quit with a mod's menu open leaves no frozen player
+        run(15, nil, continued)
+    end
 end
 
 -- what is left of an entity once it is gone: the fields a REMOVE callback reads
@@ -481,6 +484,13 @@ function P.Render()
         Isaac.RenderScaledText(e[i].text, 60, y, 0.5, 0.5, 1, 0.3, 0.3, 1); y = y + 8
     end
     if P.render_frames == 1 then overlay_until = 600 end
+    local pr = P.probe
+    if pr and P.render_frames % 600 == 0 and (P.probe_lines or 0) < 12 then
+        P.probe_lines = (P.probe_lines or 0) + 1
+        P.log(string.format("draw probe, frame %d: %d sprite renders, %d on sprites that never loaded, %d font draws, %d skipped (font not loaded)",
+            P.render_frames, pr.sprite, pr.dead_sprite, pr.font, pr.dead_font))
+        pr.sprite, pr.dead_sprite, pr.font, pr.dead_font = 0, 0, 0, 0
+    end
 end
 
 -- ---------- RegisterMod, save data ----------

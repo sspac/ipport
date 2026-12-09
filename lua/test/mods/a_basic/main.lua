@@ -109,6 +109,11 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
         local d = p:GetData(); d.mark = "x"
         check(Isaac.GetPlayer(0):GetData().mark == "x", "GetData persists")
         check(p:GetPtrHash() == Isaac.GetPlayer(0):GetPtrHash(), "GetPtrHash")
+        check(p.ControlsEnabled == true, "ControlsEnabled starts on")
+        p.ControlsEnabled = false
+        check(p.ControlsEnabled == false, "ControlsEnabled off")
+        p.ControlsEnabled = true
+        check(p.ControlsEnabled == true, "ControlsEnabled back on")
         SFXManager():Play(1)
         Game():GetHUD():SetVisible(false)   -- not on the port: logged, returns nil
         mod:SaveData("hello")

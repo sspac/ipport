@@ -247,12 +247,14 @@ function FontMethods:IsLoaded() return self.loaded end
 function FontMethods:GetStringWidth(s) return api.font_width(self.ptr, tostring(s)) end
 function FontMethods:GetStringWidthUTF8(s) return api.font_width(self.ptr, tostring(s)) end
 function FontMethods:DrawString(s, x, y, kc, box, centre)
-    if not self.loaded then return end
+    if not self.loaded then probe.dead_font = probe.dead_font + 1 return end
+    probe.font = probe.font + 1
     kc = kc or KColor.White
     api.font_draw(self.ptr, tostring(s), x, y, 1, 1, kc.Red, kc.Green, kc.Blue, kc.Alpha, box or 0, centre and 1 or 0)
 end
 function FontMethods:DrawStringScaled(s, x, y, sx, sy, kc, box, centre)
-    if not self.loaded then return end
+    if not self.loaded then probe.dead_font = probe.dead_font + 1 return end
+    probe.font = probe.font + 1
     kc = kc or KColor.White
     api.font_draw(self.ptr, tostring(s), x, y, sx or 1, sy or 1, kc.Red, kc.Green, kc.Blue, kc.Alpha, box or 0, centre and 1 or 0)
 end
@@ -294,7 +296,19 @@ local sprite_mt = {
     end,
 }
 P.pc_class("Sprite", sprite_mt, SpriteMethods)
-function SpriteMethods:Load(path, graphics) api.sprite_load(self.ptr, path, (graphics == nil or graphics) and 1 or 0) end
+-- the draw probe: what the mods draw, counted and summed up in lua-log.txt every 600 frames (40_mods.lua P.Render)
+local probe = { sprite = 0, dead_sprite = 0, font = 0, dead_font = 0, seen = {}, distinct = 0 }
+P.probe = probe
+function SpriteMethods:Load(path, graphics)
+    api.sprite_load(self.ptr, path, (graphics == nil or graphics) and 1 or 0)
+    local ok = ffi.cast("uint8_t *", self.ptr)[SPRITE_LOADED] ~= 0
+    local key = tostring(path) .. (ok and "+" or "-")
+    if not probe.seen[key] and probe.distinct < 80 then
+        probe.seen[key] = true
+        probe.distinct = probe.distinct + 1
+        P.log((ok and "sprite loaded: " or "sprite NOT loaded: ") .. tostring(path))
+    end
+end
 function SpriteMethods:IsLoaded() return ffi.cast("uint8_t *", self.ptr)[SPRITE_LOADED] ~= 0 end
 function SpriteMethods:Play(name, force) api.sprite_play(self.ptr, name, force and 1 or 0) end
 function SpriteMethods:SetFrame(name, frame)
@@ -353,7 +367,10 @@ function SpriteMethods:GetOverlayFrame()
 end
 function SpriteMethods:Stop() anim_state(self, false)[0x24] = 0 end
 function SpriteMethods:Update() api.sprite_update(self.ptr) end
-function SpriteMethods:Render(pos, _tl, _br) api.sprite_render(self.ptr, pos.X, pos.Y) end
+function SpriteMethods:Render(pos, _tl, _br)
+    if ffi.cast("uint8_t *", self.ptr)[SPRITE_LOADED] ~= 0 then probe.sprite = probe.sprite + 1 else probe.dead_sprite = probe.dead_sprite + 1 end
+    api.sprite_render(self.ptr, pos.X, pos.Y)
+end
 function SpriteMethods:ReplaceSpritesheet(layer, path) api.sprite_replace(self.ptr, layer, path) end
 function SpriteMethods:LoadGraphics() api.sprite_graphics(self.ptr) end
 function Sprite()

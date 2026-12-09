@@ -38,6 +38,8 @@ enum {
 
 /* lua_port.c */
 extern unsigned char g_luaport_wants[LUACB_MAX];
+extern unsigned luaport_controls_off;
+void luaport_set_controls(int controller, int enabled);
 static inline int luaport_wants(int cb) { return g_luaport_wants[cb & (LUACB_MAX - 1)]; }
 void luaport_set_base(unsigned char *base);
 void luaport_hooks_ready(int have_update);

@@ -38,6 +38,19 @@
 
 unsigned char g_luaport_wants[LUACB_MAX];
 
+/*
+ * EntityPlayer.ControlsEnabled = false: a bit per controller index. The game's own reads of that player's shoot
+ * actions (inside Player::Update, 0x51e854..0x524458: the held reads 0x5214a4.. and the triggered 0x521d44..) answer
+ * "not pressed" while the bit is set (lua_hooks.c). A mod's own Input queries are not those reads and are not touched,
+ * as on the PC, where the menus of mods keep reading the keys of a player whose controls are off.
+ */
+unsigned luaport_controls_off;
+void luaport_set_controls(int controller, int enabled) {
+    if (controller < 0 || controller > 31) return;
+    if (enabled) luaport_controls_off &= ~(1u << controller);
+    else luaport_controls_off |= 1u << controller;
+}
+
 static unsigned char *g_base;
 static char g_dir[512];            /* <port folder>/luamods */
 static FILE *g_logf;

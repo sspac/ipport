@@ -365,6 +365,17 @@ P.ref = EntityRef
 local Player = class("EntityPlayer", Entity)
 plain(Player, PLAYER_FIELDS)
 bool_field(Player, "CanFly", "_canfly")
+-- ControlsEnabled: where the iOS Player keeps it was not found, so it is the port's own switch: false makes the game's
+-- own shoot reads of that controller (Player::Update, lua_hooks.c) answer "not pressed". A mod's own Input queries, and
+-- the player's movement, are not touched (the movement is read through the pad layer, not through those actions); Mod
+-- Config Menu freezes the position itself.
+local controls_off = {}
+function Player.get.ControlsEnabled(self) return not controls_off[self.ControllerIndex] end
+function Player.set.ControlsEnabled(self, v)
+    local c = self.ControllerIndex
+    controls_off[c] = (not v) or nil
+    api.set_controls(c, v and 1 or 0)
+end
 -- the 128-bit set (low half +0x1858, high half +0x1860), as PC's BitSet128
 function Player.get.TearFlags(self) return BitSet128(self._tearflags_lo, self._tearflags_hi) end
 function Player.set.TearFlags(self, v)

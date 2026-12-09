@@ -606,20 +606,31 @@ static int ask_input(int hook, int action, int controller, float *v) {
     return got;
 }
 
+#define PLAYER_UPDATE_FIRST 0x51e854                /* Player::Update: its only ret is 0x524454 */
+#define PLAYER_UPDATE_END   0x524458
+static int controls_off(unsigned long caller, int controller) {
+    unsigned long at = caller - (unsigned long) g_base;
+    return luaport_controls_off && controller >= 0 && controller < 32 && ((luaport_controls_off >> controller) & 1)
+           && at >= PLAYER_UPDATE_FIRST && at < PLAYER_UPDATE_END;
+}
+
 static int w_action_pressed(unsigned long in, int action, int controller, int *dev) {
     float v;
+    if (controls_off((unsigned long) __builtin_return_address(0), controller)) return 0;
     if (ask_input(0, action, controller, &v)) return v != 0.0f;
     return o_action_pressed(in, action, controller, dev);
 }
 
 static int w_action_triggered(unsigned long in, int action, int controller, int *dev) {
     float v;
+    if (controls_off((unsigned long) __builtin_return_address(0), controller)) return 0;
     if (ask_input(1, action, controller, &v)) return v != 0.0f;
     return o_action_triggered(in, action, controller, dev);
 }
 
 static float w_action_value(unsigned long in, int action, int controller, int *dev) {
     float v;
+    if (controls_off((unsigned long) __builtin_return_address(0), controller)) return 0.0f;
     if (ask_input(2, action, controller, &v)) return v;
     return o_action_value(in, action, controller, dev);
 }
