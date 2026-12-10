@@ -160,6 +160,9 @@ Color = setmetatable({
     end,
 })
 P.pc_class("Color", color_mt, ColorMethods)
+P.api_objs = P.api_objs or {}
+P.api_objs.Color = ColorMethods
+P.api_objs.Vector = VectorMethods
 P.pc_class_global("Color", color_mt)
 Color.Default = Color(1, 1, 1, 1, 0, 0, 0)
 
@@ -210,6 +213,7 @@ RNG = setmetatable({}, {
     end,
 })
 P.pc_class("RNG", rng_mt, RNGMethods)
+P.api_objs.RNG = RNGMethods
 P.pc_class_global("RNG", rng_mt)
 
 -- PC's Random(): a random unsigned int from the game's own generator.

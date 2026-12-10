@@ -16,7 +16,10 @@ local function u32(p, off) return ffi.cast("uint32_t *", ffi.cast("uint8_t *", p
 
 -- a singleton (Level, Room, HUD...): its methods are the object's own fields; the metatable answers the
 -- rest with a logged stub and, as on PC, carries __type and lets mt.<Method> read the methods
+-- P.api_objs[name]: the method table of each API object, so a later script (31_*.lua ...) can add methods to it
+P.api_objs = P.api_objs or {}
 local function api_object(name, methods)
+    P.api_objs[name] = methods
     local mt = { __index = function(_, k) return P.missing_fn(name .. ":" .. tostring(k)) end }
     P.pc_class(name, mt, methods)
     return setmetatable(methods, mt)
@@ -221,6 +224,7 @@ function Input.IsButtonTriggered(button, controller) return key(button, controll
 local FontMethods = {}
 local font_mt = { __index = function(_, k) return FontMethods[k] or P.missing_fn("Font:" .. tostring(k)) end }
 P.pc_class("Font", font_mt, FontMethods)
+P.api_objs.Font = FontMethods
 -- The image's own font files (strings in the image). PC names them in lower case ("font/teammeatfont10.fnt") and the
 -- iOS file system does not care; a mod's path is retried with the image's spelling when the first try loads nothing.
 local IMAGE_FONTS = {
@@ -299,6 +303,7 @@ local sprite_mt = {
     end,
 }
 P.pc_class("Sprite", sprite_mt, SpriteMethods)
+P.api_objs.Sprite = SpriteMethods
 function SpriteMethods:Load(path, graphics)
     api.sprite_load(self.ptr, path, (graphics == nil or graphics) and 1 or 0)
     local ok = ffi.cast("uint8_t *", self.ptr)[SPRITE_LOADED] ~= 0
@@ -621,6 +626,7 @@ local ROOM_DOORS, ROOM_DOOR_INDEX, DOOR_SLOTS, GRID_DOOR = 0xe30, 0xe70, 8, 16
 local DOOR_FIELDS = { Slot = 0x1a0, CurrentRoomType = 0x1a4, TargetRoomType = 0x1a8, Direction = 0x1ac,
                       TargetRoomIndex = 0x30c }
 local GridMethods = {}
+P.api_objs.GridEntity = GridMethods
 local function gi32(g, off) return ffi.cast("int32_t *", g + off)[0] end
 local grid_mt = {
     __name = "GridEntity",
