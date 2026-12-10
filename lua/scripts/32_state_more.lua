@@ -40,12 +40,12 @@ function Level:GetPlanetariumChance()
     return tonumber(P.fn(0x6d03a4, "float (*)(void *)")(g))
 end
 
--- Level:SetStage(stage, stageType): the two ints the game keeps at Game+0 and +4 (eid.c); nothing is regenerated
+-- Level:SetStage(stage, stageType): the game's own 0x6daa44 (game, stage, type); the Mom's-heart teleport (spawner_teleport.c)
+-- changes the floor with it, then starts the transition itself
 function Level:SetStage(stage, stage_type)
     local g = api.game()
     if g == nil then return end
-    ffi.cast("int32_t *", g)[0] = stage
-    ffi.cast("int32_t *", g)[1] = stage_type
+    P.fn(0x6daa44, "void (*)(void *, int, int)")(g, stage, stage_type)
 end
 
 -- Room:SetClear: the descriptor's clear bit (bit 0 of its flags), which Room:IsClear reads; the doors are not touched
@@ -69,3 +69,42 @@ local function boss_count()
 end
 function Room:GetAliveBossesCount() return boss_count() end
 function Isaac.CountBosses() return boss_count() end
+
+-- ---------- charges and pills: the game's own adders (spawner_stats.c, spawner.c use the same calls) ----------
+local PlayerC = P.classes["EntityPlayer"]
+-- AddSoulCharge 0x4f08d0 / AddBloodCharge 0x4f04c4 (player, delta); the stored counts are the ints at +0x2478 / +0x247c
+function PlayerC.methods.AddSoulCharge(self, n) P.fn(0x4f08d0, "void (*)(void *, int)")(self, n) end
+function PlayerC.methods.AddBloodCharge(self, n) P.fn(0x4f04c4, "void (*)(void *, int)")(self, n) end
+function PlayerC.methods.SetSoulCharge(self, n) P.fn(0x4f08d0, "void (*)(void *, int)")(self, n - self._soulcharge) end
+function PlayerC.methods.SetBloodCharge(self, n) P.fn(0x4f04c4, "void (*)(void *, int)")(self, n - self._bloodcharge) end
+-- AddPill 0x515178 (player, colour)
+function PlayerC.methods.AddPill(self, colour) P.fn(0x515178, "void (*)(void *, int)")(self, colour) end
+
+-- ItemPool:ForceAddPillEffect(effect) -> the pill colour it was given, 0x87b440 on the pool at Game+0x242c0 (spawner.c)
+local Pool = P.api_objs.ItemPool
+function Pool:ForceAddPillEffect(effect)
+    local g = api.game()
+    if g == nil then return 0 end
+    return P.fn(0x87b440, "int (*)(void *, int)")(ffi.cast("uint8_t *", g) + 0x242c0, effect)
+end
+
+-- GetMovementJoystick: 0x515294 (player) -> the movement input as two floats (sticks.c reads the same call for the walk step)
+local Vec2 = "struct { float x; float y; } (*)(void *)"
+function PlayerC.methods.GetMovementJoystick(self)
+    local v = P.fn(0x515294, Vec2)(self)
+    return Vector(v.x, v.y)
+end
+
+-- curses: the level's own mask is the int at Game+0xc (0x6d02c4 ORs it with the forced curses and masks off the removed ones)
+function Level:AddCurse(curse, _show_name)
+    local g = api.game()
+    if g == nil then return end
+    local w = ffi.cast("uint32_t *", ffi.cast("uint8_t *", g) + 0xc)
+    w[0] = bit.bor(w[0], curse)
+end
+function Level:RemoveCurses(mask)
+    local g = api.game()
+    if g == nil then return end
+    local w = ffi.cast("uint32_t *", ffi.cast("uint8_t *", g) + 0xc)
+    w[0] = bit.band(w[0], bit.bnot(mask))
+end
