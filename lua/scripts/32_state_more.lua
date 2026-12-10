@@ -108,3 +108,31 @@ function Level:RemoveCurses(mask)
     local w = ffi.cast("uint32_t *", ffi.cast("uint8_t *", g) + 0xc)
     w[0] = bit.band(w[0], bit.bnot(mask))
 end
+
+-- ---------- positions: the room's own free-spot search and clamp (spawner.c uses both the same way) ----------
+local Vec2Out = "struct { float x; float y; } (*)(void *, const float *, float, int, int)"
+-- FindFreePickupSpawnPosition(pos, initialStep, avoidActiveEntities, allowPits): 0x59de50 (room, pos, step, a, b);
+-- the third argument gates the loop over the room's entities (0x59e0d4), the fourth the pit test in the grid check (0x59df24)
+function Room:FindFreePickupSpawnPosition(pos, step, avoid_active, allow_pits)
+    local r = api.room()
+    if r == nil then return pos end
+    local p = ffi.new("float[2]", pos.X, pos.Y)
+    local v = P.fn(0x59de50, Vec2Out)(r, p, step or 0, avoid_active and 1 or 0, allow_pits and 1 or 0)
+    return Vector(v.x, v.y)
+end
+
+-- ScreenWrapPosition(pos, margin): 0x5c6148 (room, pos, four margins) keeps a position inside the floor
+function Room:ScreenWrapPosition(pos, margin)
+    local r = api.room()
+    if r == nil then return pos end
+    margin = margin or 0
+    local p = ffi.new("float[2]", pos.X, pos.Y)
+    local v = P.fn(0x5c6148, "struct { float x; float y; } (*)(void *, const float *, float, float, float, float)")(r, p, margin, margin, margin, margin)
+    return Vector(v.x, v.y)
+end
+
+-- Room:PlayMusic: the room's own music, 0x59a070 (room); mods.c uses it to put the room's music back after a dance
+function Room:PlayMusic()
+    local r = api.room()
+    if r ~= nil then P.fn(0x59a070, "void (*)(void *)")(r) end
+end
