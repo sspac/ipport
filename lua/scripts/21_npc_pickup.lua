@@ -95,3 +95,14 @@ function Player.methods.AddNullCostume(self, id)
     local item = Isaac.GetItemConfig():GetNullItem(id)
     if item then Player.methods.AddCostume(self, item, false) end
 end
+
+-- ---------- derived from fields already measured (20_entity.lua) ----------
+local Entity = P.classes["Entity"]
+-- the visible byte of the entity, 0x1c1 (the draw of the entity updates gates on it)
+function Entity.methods.IsVisible(self) return u8(self, 0x1c1) ~= 0 end
+-- "true every X frames": the frame counter modulo X equals the offset (docs: Entity:IsFrame)
+function Entity.methods.IsFrame(self, frame, offset)
+    if frame == nil or frame <= 0 then return false end
+    return self.FrameCount % frame == (offset or 0)
+end
+

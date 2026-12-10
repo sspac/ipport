@@ -55,3 +55,17 @@ function Room:SetClear(clear)
     local f = d.Flags
     d.Flags = clear and bit.bor(f, 1) or bit.band(f, bit.bnot(1))
 end
+
+-- ---------- room and floor queries derived from the entity list ----------
+function Room:GetEntities() return P.EntityList(Isaac.GetRoomEntities()) end
+function Room:IsInitialized() return Game():GetRoom() ~= nil end
+local function boss_count()
+    local n = 0
+    for _, e in ipairs(Isaac.GetRoomEntities()) do
+        local npc = e:ToNPC()
+        if npc ~= nil and npc:IsBoss() and not e:IsDead() then n = n + 1 end
+    end
+    return n
+end
+function Room:GetAliveBossesCount() return boss_count() end
+function Isaac.CountBosses() return boss_count() end
