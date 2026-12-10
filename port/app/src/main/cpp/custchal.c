@@ -13,8 +13,9 @@
  *
  * So the port gives the door back, and nothing more:
  *
- *   - the note is drawn here, once the mods have added a challenge (the vector holds more than
- *     46 records, lua_content.c), where the game's own sheet draws its sprite: camera
+ *   - the note is always drawn (the list is empty until a mod adds a challenge: the vector then
+ *     holds more than 46 records, lua_content.c; the game's own draw and confirm cope with 46,
+ *     0x77e028 and 0x77dcdc), where the game's own sheet draws its sprite: camera
  *     (menu + 0x3c) plus the sheet's place (menu + 0x103918 + 0xc), 0x5db7f4. The words say
  *     TAP; the art is the game's own lettering put together (tools/custchal_art.py);
  *   - a tap on it, while the sheet is the screen and no fade is running, calls 0x769b88(menu,
@@ -178,7 +179,6 @@ static int note_in_view(float ox, float oy) {
 
 /* the main menu's draw (trace.c, '~'), after the sheet has been drawn */
 void shim_custchal_draw(void) {
-    if (!custom_records()) return;
     unsigned long menu = menu_object();
     unsigned long b = shim_image_base();
     if (!menu || !b || !note_ready()) return;
@@ -219,6 +219,7 @@ static int row_at(unsigned long menu, float gx, float gy, int records) {
 static void select_row(unsigned long menu, int row) {
     int *sel = (int *) (menu + CUSTOM_SHEET);
     int records = custom_records();
+    if (!records) return;                    /* no mod challenges: the list is empty */
     if (row < ROW_FIRST) row = ROW_FIRST;
     if (row > ROW_FIRST + records - 1) row = ROW_FIRST + records - 1;
     *sel = row;
@@ -236,11 +237,11 @@ int shim_custchal_touch(int id, int phase, float x, float y) {
     pthread_mutex_lock(&g_lock);
     float gx, gy;
     int records = custom_records();
-    if (state == STATE_CHALLENGES && phase == 0 && records && !*(const unsigned char *) (menu + MENU_FADING)
+    if (state == STATE_CHALLENGES && phase == 0 && !*(const unsigned char *) (menu + MENU_FADING)
         && to_field(x, y, &gx, &gy) && in_note(menu, gx, gy)) {
         g_ask = ASK_OPEN;
         mine = 1;
-    } else if (state == STATE_CUSTOM && records) {
+    } else if (state == STATE_CUSTOM) {
         mine = 1;
         if (!to_field(x, y, &gx, &gy)) {
             /* a finger we cannot place is still not the game's */
@@ -285,7 +286,7 @@ void shim_custchal_between_frames(void) {
     if (!ask || !menu || !b) return;
     int state = *(const int *) (menu + MENU_STATE);
     if (*(const unsigned char *) (menu + MENU_FADING)) return;
-    if (ask == ASK_OPEN && state == STATE_CHALLENGES && custom_records()) {
+    if (ask == ASK_OPEN && state == STATE_CHALLENGES) {
         ((void (*)(unsigned long, int)) (b + FN_SET_STATE))(menu, STATE_CUSTOM);
         LOG("custchal: the custom challenges screen");
     } else if (ask == ASK_BACK && state == STATE_CUSTOM) {
