@@ -470,6 +470,7 @@ end
 local overlay_until = 0
 function P.Render()
     P.render_frames = (P.render_frames or 0) + 1
+    if P.before_render then P.before_render() end
     run(2, nil)
     -- the port's own lines: how many mods loaded (for a few seconds), and recent errors
     local y = 40

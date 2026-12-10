@@ -136,3 +136,22 @@ function Room:PlayMusic()
     local r = api.room()
     if r ~= nil then P.fn(0x59a070, "void (*)(void *)")(r) end
 end
+
+-- Game.ScreenShakeOffset follows the game's own shake, the Vector2 at Game+0x1af360 (hud.c adds it to the HUD the same way);
+-- it is refreshed once per render, before the render callbacks
+function P.before_render()
+    local p = gp(0x1af360)
+    if p ~= nil then
+        local f = ffi.cast("float *", p)
+        Game.ScreenShakeOffset = Vector(f[0], f[1])
+    end
+end
+
+-- Entity_Player::SwapActiveItems 0x5390f8 (player): the two active slots trade places
+function PlayerC.methods.SwapActiveItems(self) P.fn(0x5390f8, "void (*)(void *)")(self) end
+
+-- Game::End 0x88d310 (game, ending): the run's end, as the game's own endings call it (spawner.c)
+function Game:End(ending)
+    local g = api.game()
+    if g ~= nil then P.fn(0x88d310, "void (*)(void *, int)")(g, ending or 0) end
+end
