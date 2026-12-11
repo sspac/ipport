@@ -97,6 +97,58 @@ local PROJ_FIELDS = {                               -- ffoffsets.h
 
 local EFFECT_FIELDS = {
     { "int", "Timeout", 0x454 },                    -- ffoffsets.h
+    -- Update 0x63c1fc: 0x448 is 0 until the first update (0x63c5f4..0x63c600 set it to 1) and then counts up
+    -- (0x63c6b0..0x63c6b8 +1), the effect's State; 0x454 (Timeout) is compared against 0x458 minus 15 at
+    -- 0x63c6bc..0x63c6c4 for the fade, so 0x458 is the LifeSpan.
+    { "int", "State", 0x448 },
+    { "int", "LifeSpan", 0x458 },
+}
+
+-- Shot entities. Tear (ctor 0x848740, Update 0x8494b8): Height stored by the ctor helper 0x848cc8 (str s0,[+0x400],
+-- -23.0 at 0x8489c0), FallingSpeed 0x404 (random start 0x8489b8), FallingAccel 0x408 (0 at 0x8489bc), 0x410/0x414
+-- are written together by the scale setters (0x84b0d4/0x84b0d8, 0x850178/0x85017c ...): 0x414 = BaseScale (1.0 at
+-- 0x8489e0), 0x410 = Scale. The ctor zeroes the 16 bytes at 0x418 (0x848a08) and Update moves them as two
+-- x registers (0x849e7c..0x849e98, child tears get them masked): TearFlags lo/hi. Bit 17 (TEAR_WAIT) is tested at
+-- 0x8497b8 together with the int at 0x428, which counts down per frame (0x8497fc..0x849800): WaitFrames.
+-- 0x42c is a Vector the update fills from the velocity (0x84981c..0x849828).
+local TEAR_FIELDS = {
+    { "float", "Height", 0x400 },
+    { "float", "FallingSpeed", 0x404 },
+    { "float", "FallingAcceleration", 0x408 },
+    { "float", "Scale", 0x410 },
+    { "float", "BaseScale", 0x414 },
+    { "uint64_t", "_flags_lo", 0x418 },
+    { "uint64_t", "_flags_hi", 0x420 },
+    { "int", "WaitFrames", 0x428 },
+    { "struct Vector", "ContinueVelocity", 0x42c },
+}
+-- Bomb ctor 0x623e00: 0x400 = 45 (0x2d) frames of fuse, 0x408 = 100.0 (the explosion damage), 0x424 = 1.0
+-- (0x623ec0: x at 0x420 = 0x3f80000000040004), 0x428 is a zeroed 16-byte BitSet128 (0x623edc) that Update loads as
+-- two x registers (0x624140): the flags.
+local BOMB_FIELDS = {
+    { "int", "_countdown", 0x400 },
+    { "float", "ExplosionDamage", 0x408 },
+    { "float", "RadiusMultiplier", 0x424 },
+    { "uint64_t", "_flags_lo", 0x428 },
+    { "uint64_t", "_flags_hi", 0x430 },
+}
+-- Laser: 0x7dad38 stores the angle in degrees to 0x408 (and the sprite rotation, angle - 90, to 0x134) after
+-- shifting the previous value into 0x410; 0x418/0x420 are loaded as x pairs by Update (0x7e3e00) and cleared with
+-- bic (0x7e3e74); 0x5b0 is the frame counter Update decrements (0x7e4220..0x7e4228) and re-arms to 2 on a restart.
+local LASER_FIELDS = {
+    { "float", "AngleDegrees", 0x408 },
+    { "float", "LastAngleDegrees", 0x410 },
+    { "uint64_t", "_flags_lo", 0x418 },
+    { "uint64_t", "_flags_hi", 0x420 },
+    { "int", "Timeout", 0x5b0 },
+}
+-- Knife ctor 0x726be8 zeroes 16 bytes at 0x400 (0x726d0c) which Update loads as x pairs: the flags; 0x420 = 1.0 is
+-- the scale, 0x428 the rotation (rangefix.c).
+local KNIFE_FIELDS = {
+    { "uint64_t", "_flags_lo", 0x400 },
+    { "uint64_t", "_flags_hi", 0x408 },
+    { "float", "Scale", 0x420 },
+    { "float", "Rotation", 0x428 },
 }
 
 local function cdef_struct(name, ...)
@@ -121,10 +173,10 @@ cdef_struct("EntityPickup", ENTITY_FIELDS, PICKUP_FIELDS)
 cdef_struct("EntityProjectile", ENTITY_FIELDS, PROJ_FIELDS)
 cdef_struct("EntityEffect", ENTITY_FIELDS, EFFECT_FIELDS)
 cdef_struct("EntityFamiliar", ENTITY_FIELDS)
-cdef_struct("EntityTear", ENTITY_FIELDS)
-cdef_struct("EntityBomb", ENTITY_FIELDS)
-cdef_struct("EntityLaser", ENTITY_FIELDS)
-cdef_struct("EntityKnife", ENTITY_FIELDS)
+cdef_struct("EntityTear", ENTITY_FIELDS, TEAR_FIELDS)
+cdef_struct("EntityBomb", ENTITY_FIELDS, BOMB_FIELDS)
+cdef_struct("EntityLaser", ENTITY_FIELDS, LASER_FIELDS)
+cdef_struct("EntityKnife", ENTITY_FIELDS, KNIFE_FIELDS)
 
 -- ---------- class machinery: getters, setters, methods, inheritance ----------
 
@@ -647,7 +699,7 @@ plain(Effect, EFFECT_FIELDS)
 local Familiar = class("EntityFamiliar", Entity)
 function Familiar.get.Player(self) return P.entity(self._spawner) end
 
-class("EntityTear", Entity)
-class("EntityBomb", Entity)
-class("EntityLaser", Entity)
-class("EntityKnife", Entity)
+plain(class("EntityTear", Entity), TEAR_FIELDS)
+plain(class("EntityBomb", Entity), BOMB_FIELDS)
+plain(class("EntityLaser", Entity), LASER_FIELDS)
+plain(class("EntityKnife", Entity), KNIFE_FIELDS)
