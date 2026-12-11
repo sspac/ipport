@@ -136,6 +136,14 @@ local BOMB_FIELDS = {
 -- shifting the previous value into 0x410; 0x418/0x420 are loaded as x pairs by Update (0x7e3e00) and cleared with
 -- bic (0x7e3e74); 0x5b0 is the frame counter Update decrements (0x7e4220..0x7e4228) and re-arms to 2 on a restart.
 local LASER_FIELDS = {
+    -- Init 0x7dbf84: the Vector at 0x400 starts zero, Update 0x7dd8f4..0x7dd91c adds it to the parent's position
+    -- (+0x310) unless the byte at 0x50c is set: ParentOffset / DisableFollowParent. The byte at 0x44c starts 1
+    -- (0x7dc010) and Update clears it at 0x7e4378 after its first pass: FirstUpdate. 0x5b4 starts +inf (0x7dc07c)
+    -- and is tested with fabs against inf at 0x7ddda0: MaxDistance (inf = unlimited; PC shows 0 for that).
+    { "struct Vector", "ParentOffset", 0x400 },
+    { "uint8_t", "_disable_follow", 0x50c },
+    { "uint8_t", "_first_update", 0x44c },
+    { "float", "_max_distance", 0x5b4 },
     { "float", "AngleDegrees", 0x408 },
     { "float", "LastAngleDegrees", 0x410 },
     { "uint64_t", "_flags_lo", 0x418 },
