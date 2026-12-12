@@ -98,3 +98,13 @@ def hook_names():
     for m in re.finditer(r'chain_start\("([^"]+)",\s*(\w+)', src):
         if m.group(2) in defs: out[defs[m.group(2)]] = m.group(1)
     return out
+
+
+def field_names():
+    """{'Tear': {0x400: 'Height', ...}, 'Entity': {...}} from the measured tables in 20_entity.lua"""
+    src = _read('lua/scripts/20_entity.lua')
+    out = {}
+    for m in re.finditer(r'^local ([A-Z_]+)_FIELDS = \{\n(.*?)^\}', src, re.S | re.M):
+        rows = re.findall(r'\{\s*"([\w ]+)",\s*"(\w+)",\s*(0x[0-9a-fA-F]+)\s*\}', m.group(2))
+        out[m.group(1).title()] = {int(o, 16): n for t, n, o in rows}
+    return out

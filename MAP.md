@@ -182,7 +182,7 @@ game's functions, settings files).
 
 A hook takes five words; never place one inside a jump-table block.
 
-`IMAGE-MAP.md` is the map of the whole image by section (Mach-O layout, the four edition copies, classes by RTTI, a block map of the code with feature, strings and port notes per block, hook points and the state of every Lua callback, the most used globals, measured entity layouts, landmarks). `IMAGE-FUNCTIONS.csv` lists all 17,316 functions (address, size, name where known, feature with confidence, callers, callees, strings) and `IMAGE-VTABLES.md` every vtable slot by slot. Regenerate all three with `python3 -P tools/imgmap.py`.py`.
+`IMAGE-MAP.md` is the map of the whole image by section (Mach-O layout, the four edition copies, classes by RTTI, a block map of the code with feature, strings and port notes per block, hook points and the state of every Lua callback, the most used globals, measured entity layouts, landmarks). `IMAGE-FUNCTIONS.csv` lists all 17,316 functions (address, size, name where known, feature with confidence, callers, callees, strings) and `IMAGE-VTABLES.md` every vtable slot by slot. `IMAGE-IMPORTS.csv` (library stubs), `IMAGE-GLOBALS.csv` (every global the code touches) and `IMAGE-STRUCTS.md` (inferred field map of every class) complete the set. Regenerate everything with `python3 -P tools/imgmap.py` (it uses `tools/imgdeep.py` and `tools/imgmap_hooks.py`).py`.
 
 ## 6. File index
 

@@ -277,7 +277,7 @@ Fixed-size blocks; "talks about" lists the strings its functions reference, grou
 
 | block | funcs | feature (guess) | talks about | classes | port notes (file: refs) |
 |---|---|---|---|---|---|
-| 0x4000..0x8000 | 123 | Save data, options, achievements | `GameCenter authenticated -`, `GameCenter not authenticated`, `music stopped playing` | KageViewInterface |  |
+| 0x4000..0x8000 | 123 | Save data, options, achievements | `GameCenter not authenticated`, `GameCenter authenticated -`, `music stopped playing` | KageViewInterface |  |
 | 0x8000..0xc000 | 72 | Audio and music / Menus and UI screens | `unexpected end of`, `Music ID %d`, `gfx/ui/main menu`, `sic::`, `expected element name` |  |  |
 | 0xc000..0xc610 | 8 | ~ Audio and music |  |  |  |
 
@@ -287,90 +287,90 @@ Fixed-size blocks; "talks about" lists the strings its functions reference, grou
 |---|---|---|---|---|---|
 | 0xc610..0x1c610 | 190 | Items, pickups, pools, pills, cards / Menus and UI screens | `gfx/ui/main menu`, `Time: %02d:%02d:%02d`, `Player Manager must`, `PersistentGameData no filename`, `Loading PersistentGameData from` | Entity_Slot, GridEntity_Stairs | 35_json.lua: 2, eid_bagofcrafting_search_kr.lua: 2, json.c: 2 |
 | 0x1c610..0x2c610 | 127 | Grid entities (doors, rocks, spikes) / Tears, lasers, bombs, knives, projectiles | `gfx/ui/main menu`, `gfx/ui/Death Screen`, `gfx/grid/grid_web`, `gfx/grid/Tiles_Itemdungeon`, `delete %d rooms.` | GridEntity_Wall, Entity_Tear | hud.c: 31, 30_game.lua: 20, mods.c: 19 |
-| 0x2c610..0x3c610 | 263 | Menus and UI screens / Store / purchases (cut out of the port) | `gfx/ui/BackSelectWidget`, `gfx/ui/main menu`, `No network connection`, `gfx/TearHalo`, `Color Correction Surface` | ReferenceCount, Entity_Tear, RestorePurchasesState | ffmenu.c: 3, loader.c: 3, ffminion.c: 1 |
+| 0x2c610..0x3c610 | 263 | Menus and UI screens / Store / purchases (cut out of the port) | `gfx/ui/main menu`, `gfx/ui/BackSelectWidget`, `No network connection`, `gfx/TearHalo`, `HQX4 size: %dx%d` | ReferenceCount, Entity_Tear, RestorePurchasesState | ffmenu.c: 3, loader.c: 3, ffminion.c: 1 |
 | 0x3c610..0x4c610 | 258 | Save data, options, achievements | `gfx/ui/achievement`, `EL: not enough`, `EL: invalid index`, `ace::`, `Invalid version %s` |  | hud.c: 17, loader.c: 8, coop.c: 7 |
 | 0x4c610..0x5c610 | 168 | Tears, lasers, bombs, knives, projectiles / Players, characters, costumes | `Laser::`, `gfx/007.006_CageVisLaser`, `Vertices size is`, `Baby Skin size`, `Taking %d red` | Entity_Projectile | sticks.c: 24, 30_game.lua: 14, coop.c: 12 |
 | 0x5c610..0x6c610 | 154 | Animation / sprite system (ANM2) / Grid entities (doors, rocks, spikes) | `too many frames`, `gfx/ui/touch`, `Analog Stick Shoot`, `gfx/grid/door_20_secrettrapdoor`, `Open Animation` | ItemButton, Stick, Entity_Projectile | hud.c: 7, loader.c: 3, sticks.c: 1 |
 | 0x6c610..0x7c610 | 194 | Level generation and rooms / Items, pickups, pools, pills, cards | `gfx/ui/touch`, `Touch Button Render`, `bitset set argument`, `invalid connecting neighbor`, `gfx/` | Button, Stick | spawner.c: 1, loader.c: 1 |
 | 0x7c610..0x8c610 | 133 | Menus and UI screens / Items, pickups, pools, pills, cards | `gfx/ui/main menu`, `gfx/grid/grid_spikes`, `Preload sound %d.`, `gfx/grid/Tiles_Itemdungeon`, `gfx/grid/Props_01_Basement` | Entity_Pickup | straps.c: 4, loader.c: 3, credits.c: 3 |
-| 0x8c610..0x9c610 | 212 | Animation / sprite system (ANM2) | `AnimationData is NULL`, `id out of`, `LayerId out of`, `gfx/ui/BackSelectWidget`, `gfx/ui/PauseScreenStats` | Entity_Pickup | cxxstream.c: 4, bossbars.c: 1 |
-| 0x9c610..0xac610 | 117 | Players, characters, costumes | `Could not load`, `ItemConfig: unknown item`, `invalid cacheflag entry:`, `Invalid version %s`, `Costume ID out` | Entity_Player | sticks.c: 3, 20_entity.lua: 1 |
-| 0xac610..0xbc610 | 50 | Items, pickups, pools, pills, cards / Players, characters, costumes | `gfx/ui/ui_cardspills`, `No Such State`, `Controller %d has`, `Rebuilding costume map`, `Action PillCard Triggered` | Entity_Player | rumble.c: 2, pad.c: 1 |
+| 0x8c610..0x9c610 | 212 | Animation / sprite system (ANM2) | `AnimationData is NULL`, `id out of`, `LayerId out of`, `gfx/ui/Death Screen`, `gfx/ui/menu_mystuff` | Entity_Pickup | cxxstream.c: 4, bossbars.c: 1 |
+| 0x9c610..0xac610 | 117 | Players, characters, costumes | `Could not load`, `invalid cacheflag entry:`, `ItemConfig: unknown item`, `Invalid version %s`, `Costume ID out` | Entity_Player | sticks.c: 3, 20_entity.lua: 1 |
+| 0xac610..0xbc610 | 50 | Items, pickups, pools, pills, cards / Players, characters, costumes | `gfx/ui/ui_cardspills`, `No Such State`, `Rebuilding costume map`, `Controller %d has`, `Action PillCard Triggered` | Entity_Player | rumble.c: 2, pad.c: 1 |
 | 0xbc610..0xcc610 | 145 | Level generation and rooms | `vel::`, `Could not load`, `gfx/ui/main menu`, `bitset set argument`, `Eden Tokens: %u` |  | hudlayout.c: 1 |
 | 0xcc610..0xdc610 | 69 | Tears, lasers, bombs, knives, projectiles / Enemies and bosses | `Invalid boss color`, `Failed to spawn`, `Shopkeeper %u`, `m_Parent invalid downcast`, `Charge Shake` |  | loader.c: 1 |
 | 0xdc610..0xec610 | 35 | Tears, lasers, bombs, knives, projectiles | `m_Child invalid downcast`, `Charge Shake`, `Skin Pull`, `Isaac teleport: %d`, `Eye Open` |  |  |
 | 0xec610..0xfc610 | 33 | Effects and particles / Enemies and bosses | `Larry: PositionTrail is`, `Wrath: Evade own`, `gfx/Monsters/Classic`, `gfx/Effects/Effect_018_CageLaserEffe`, `gfx/Bosses/Classic` |  | statsplus.c: 2, mods.c: 1 |
 | 0xfc610..0x10c610 | 35 | Tears, lasers, bombs, knives, projectiles / Enemies and bosses | `Charge Shake`, `Lay Egg`, `gfx/Bosses/ReBirth`, `gfx/024.000_Globin` |  | loader.c: 2, mods.c: 2, screen.c: 2 |
-| 0x10c610..0x11c610 | 135 | Menus and UI screens / Rendering, shaders, textures | `gfx/ui/main menu`, `Wall Surface`, `Floor Surface`, `floor variant %d`, `gfx/backdrop/controls` |  | coop.c: 9, touchedit.c: 6, devices.c: 5 |
-| 0x11c610..0x12c610 | 134 | Cutscenes and video | `make_wall index out`, `gfx/LightGradient`, `SpawnRNG seed: %u`, `Spawning Mega Satan`, `Par time: %d` | VideoPart, TemporaryPart |  |
-| 0x12c610..0x13c610 | 184 | Debug console and logging | `gfx/ui/main menu`, `gfx/ui/achievement`, `GameState::`, `gfx/ui/GenericPopup`, `Old TV Surface` |  | loader.c: 3, rumble.c: 2 |
-| 0x13c610..0x14c610 | 135 | Menus and UI screens | `gfx/ui/BackSelectWidget`, `gfx/ui/Prompt_YesNo`, `gfx/ui/Prompt_YesNo_Small`, `EL: not enough`, `Attack Up` |  |  |
+| 0x10c610..0x11c610 | 135 | Menus and UI screens / Rendering, shaders, textures | `gfx/ui/main menu`, `Floor Surface`, `Wall Surface`, `floor variant %d`, `gfx/backdrop/controls` |  | coop.c: 9, touchedit.c: 6, devices.c: 5 |
+| 0x11c610..0x12c610 | 134 | Cutscenes and video | `make_wall index out`, `SpawnRNG seed: %u`, `gfx/LightGradient`, `Spawning Mega Satan`, `Mom clear time:` | VideoPart, TemporaryPart |  |
+| 0x12c610..0x13c610 | 184 | Debug console and logging | `gfx/ui/main menu`, `gfx/ui/achievement`, `GameState::`, `gfx/ui/GenericPopup`, `Bloom Surface` |  | loader.c: 3, rumble.c: 2 |
+| 0x13c610..0x14c610 | 135 | Menus and UI screens | `gfx/ui/BackSelectWidget`, `gfx/ui/Prompt_YesNo`, `gfx/ui/Prompt_YesNo_Small`, `EL: not enough`, `Move Up` |  |  |
 | 0x14c610..0x1526dc | 31 | Menus and UI screens / Tears, lasers, bombs, knives, projectiles | `No weights were`, `gfx/grid/grid_poop_red_%u` |  |  |
 
 ### IsaacAfterbirth (0x1526dc..0x2dbc24)
 
 | block | funcs | feature (guess) | talks about | classes | port notes (file: refs) |
 |---|---|---|---|---|---|
-| 0x1526dc..0x1626dc | 150 | Store / purchases (cut out of the port) / Tears, lasers, bombs, knives, projectiles | `gfx/ui/BackSelectWidget`, `gfx/ui/main menu`, `No network connection`, `gfx/ui/PauseScreenStats`, `gfx/ui/menu_mystuff` | Entity_Bomb, RestorePurchasesState, PurchaseProductState |  |
-| 0x1626dc..0x1726dc | 187 | Tears, lasers, bombs, knives, projectiles / Debug console and logging | `Error: Game Start`, `EL: not enough`, `gfx/ui/completion_widget`, `gfx/ui/completion_widget_pause`, `Old TV Surface` | Entity_Tear | rumble.c: 5, loader.c: 4 |
+| 0x1526dc..0x1626dc | 150 | Store / purchases (cut out of the port) / Tears, lasers, bombs, knives, projectiles | `gfx/ui/BackSelectWidget`, `gfx/ui/main menu`, `No network connection`, `gfx/ui/Death Screen`, `gfx/ui/menu_mystuff` | Entity_Bomb, RestorePurchasesState, PurchaseProductState |  |
+| 0x1626dc..0x1726dc | 187 | Tears, lasers, bombs, knives, projectiles / Debug console and logging | `Error: Game Start`, `EL: not enough`, `gfx/ui/completion_widget`, `gfx/ui/completion_widget_pause`, `Bloom Surface` | Entity_Tear | rumble.c: 5, loader.c: 4 |
 | 0x1726dc..0x1826dc | 199 | Menus and UI screens | `gfx/ui/main menu`, `ace::`, `gfx/ui/Death Screen`, `gfx/ui/extratouchwidgets`, `EL: invalid index` | Entity_Dummy | eid.c: 3, loader.c: 2 |
 | 0x1826dc..0x1926dc | 125 | Save data, options, achievements / Tears, lasers, bombs, knives, projectiles | `Laser::`, `Eden Tokens: %u`, `PersistentGameData no filename`, `Loading PersistentGameData from`, `Different number of` | Entity_Laser, GridEntity_Statue |  |
-| 0x1926dc..0x1a26dc | 80 | Items, pickups, pools, pills, cards / Players, characters, costumes | `ard::`, `gfx/ui/LeaderboardMenu`, `gfx/ui/ScoreMenu`, `Could not load`, `Lamb Bonus:` | Entity_Slot, Entity_Player, Entity_Laser | eid.c: 3, spawner.c: 1 |
-| 0x1a26dc..0x1b26dc | 54 | Players, characters, costumes / Items, pickups, pools, pills, cards | `Could not load`, `item queue flush`, `Undefined collectible used`, `Added %d Collectibles`, `Error: Game Start` | Entity_Player | objc.c: 5, statsplus.c: 4, 20_entity.lua: 2 |
+| 0x1926dc..0x1a26dc | 80 | Items, pickups, pools, pills, cards / Players, characters, costumes | `ard::`, `gfx/ui/LeaderboardMenu`, `gfx/ui/ScoreMenu`, `Could not load`, `Mega Satan Bonus:` | Entity_Slot, Entity_Player, Entity_Laser | eid.c: 3, spawner.c: 1 |
+| 0x1a26dc..0x1b26dc | 54 | Players, characters, costumes / Items, pickups, pools, pills, cards | `Could not load`, `item queue flush`, `Added %d Collectibles`, `Undefined collectible used`, `Error: Game Start` | Entity_Player | objc.c: 5, statsplus.c: 4, 20_entity.lua: 2 |
 | 0x1b26dc..0x1c26dc | 38 | Items, pickups, pools, pills, cards | `Controller %d has`, `Action PillCard Triggered` | Entity_Player | eid.c: 1, pad.c: 1 |
 | 0x1c26dc..0x1d26dc | 158 | Items, pickups, pools, pills, cards / Players, characters, costumes | `gfx/ui/ui_cardspills`, `Could not load`, `Interpolation %f` | Entity_Player | coop.c: 11, mods.c: 8, spawner.c: 6 |
 | 0x1d26dc..0x1e26dc | 162 | Animation / sprite system (ANM2) / Grid entities (doors, rocks, spikes) | `too many frames`, `gfx/ui/main menu`, `Total ANM2 loading`, `AnmCache memory usage:`, `AnmCache failed to` | GridEntity_Lock |  |
 | 0x1e26dc..0x1f26dc | 132 | Level generation and rooms / Items, pickups, pools, pills, cards | `vel::`, `Error: Game Start`, `bitset set argument`, `RoomType out of`, `ool::` |  |  |
-| 0x1f26dc..0x2026dc | 122 | Items, pickups, pools, pills, cards | `gfx/ui/main menu`, `GameState::`, `RNG: Invalid ShiftIdx`, `ItemConfig: unknown item`, `invalid cacheflag entry:` | Entity_Pickup | loader.c: 4, sticks.c: 4, trace.c: 2 |
+| 0x1f26dc..0x2026dc | 122 | Items, pickups, pools, pills, cards | `gfx/ui/main menu`, `GameState::`, `RNG: Invalid ShiftIdx`, `invalid cacheflag entry:`, `ItemConfig: unknown item` | Entity_Pickup | loader.c: 4, sticks.c: 4, trace.c: 2 |
 | 0x2026dc..0x2126dc | 153 | Grid entities (doors, rocks, spikes) | `gfx/ui/main menu`, `Music ID %d`, `gfx/grid/Tiles_Itemdungeon`, `music stopped playing`, `sic::` | GridEntity_Gravity, GridEntity_PressurePlate |  |
 | 0x2126dc..0x2226dc | 42 | Tears, lasers, bombs, knives, projectiles | `gfx/Monsters/Classic`, `Walk Sad`, `m_Parent invalid downcast`, `m_Child invalid downcast`, `Eye Open` |  |  |
 | 0x2226dc..0x2326dc | 123 | Menus and UI screens | `gfx/ui/main menu`, `Charge Shake`, `Lay Egg`, `gfx/Monsters/Rebirth`, `gfx/grid/grid_tnt` |  | loader.c: 1 |
-| 0x2326dc..0x2426dc | 178 | Rendering, shaders, textures / Players, characters, costumes | `dmg %.2f`, `gfx/StatusEffects`, `gfx/ui/ui_streak`, `gfx/ui/hudpickups`, `gfx/ui/ui_chargebar` | Entity_Bomb |  |
+| 0x2326dc..0x2426dc | 178 | Rendering, shaders, textures / Players, characters, costumes | `dmg %.2f`, `gfx/StatusEffects`, `gfx/ui/ui_bosshealthbar`, `gfx/ui/ui_hearts`, `HUD Item Text` | Entity_Bomb |  |
 | 0x2426dc..0x2526dc | 269 | Cutscenes and video / Animation / sprite system (ANM2) | `gfx/ui/touch`, `Invalid version %s`, `Analog Stick Shoot`, `Touch Button Render`, `Cannot patch boss` | ANM2Part, VideoPart, TemporaryPart | loader.c: 10, objc.c: 4, eid.c: 3 |
-| 0x2526dc..0x2626dc | 55 | Grid entities (doors, rocks, spikes) | `SpawnGridEntity: Grid index`, `make_wall index out`, `gfx/backdrop/shading_1x2_utero`, `gfx/backdrop/shading_iiv`, `gfx/backdrop/shading_2x1_utero` |  |  |
-| 0x2626dc..0x2726dc | 73 | Grid entities (doors, rocks, spikes) | `SpawnRNG seed: %u`, `gfx/grid/rocks_womb`, `gfx/grid/rocks_sheol`, `gfx/grid/rocks_depths`, `gfx/grid/rocks_burningbasement` |  |  |
-| 0x2726dc..0x2826dc | 76 | Grid entities (doors, rocks, spikes) | `gfx/grid/door_20_secrettrapdoor`, `Open Animation`, `gfx/ui/BackSelectWidget`, `Error: Game Start`, `gfx/ui/Death Screen` | GridEntity_Stairs | screen.c: 2, objc.c: 2, spawner_teleport.c: 1 |
+| 0x2526dc..0x2626dc | 55 | Grid entities (doors, rocks, spikes) | `SpawnGridEntity: Grid index`, `make_wall index out`, `gfx/backdrop/shading_lbr`, `gfx/backdrop/shading_iih`, `gfx/backdrop/shading_lbl` |  |  |
+| 0x2626dc..0x2726dc | 73 | Grid entities (doors, rocks, spikes) | `SpawnRNG seed: %u`, `gfx/grid/rocks_catacombs`, `gfx/grid/rocks_sheol`, `gfx/grid/rocks_depths`, `gfx/grid/rocks_drownedcaves` |  |  |
+| 0x2726dc..0x2826dc | 76 | Grid entities (doors, rocks, spikes) | `gfx/grid/door_20_secrettrapdoor`, `Open Animation`, `gfx/ui/Death Screen`, `Error: Game Start`, `gfx/ui/BackSelectWidget` | GridEntity_Stairs | screen.c: 2, objc.c: 2, spawner_teleport.c: 1 |
 | 0x2826dc..0x2926dc | 245 | Animation / sprite system (ANM2) / Save data, options, achievements | `AnimationData is NULL`, `id out of`, `gfx/ui/main menu`, `LayerId out of`, `Loading RebirthPersistentGameData fr` |  | loader.c: 2, sticks.c: 1 |
-| 0x2926dc..0x2a26dc | 20 | Grid entities (doors, rocks, spikes) | `gfx/grid/Props_07_The Womb`, `gfx/grid/Tiles_Itemdungeon`, `gfx/grid/Props_05_Depths`, `gfx/grid/Props_03_Caves`, `gfx/grid/Props_11_The Chest` |  |  |
+| 0x2926dc..0x2a26dc | 20 | Grid entities (doors, rocks, spikes) | `gfx/grid/Props_05_Depths`, `gfx/grid/Props_01_Basement`, `gfx/grid/Props_10_Cathedral`, `gfx/grid/props_07_the womb_blue`, `gfx/grid/Tiles_Itemdungeon` |  |  |
 | 0x2a26dc..0x2b26dc | 26 | ~ Grid entities (doors, rocks, spikes) | `Charge Shake`, `Skin Pull`, `Isaac teleport: %d`, `Larry: PositionTrail is` |  | eid_glitch.c: 2, 20_entity.lua: 1 |
 | 0x2b26dc..0x2c26dc | 21 | Enemies and bosses / Tears, lasers, bombs, knives, projectiles | `Wrath: Evade own`, `gfx/Bosses/Afterbirth`, `gfx/Bosses/Classic`, `gfx/Bosses/ReBirth` |  |  |
-| 0x2c26dc..0x2d26dc | 147 | Tears, lasers, bombs, knives, projectiles / Grid entities (doors, rocks, spikes) | `gfx/ui/Popup_DailyRunConnectionFailu`, `gfx/ui/main menu`, `Music ID %d`, `gfx/grid/Door_11_TrapDoor`, `gfx/grid/door_11_wombhole_blue` | Entity_Knife, GridEntity_Web |  |
+| 0x2c26dc..0x2d26dc | 147 | Tears, lasers, bombs, knives, projectiles / Grid entities (doors, rocks, spikes) | `gfx/ui/main menu`, `gfx/ui/Popup_DailyRunConnectionFailu`, `Music ID %d`, `gfx/grid/door_11_wombhole_blue`, `gfx/grid/Door_11_TrapDoor` | Entity_Knife, GridEntity_Web |  |
 | 0x2d26dc..0x2dbc24 | 81 | Audio and music | `Preload sound %d.`, `t of bounds.`, `No weights were`, `Player Manager must` |  |  |
 
 ### IsaacAfterbirthPlus (0x2dbc24..0x4de2f4)
 
 | block | funcs | feature (guess) | talks about | classes | port notes (file: refs) |
 |---|---|---|---|---|---|
-| 0x2dbc24..0x2ebc24 | 69 | Players, characters, costumes | `Could not load`, `gfx/DarkPrincesCrown`, `gfx/chargebar_maw`, `Initialized player with`, `gfx/CrownOfLight` | Entity_Player |  |
-| 0x2ebc24..0x2fbc24 | 37 | Items, pickups, pools, pills, cards / Players, characters, costumes | `Undefined collectible used`, `Metronome Collectible %d`, `Added %d Collectibles`, `Error: Game Start`, `hurt %d` | Entity_Player | rumble.c: 2 |
+| 0x2dbc24..0x2ebc24 | 69 | Players, characters, costumes | `Could not load`, `Initialized player with`, `gfx/DarkPrincesCrown`, `gfx/chargebar_maw`, `gfx/CrownOfLight` | Entity_Player |  |
+| 0x2ebc24..0x2fbc24 | 37 | Items, pickups, pools, pills, cards / Players, characters, costumes | `Metronome Collectible %d`, `Added %d Collectibles`, `Undefined collectible used`, `Error: Game Start`, `hurt %d` | Entity_Player | rumble.c: 2 |
 | 0x2fbc24..0x30bc24 | 29 | Players, characters, costumes | `No Such State`, `gfx/tears_brokenbone`, `Controller %d has` | Entity_Player | mods.c: 1 |
 | 0x30bc24..0x31bc24 | 46 | Items, pickups, pools, pills, cards | `gfx/ui/ui_cardspills`, `Action PillCard Triggered` | Entity_Player |  |
 | 0x31bc24..0x32bc24 | 153 | Items, pickups, pools, pills, cards / Grid entities (doors, rocks, spikes) | `Could not load`, `Charge Shake`, `A charmed`, `m_Parent invalid downcast`, `Skin Pull` |  |  |
 | 0x32bc24..0x33bc24 | 28 | ~ Items, pickups, pools, pills, cards | `Isaac teleport: %d`, `Larry: PositionTrail is`, `m_Child invalid downcast`, `Wrath: Evade own` |  |  |
 | 0x33bc24..0x34bc24 | 17 | Enemies and bosses / Tears, lasers, bombs, knives, projectiles | `gfx/Bosses/Afterbirth` |  |  |
-| 0x34bc24..0x35bc24 | 49 | Tears, lasers, bombs, knives, projectiles / Enemies and bosses | `EL: invalid index`, `Rebirth Pillar`, `No form for`, `Changed Delirium form`, `Spawned Delirium companion` |  |  |
+| 0x34bc24..0x35bc24 | 49 | Tears, lasers, bombs, knives, projectiles / Enemies and bosses | `EL: invalid index`, `Rebirth Pillar`, `Changed Delirium form`, `No form for`, `Spawned Delirium companion` |  |  |
 | 0x35bc24..0x36bc24 | 161 | Menus and UI screens / Rendering, shaders, textures | `gfx/ui/main menu`, `GameState::`, `gfx/ui/Prompt_YesNo`, `gfx/ui/Prompt_YesNo_Small`, `gfx/ui/Popup` |  | usermods.c: 2, loader.c: 2 |
 | 0x36bc24..0x37bc24 | 90 | Save data, options, achievements / Menus and UI screens | `READ32VEC size: %d`, `gfx/ui/main menu`, `READFVEC size: %d`, `GameState::`, `gfx/Spidermod_Healthbar` |  |  |
-| 0x37bc24..0x38bc24 | 76 | Items, pickups, pools, pills, cards | `EL: not enough`, `gfx/StatusEffects`, `EL: invalid sublist`, `Path is incomplete`, `Light Overlay Surface` | Entity_Slot |  |
-| 0x38bc24..0x39bc24 | 52 | Grid entities (doors, rocks, spikes) / Items, pickups, pools, pills, cards | `gfx/satan_radial_ultragreed`, `gfx/Effect_SatanRadial`, `gfx/backdrop/shading_1x2_utero`, `gfx/backdrop/shading_ltr`, `gfx/backdrop/shading_ih` |  |  |
-| 0x39bc24..0x3abc24 | 121 | Animation / sprite system (ANM2) / Menus and UI screens | `SpawnRNG seed: %u`, `gfx/ui/BackSelectWidget`, `gfx/grid/VoidTrapdoor`, `gfx/grid/Door_11_TrapDoor`, `gfx/grid/door_11_wombhole_blue` |  |  |
-| 0x3abc24..0x3bbc24 | 47 | Familiars | `Attack Up`, `Attack Hori`, `Attack Down`, `Move Hori`, `Move Down` |  |  |
-| 0x3bbc24..0x3cbc24 | 128 | Items, pickups, pools, pills, cards | `gfx/grid/grid_pit_megasatan`, `gfx/grid/grid_pit_womb`, `gfx/grid/grid_pit_blood_womb`, `gfx/grid/grid_pit_depths`, `gfx/grid/grid_bridge_scarredwomb` | Entity_Pickup |  |
+| 0x37bc24..0x38bc24 | 76 | Items, pickups, pools, pills, cards | `EL: not enough`, `gfx/StatusEffects`, `EL: invalid sublist`, `Path is incomplete`, `gfx/backdrop/caustics` | Entity_Slot |  |
+| 0x38bc24..0x39bc24 | 52 | Grid entities (doors, rocks, spikes) / Items, pickups, pools, pills, cards | `gfx/Effect_SatanRadial`, `gfx/satan_radial_ultragreed`, `gfx/backdrop/shading_iih`, `gfx/backdrop/shading_lbl`, `gfx/backdrop/shading_ih` |  |  |
+| 0x39bc24..0x3abc24 | 121 | Animation / sprite system (ANM2) / Menus and UI screens | `SpawnRNG seed: %u`, `gfx/ui/BackSelectWidget`, `gfx/grid/Door_11_TrapDoor`, `gfx/grid/door_11_wombhole_blue`, `gfx/grid/VoidTrapdoor` |  |  |
+| 0x3abc24..0x3bbc24 | 47 | Familiars | `Move Up`, `Attack Up`, `Move Down`, `Move Hori`, `Attack Down` |  |  |
+| 0x3bbc24..0x3cbc24 | 128 | Items, pickups, pools, pills, cards | `gfx/grid/grid_bridge_cathedral`, `gfx/grid/grid_bridge`, `gfx/grid/grid_pit_womb`, `gfx/grid/grid_pit_water_drownedcaves`, `gfx/grid/grid_bridge_depths` | Entity_Pickup |  |
 | 0x3cbc24..0x3dbc24 | 168 | Grid entities (doors, rocks, spikes) / Menus and UI screens | `gfx/ui/main menu`, `gfx/ui/Death Screen`, `Luck Up`, `item taken without`, `gfx/` | GridEntity_Door, GridEntity_Web, Entity_Pickup |  |
-| 0x3dbc24..0x3ebc24 | 261 | Grid entities (doors, rocks, spikes) | `id out of`, `Invalid version %s`, `gfx/ui/Popup_DailyRunConnectionFailu`, `gfx/ui/main menu`, `ool::` | Entity_Text, GridEntity_Gravity, GridEntity_PressurePlate |  |
+| 0x3dbc24..0x3ebc24 | 261 | Grid entities (doors, rocks, spikes) | `id out of`, `Invalid version %s`, `gfx/ui/main menu`, `gfx/ui/Popup_DailyRunConnectionFailu`, `ool::` | Entity_Text, GridEntity_Gravity, GridEntity_PressurePlate |  |
 | 0x3ebc24..0x3fbc24 | 257 | Animation / sprite system (ANM2) / Grid entities (doors, rocks, spikes) | `AnimationData is NULL`, `gfx/ui/main menu`, `LayerId out of`, `There is no`, `ANM2::` | Entity_Bomb, GridEntity_Spikes | sticks.c: 3 |
-| 0x3fbc24..0x40bc24 | 199 | Debug console and logging / Grid entities (doors, rocks, spikes) | `Error: Game Start`, `gfx/ui/achievement`, `gfx/grid/Effect_Ember`, `gfx/grid/grid_fireplace`, `gfx/grid/effect_005_fire` | GridEntity_Statue | rumble.c: 2, eid.c: 1 |
+| 0x3fbc24..0x40bc24 | 199 | Debug console and logging / Grid entities (doors, rocks, spikes) | `Error: Game Start`, `gfx/ui/achievement`, `gfx/grid/Effect_Ember`, `gfx/grid/effect_005_fire`, `gfx/grid/grid_fireplace` | GridEntity_Statue | rumble.c: 2, eid.c: 1 |
 | 0x40bc24..0x41bc24 | 131 | Level generation and rooms | `vel::`, `Error: Game Start`, `bitset set argument`, `gfx/ui/BackSelectWidget`, `Found a candidate` |  |  |
 | 0x41bc24..0x42bc24 | 188 | Tears, lasers, bombs, knives, projectiles / Store / purchases (cut out of the port) | `ard::`, `No network connection`, `gfx/ui/LeaderboardMenu`, `gfx/ui/ScoreMenu`, `Purchase Cancelled` | Entity_Projectile, Entity_Dummy, Entity_Knife |  |
-| 0x42bc24..0x43bc24 | 82 | Tears, lasers, bombs, knives, projectiles / Items, pickups, pools, pills, cards | `gfx/tears_brokenbone`, `gfx/ui/BackSelectWidget`, `Error: Game Start`, `gfx/ui/Death Screen`, `gfx/ui/ui_streak` | Entity_Knife, ItemButton |  |
+| 0x42bc24..0x43bc24 | 82 | Tears, lasers, bombs, knives, projectiles / Items, pickups, pools, pills, cards | `gfx/tears_brokenbone`, `gfx/ui/Death Screen`, `Error: Game Start`, `gfx/ui/BackSelectWidget`, `gfx/ui/ui_bosshealthbar` | Entity_Knife, ItemButton |  |
 | 0x43bc24..0x44bc24 | 162 | Menus and UI screens / Touch controls | `gfx/ui/main menu`, `gfx/ui/touch`, `Touch Button Render`, `gfx/ui/Death Screen`, `Analog Stick Shoot` | ItemButton, Button, Stick | sticks.c: 2 |
-| 0x44bc24..0x45bc24 | 49 | Grid entities (doors, rocks, spikes) | `invalid room shape`, `currently there are`, `urrently there are`, `Minimap Surface`, `gfx/ui/mapitemicons` | GridEntity_Rock | ffmenu.c: 6 |
+| 0x44bc24..0x45bc24 | 49 | Grid entities (doors, rocks, spikes) | `urrently there are`, `currently there are`, `invalid room shape`, `Minimap Surface`, `gfx/ui/minimap2` | GridEntity_Rock | ffmenu.c: 6 |
 | 0x45bc24..0x46bc24 | 143 | Tears, lasers, bombs, knives, projectiles | `Laser::`, `ace::`, `gfx/007.006_CageVisLaser`, `Vertices size is`, `gfx/shadow` | Entity_Laser, Entity_Tear | sticks.c: 2, ffmenu.c: 2 |
-| 0x46bc24..0x47bc24 | 125 | Cutscenes and video / Animation / sprite system (ANM2) | `gfx/ui/extratouchwidgets`, `gfx/ui/main menu`, `gfx/tears_brokenbone`, `gfx/TearHalo`, `gfx/LittleHornTearEffect` | ANM2Part, VideoPart, TemporaryPart |  |
+| 0x46bc24..0x47bc24 | 125 | Cutscenes and video / Animation / sprite system (ANM2) | `gfx/ui/main menu`, `gfx/ui/extratouchwidgets`, `gfx/tears_brokenbone`, `gfx/LittleHornTearEffect`, `gfx/HolyLightTearEffect` | ANM2Part, VideoPart, TemporaryPart |  |
 | 0x47bc24..0x48bc24 | 99 | Menus and UI screens / Animation / sprite system (ANM2) | `gfx/ui/main menu`, `gfx/ui/achievement`, `too many frames`, `Total ANM2 loading`, `AnmCache memory usage:` | GridEntity_Poop |  |
 | 0x48bc24..0x49bc24 | 162 | Save data, options, achievements | `Setting PersistentGameData ReadOnly`, `Invalid version %s`, `Game must not`, `PersistentGameData no filename`, `Loading PersistentGameData from` |  | saves.c: 1 |
 | 0x49bc24..0x4abc24 | 36 | Tears, lasers, bombs, knives, projectiles | `Eye Open`, `Eye Opened`, `gfx/Monsters/Classic`, `gfx/Effects/Effect_018_CageLaserEffe`, `gfx/grid/grid_poop_%d` |  |  |
-| 0x4abc24..0x4bbc24 | 97 | Grid entities (doors, rocks, spikes) | `Charge Shake`, `RNG: Invalid ShiftIdx`, `gfx/grid/grid_locks`, `Invalid grid collision`, `config for entity` | GridEntity_Lock |  |
+| 0x4abc24..0x4bbc24 | 97 | Grid entities (doors, rocks, spikes) | `Charge Shake`, `RNG: Invalid ShiftIdx`, `gfx/grid/grid_locks`, `config for entity`, `Invalid grid collision` | GridEntity_Lock |  |
 | 0x4bbc24..0x4cbc24 | 86 | Menus and UI screens / Save data, options, achievements | `gfx/ui/main menu`, `dmg %.2f`, `gfx/grid/grid_poop_red_%u`, `Different number of`, `Continue Img Surface` |  | loader.c: 9 |
 | 0x4cbc24..0x4dbc24 | 65 | Menus and UI screens / Tears, lasers, bombs, knives, projectiles | `gfx/ui/main menu`, `gfx/backdrop/07x_corpse_bottomwall`, `Player Manager must` |  | spawner.c: 6, eid.c: 5, 30_game.lua: 1 |
 | 0x4dbc24..0x4de2f4 | 19 | Grid entities (doors, rocks, spikes) | `No weights were`, `gfx/grid/grid_spikes` |  |  |
@@ -380,19 +380,19 @@ Fixed-size blocks; "talks about" lists the strings its functions reference, grou
 | block | funcs | feature (guess) | talks about | classes | port notes (file: refs) |
 |---|---|---|---|---|---|
 | 0x4de2f4..0x4e22f4 | 27 | Grid entities (doors, rocks, spikes) | `gfx/grid/grid_web` | GridEntity_Web |  |
-| 0x4e22f4..0x4e62f4 | 18 | Enemies and bosses | `No form for`, `Changed Delirium form`, `Spawned Delirium companion` |  |  |
-| 0x4e62f4..0x4ea2f4 | 17 | Grid entities (doors, rocks, spikes) | `gfx/grid/Tiles_Itemdungeon`, `gfx/promo/gfuel`, `gfx/grid/Tiles_Itemdungeon_Gideon`, `gfx/grid/Props_12_Greed`, `gfx/grid/Tiles_Rotgut` | GridEntity_Decoration |  |
-| 0x4ea2f4..0x4ee2f4 | 23 | Players, characters, costumes | `Could not load`, `gfx/characters/blood gush`, `gfx/DarkPrincesCrown`, `Initialized player with`, `gfx/CrownOfLight` | Entity_Player | 20_entity.lua: 1, 30_game.lua: 1 |
+| 0x4e22f4..0x4e62f4 | 18 | Enemies and bosses | `Changed Delirium form`, `No form for`, `Spawned Delirium companion` |  |  |
+| 0x4e62f4..0x4ea2f4 | 17 | Grid entities (doors, rocks, spikes) | `gfx/promo/gfuel`, `gfx/grid/Tiles_Itemdungeon`, `gfx/grid/Tiles_Rotgut`, `gfx/grid/Props_12_Greed`, `gfx/grid/Tiles_Itemdungeon_Gideon` | GridEntity_Decoration |  |
+| 0x4ea2f4..0x4ee2f4 | 23 | Players, characters, costumes | `Could not load`, `gfx/CrownOfLight`, `gfx/DarkPrincesCrown`, `gfx/characters/blood gush`, `Initialized player with` | Entity_Player | 20_entity.lua: 1, 30_game.lua: 1 |
 | 0x4ee2f4..0x4f22f4 | 39 | Players, characters, costumes | `Error: Game Start` |  | spawner_stats.c: 30, ffheart.c: 11, 20_entity.lua: 11 |
-| 0x4fa2f4..0x4fe2f4 | 20 | Players, characters, costumes | `Could not load`, `gfx/characters/costumes` |  | spawner_stats.c: 3, eid.c: 3, ffchars.c: 2 |
-| 0x4fe2f4..0x5022f4 | 16 | Players, characters, costumes / Items, pickups, pools, pills, cards | `swap %d %d`, `costume map:`, `item queue flush` |  | spawner.c: 7, 21_npc_pickup.lua: 4, mods.c: 4 |
+| 0x4fa2f4..0x4fe2f4 | 20 | Players, characters, costumes | `gfx/characters/costumes`, `Could not load` |  | spawner_stats.c: 3, eid.c: 3, ffchars.c: 2 |
+| 0x4fe2f4..0x5022f4 | 16 | Players, characters, costumes / Items, pickups, pools, pills, cards | `costume map:`, `swap %d %d`, `item queue flush` |  | spawner.c: 7, 21_npc_pickup.lua: 4, mods.c: 4 |
 | 0x5022f4..0x5062f4 | 31 | Items, pickups, pools, pills, cards | `Error: Game Start` |  | spawner_stats.c: 4, lua_api.c: 3, spawner.c: 3 |
 | 0x5062f4..0x50a2f4 | 24 | Items, pickups, pools, pills, cards | `Error: Game Start`, `Could not load`, `hurt %d` | Entity_Player | coop.c: 9, spawner.c: 3, twintrinkets.c: 3 |
 | 0x50e2f4..0x5122f4 | 24 | Players, characters, costumes / Items, pickups, pools, pills, cards |  |  | coop.c: 8, rumble.c: 2, lua_hooks.c: 2 |
 | 0x5122f4..0x5162f4 | 17 | Animation / sprite system (ANM2) | `gfx/293.000_UltraGreedCoins` |  | spawner.c: 5, 32_state_more.lua: 4, hud.c: 3 |
 | 0x5162f4..0x51a2f4 | 1 | ~ Animation / sprite system (ANM2) | `No Such State` |  | loader.c: 12, sticks.c: 4, pad.c: 4 |
 | 0x51a2f4..0x51e2f4 | 24 | Items, pickups, pools, pills, cards |  |  | hud.c: 7, lua_hooks.c: 1 |
-| 0x51e2f4..0x5222f4 | 5 | Players, characters, costumes | `gfx/StatusEffects`, `Controller %d has`, `gfx/DeadEyeTearEffect` | Entity_Player | coop.c: 5, lua_port.c: 3, ffminion.c: 2 |
+| 0x51e2f4..0x5222f4 | 5 | Players, characters, costumes | `Controller %d has`, `gfx/DeadEyeTearEffect`, `gfx/StatusEffects` | Entity_Player | coop.c: 5, lua_port.c: 3, ffminion.c: 2 |
 | 0x5222f4..0x5262f4 | 4 | Familiars | `Could not load` |  | coop.c: 4, mods.c: 3, lua_hooks.c: 2 |
 | 0x5262f4..0x52a2f4 | 7 | Items, pickups, pools, pills, cards |  |  | objc.c: 2 |
 | 0x52a2f4..0x52e2f4 | 3 | Items, pickups, pools, pills, cards | `Action PillCard Triggered` |  | bag.c: 8, pad.c: 4, lua_hooks.c: 3 |
@@ -404,40 +404,40 @@ Fixed-size blocks; "talks about" lists the strings its functions reference, grou
 | 0x5462f4..0x54a2f4 | 4 | ~ Players, characters, costumes |  |  | loader.c: 8, spawner.c: 3, pad.c: 3 |
 | 0x54a2f4..0x54e2f4 | 24 | Items, pickups, pools, pills, cards |  |  | pocket.c: 2, twintrinkets.c: 2, bag.c: 1 |
 | 0x54e2f4..0x5522f4 | 59 | HUD (hearts, items, charges) / Grid entities (doors, rocks, spikes) | `gfx/ui/ui_cardspills` |  | coop.c: 9, mods.c: 4, 20_entity.lua: 2 |
-| 0x5522f4..0x5562f4 | 39 | Level generation and rooms / Players, characters, costumes | `Black hearts: %s`, `Strength HP given:`, `Player effects`, `Bone hearts.: %s`, `Golden hearts: %d` | Entity_Player | 20_entity.lua: 4, spawner_stats.c: 4, eid_craft.c: 3 |
+| 0x5522f4..0x5562f4 | 39 | Level generation and rooms / Players, characters, costumes | `Strength HP given:`, `Golden hearts: %d`, `Player items`, `Black hearts: %s`, `Bone hearts.: %s` | Entity_Player | 20_entity.lua: 4, spawner_stats.c: 4, eid_craft.c: 3 |
 | 0x5562f4..0x55a2f4 | 103 | ~ Level generation and rooms |  | ReferenceCount |  |
 | 0x55a2f4..0x55e2f4 | 73 | Tears, lasers, bombs, knives, projectiles |  |  | spawner.c: 6 |
-| 0x55e2f4..0x5622f4 | 22 | Grid entities (doors, rocks, spikes) | `m_Parent invalid downcast`, `gfx/grid/grid_pressureplate_silver`, `gfx/grid/grid_button_output`, `gfx/grid/TimerPlate`, `gfx/grid/grid_button_rail` | GridEntity_PressurePlate | spawner.c: 1 |
+| 0x55e2f4..0x5622f4 | 22 | Grid entities (doors, rocks, spikes) | `m_Parent invalid downcast`, `gfx/grid/grid_button_kill`, `gfx/grid/grid_pressureplate`, `gfx/grid/TimerPlate`, `gfx/grid/grid_pressureplate_silver` | GridEntity_PressurePlate | spawner.c: 1 |
 | 0x5622f4..0x5662f4 | 40 | Tears, lasers, bombs, knives, projectiles / Debug console and logging | `m_Child invalid downcast` | Weapon_Rockets | coop.c: 1 |
 | 0x5662f4..0x56a2f4 | 34 | Items, pickups, pools, pills, cards / Debug console and logging | `Co-player wants %d`, `player tears` |  | loader.c: 31, coop.c: 25, objc.c: 5 |
 | 0x56a2f4..0x56e2f4 | 31 | ~ Items, pickups, pools, pills, cards |  |  | coop.c: 19, loader.c: 5, spawner.c: 3 |
 | 0x56e2f4..0x5722f4 | 44 | Save data, options, achievements | `gfx/ui/achievement` |  | reset.c: 2, content_table.h: 1, mods.c: 1 |
-| 0x5722f4..0x5762f4 | 81 | Animation / sprite system (ANM2) / Audio and music | `XRA8 J6GH`, `invalid room shape`, `currently there are` |  | reset.c: 2, spawner_teleport.c: 2, spawner.c: 1 |
-| 0x5762f4..0x57a2f4 | 15 | Minimap / Grid entities (doors, rocks, spikes) | `Minimap Surface`, `gfx/ui/mapitemicons`, `gfx/ui/hudpickups`, `gfx/ui/minimap_questionmark`, `gfx/ui/minimap2` |  | eid.c: 3, hud.c: 3, mods.c: 3 |
-| 0x57a2f4..0x57e2f4 | 47 | Store / purchases (cut out of the port) | `No network connection`, `gfx/ui/BackSelectWidget`, `gfx/ui/main menu`, `Failed to get`, `Initializing Product List` | RestorePurchasesState, PurchaseProductState, GetProductListState | mods.c: 1 |
-| 0x57e2f4..0x5822f4 | 30 | Enemies and bosses / Players, characters, costumes | `gfx/002.040_thrown tear`, `gfx/monsters/rebirth`, `gfx/monsters/classic`, `Undefined collectible used`, `Metronome Collectible %d` |  | lua_hooks.c: 3, 20_entity.lua: 1 |
+| 0x5722f4..0x5762f4 | 81 | Animation / sprite system (ANM2) / Audio and music | `XRA8 J6GH`, `currently there are`, `invalid room shape` |  | reset.c: 2, spawner_teleport.c: 2, spawner.c: 1 |
+| 0x5762f4..0x57a2f4 | 15 | Minimap / Grid entities (doors, rocks, spikes) | `Minimap Surface`, `gfx/ui/minimap2`, `gfx/ui/mapitemicons`, `gfx/ui/minimap_icons`, `gfx/ui/minimap1` |  | eid.c: 3, hud.c: 3, mods.c: 3 |
+| 0x57a2f4..0x57e2f4 | 47 | Store / purchases (cut out of the port) | `No network connection`, `gfx/ui/main menu`, `gfx/ui/BackSelectWidget`, `Failed to get`, `Initializing Product List` | RestorePurchasesState, PurchaseProductState, GetProductListState | mods.c: 1 |
+| 0x57e2f4..0x5822f4 | 30 | Enemies and bosses / Players, characters, costumes | `gfx/monsters/classic`, `gfx/monsters/rebirth`, `gfx/002.040_thrown tear`, `gfx/grid/door_11_wombhole`, `Metronome Collectible %d` |  | lua_hooks.c: 3, 20_entity.lua: 1 |
 | 0x58e2f4..0x5922f4 | 4 | ~ Enemies and bosses |  |  | bossbars.c: 1, lua_hooks.c: 1 |
 | 0x5922f4..0x5962f4 | 37 | Items, pickups, pools, pills, cards |  |  | 20_entity.lua: 2 |
-| 0x5962f4..0x59a2f4 | 46 | Menus and UI screens | `gfx/ui/main menu`, `Light Overlay Surface`, `gfx/grid/lava_cold`, `gfx/ash_mask`, `gfx/grid/lava` |  | screen.c: 9, loader.c: 6, touchedit.c: 4 |
+| 0x5962f4..0x59a2f4 | 46 | Menus and UI screens | `gfx/ui/main menu`, `gfx/backdrop/caustics`, `gfx/backdrop/8bitclouds_64_thick`, `Floor Water Surface`, `gfx/grid/grid_pit_mask` |  | screen.c: 9, loader.c: 6, touchedit.c: 4 |
 | 0x59a2f4..0x59e2f4 | 23 | Level generation and rooms / Grid entities (doors, rocks, spikes) | `SpawnGridEntity: Grid index`, `Invalid backwards path`, `make_wall index out` |  | spawner.c: 8, 30_game.lua: 7, ffgrid.h: 5 |
-| 0x59e2f4..0x5a22f4 | 13 | Level generation and rooms / Effects and particles | `gfx/backdrop/shading_1x2_utero`, `gfx/backdrop/shading_ltr`, `gfx/backdrop/shading_ih`, `gfx/backdrop/shading_closet_L`, `gfx/backdrop/shading_1x2` |  | spawner.c: 9, lua_hooks.c: 7, eid.c: 4 |
-| 0x5a22f4..0x5a62f4 | 6 | Animation / sprite system (ANM2) | `gfx/LightGradient`, `gfx/SpotLight`, `SpawnRNG seed: %u` |  | spawner.c: 2, eid_craft.c: 2, ffgrid.h: 2 |
+| 0x59e2f4..0x5a22f4 | 13 | Level generation and rooms / Effects and particles | `gfx/Effect_SatanRadial`, `gfx/backdrop/shading_iih`, `gfx/backdrop/shading_lbl`, `gfx/backdrop/shading_ih`, `gfx/backdrop/shading_1x2_utero` |  | spawner.c: 9, lua_hooks.c: 7, eid.c: 4 |
+| 0x5a22f4..0x5a62f4 | 6 | Animation / sprite system (ANM2) | `SpawnRNG seed: %u`, `gfx/SpotLight`, `gfx/LightGradient` |  | spawner.c: 2, eid_craft.c: 2, ffgrid.h: 2 |
 | 0x5a62f4..0x5aa2f4 | 21 | Grid entities (doors, rocks, spikes) | `Spawning Mega Satan` |  | spawner.c: 3, ffgrid.h: 2 |
-| 0x5aa2f4..0x5ae2f4 | 18 | Grid entities (doors, rocks, spikes) / Enemies and bosses | `Par time: %d`, `Spawning boss rush`, `Mom clear time:`, `TriggerBossDeath: %d bosses` |  | ffgrid.h: 2, eid.c: 1, bossbars.c: 1 |
-| 0x5ae2f4..0x5b22f4 | 10 | Items, pickups, pools, pills, cards | `Spawning greed mode`, `Greed Mode wave` |  | spawner.c: 9, 30_game.lua: 4, lua_hooks.c: 1 |
+| 0x5aa2f4..0x5ae2f4 | 18 | Grid entities (doors, rocks, spikes) / Enemies and bosses | `Mom clear time:`, `Par time: %d`, `Spawning boss rush`, `TriggerBossDeath: %d bosses` |  | ffgrid.h: 2, eid.c: 1, bossbars.c: 1 |
+| 0x5ae2f4..0x5b22f4 | 10 | Items, pickups, pools, pills, cards | `Greed Mode wave`, `Spawning greed mode` |  | spawner.c: 9, 30_game.lua: 4, lua_hooks.c: 1 |
 | 0x5b22f4..0x5b62f4 | 13 | ~ Items, pickups, pools, pills, cards |  |  | spawner.c: 5, 30_game.lua: 3, eid_craft.c: 2 |
 | 0x5b62f4..0x5ba2f4 | 1 | ~ Items, pickups, pools, pills, cards |  |  |  |
 | 0x5ba2f4..0x5be2f4 | 5 | ~ Items, pickups, pools, pills, cards |  |  |  |
 | 0x5be2f4..0x5c22f4 | 3 | ~ Items, pickups, pools, pills, cards |  |  | screen.c: 3, objc.c: 1 |
 | 0x5c22f4..0x5c62f4 | 11 | ~ Items, pickups, pools, pills, cards |  |  | loader.c: 2, screen.c: 2, 32_state_more.lua: 2 |
 | 0x5c62f4..0x5ca2f4 | 37 | Items, pickups, pools, pills, cards | `SpawnRNG seed: %u`, `Room::` |  | 30_game.lua: 6, lua_hooks.c: 1 |
-| 0x5ca2f4..0x5ce2f4 | 70 | Rendering, shaders, textures / Items, pickups, pools, pills, cards | `Procedural Item Surface`, `Procedural Item Collection`, `gfx/ui/mod_defaults`, `gfx/promo/gfuel` | ReferenceCount |  |
-| 0x5ce2f4..0x5d22f4 | 37 | Items, pickups, pools, pills, cards | `add_temporary_effect`, `spawn_entity %d.%d`, `fart %g`, `convert_entities %d.%d to`, `use_active_item` |  | 20_entity.lua: 12, eid_glitch.c: 5, devices.c: 1 |
+| 0x5ca2f4..0x5ce2f4 | 70 | Rendering, shaders, textures / Items, pickups, pools, pills, cards | `Procedural Item Collection`, `Procedural Item Surface`, `gfx/promo/gfuel`, `gfx/ui/mod_defaults` | ReferenceCount |  |
+| 0x5ce2f4..0x5d22f4 | 37 | Items, pickups, pools, pills, cards | `convert_entities %d.%d to`, `add_temporary_effect`, `spawn_entity %d.%d`, `use_active_item`, `fart %g` |  | 20_entity.lua: 12, eid_glitch.c: 5, devices.c: 1 |
 | 0x5d22f4..0x5d62f4 | 63 | Menus and UI screens | `gfx/ui/main menu`, `gfx/965.001_hornfel minecart`, `ERROR Could not`, `exit velocity is` |  | usermods.c: 2, content_table.h: 1, screen.c: 1 |
 | 0x5d62f4..0x5da2f4 | 35 | Audio and music |  |  |  |
 | 0x5da2f4..0x5de2f4 | 22 | Menus and UI screens / Audio and music | `gfx/ui/main menu` |  | custchal.c: 4, mods.c: 1 |
 | 0x5de2f4..0x5e22f4 | 13 | Audio and music / Effects and particles |  |  |  |
-| 0x5e22f4..0x5e62f4 | 20 | Menus and UI screens | `gfx/ui/extratouchwidgets`, `gfx/ui/main menu`, `Move Hori`, `Move Up`, `Move Down` |  | ffoffsets.h: 1, spawner.c: 1, mods.c: 1 |
+| 0x5e22f4..0x5e62f4 | 20 | Menus and UI screens | `gfx/ui/main menu`, `gfx/ui/extratouchwidgets`, `Move Hori`, `Move Down`, `Move Up` |  | ffoffsets.h: 1, spawner.c: 1, mods.c: 1 |
 | 0x5e62f4..0x5ea2f4 | 22 | Audio and music | `random: %s` |  | ffcharmenu.c: 12, loader.c: 10, menu.c: 5 |
 | 0x5ea2f4..0x5ee2f4 | 4 | ~ Audio and music |  |  | spawner.c: 4 |
 | 0x5ee2f4..0x5f22f4 | 8 | ~ Audio and music | `Charge Shake`, `Skin Pull` |  | ffenemy.h: 1 |
@@ -452,34 +452,34 @@ Fixed-size blocks; "talks about" lists the strings its functions reference, grou
 | 0x6122f4..0x6162f4 | 4 | Items, pickups, pools, pills, cards | `Rebirth Pillar` |  |  |
 | 0x6162f4..0x61a2f4 | 14 | Animation / sprite system (ANM2) | `too many frames`, `Total ANM2 loading`, `AnmCache memory usage:`, `AnmCache failed to`, `og Stick Shoot` |  | usermods.c: 3, shim.c: 1, straps.c: 1 |
 | 0x61a2f4..0x61e2f4 | 38 | Animation / sprite system (ANM2) | `cannot remove reference`, `AnmCache: Clear %u.` |  | usermods.c: 1, screen.c: 1 |
-| 0x61e2f4..0x6222f4 | 28 | Menus and UI screens / Grid entities (doors, rocks, spikes) | `gfx/ui/main menu`, `gfx/ui/Death Screen`, `Cannot erase from`, `gfx/grid/secretshop_trapdoor`, `gfx/grid/door_20_secrettrapdoor` |  | screen.c: 1, mods.c: 1, spawner.c: 1 |
+| 0x61e2f4..0x6222f4 | 28 | Menus and UI screens / Grid entities (doors, rocks, spikes) | `gfx/ui/Death Screen`, `gfx/ui/main menu`, `Cannot erase from`, `gfx/grid/secretshop_trapdoor`, `gfx/grid/door_20_secrettrapdoor` |  | screen.c: 1, mods.c: 1, spawner.c: 1 |
 | 0x6222f4..0x6262f4 | 13 | Tears, lasers, bombs, knives, projectiles |  | Entity_Bomb | 20_entity.lua: 4 |
 | 0x6262f4..0x62a2f4 | 21 | Tears, lasers, bombs, knives, projectiles / Effects and particles | `gfx/Effects/Effect_Xray_SecretRoom`, `Path is incomplete` | Entity_Bomb | spawner.c: 4 |
-| 0x62a2f4..0x62e2f4 | 19 | Menus and UI screens / Tears, lasers, bombs, knives, projectiles | `gfx/ui/Popup_DailyRunConnectionFailu`, `gfx/ui/main menu`, `got leaderboard`, `got %d entries` |  | spawner.c: 6, loader.c: 3, trace.c: 2 |
+| 0x62a2f4..0x62e2f4 | 19 | Menus and UI screens / Tears, lasers, bombs, knives, projectiles | `gfx/ui/main menu`, `gfx/ui/Popup_DailyRunConnectionFailu`, `got leaderboard`, `got %d entries` |  | spawner.c: 6, loader.c: 3, trace.c: 2 |
 | 0x62e2f4..0x6322f4 | 6 | Tears, lasers, bombs, knives, projectiles |  |  |  |
 | 0x6322f4..0x6362f4 | 57 | Enemies and bosses / File / system / memory |  |  | mods.c: 2, content_table.h: 2 |
-| 0x6362f4..0x63a2f4 | 6 | Effects and particles | `gfx/Effects/Effect_BloodDroplets`, `gfx/Effects/dirtpatch_darkroom`, `gfx/Effects/IsaacCarpet_Barren`, `gfx/Effects/wombhole_orange`, `gfx/bosses/repentance` | Entity_Effect |  |
-| 0x63a2f4..0x63e2f4 | 7 | Effects and particles / Items, pickups, pools, pills, cards | `gfx/grid/rocks_sheol`, `gfx/effects/poop_bubble`, `Close Animation`, `gfx/promo/gfuel`, `gfx/grid/grid_rock` | Entity_Effect | 20_entity.lua: 7 |
+| 0x6362f4..0x63a2f4 | 6 | Effects and particles | `gfx/Effects/dirtpatch_darkroom`, `gfx/monsters/repentance`, `gfx/Effects/Effect_DankDroplets`, `gfx/Effects/Effect_088_PurpleBall`, `gfx/Effects/Effect_062_GroundBreakCo` | Entity_Effect |  |
+| 0x63a2f4..0x63e2f4 | 7 | Effects and particles / Items, pickups, pools, pills, cards | `gfx/grid/rocks_sheol`, `gfx/effects/poop_bubble`, `gfx/promo/gfuel`, `Close Animation`, `gfx/grid/grid_rock` | Entity_Effect | 20_entity.lua: 7 |
 | 0x6562f4..0x65a2f4 | 8 | Items, pickups, pools, pills, cards / Effects and particles |  | Entity_Effect |  |
 | 0x65a2f4..0x65e2f4 | 40 | Effects and particles / Items, pickups, pools, pills, cards | `gfx/Items/Collectibles` | ReferenceCount, Entity_Effect, MrMeData | lua_hooks.c: 1 |
 | 0x65e2f4..0x6622f4 | 2 | Tears, lasers, bombs, knives, projectiles |  |  |  |
 | 0x6622f4..0x6662f4 | 43 | Menus and UI screens | `gfx/ui/main menu` |  | spawner.c: 4, marked.c: 1, reset.c: 1 |
 | 0x6662f4..0x66a2f4 | 38 | Menus and UI screens | `ard::`, `gfx/ui/LeaderboardMenu`, `gfx/ui/ScoreMenu` |  | marked.c: 1, coop.c: 1, spawner.c: 1 |
-| 0x66a2f4..0x66e2f4 | 33 | Menus and UI screens | `ard::`, `gfx/ui/main menu`, `gfx/ui/Death Screen`, `gfx/grid/grid_poop_corn`, `gfx/grid/grid_poop_stinky` |  | screen.c: 8, eid.c: 3, sticks.c: 1 |
-| 0x66e2f4..0x6722f4 | 46 | Menus and UI screens / Players, characters, costumes | `gfx/ui/Buttons`, `Invalid version %s`, `topped playing` |  | screen.c: 24, lua_content.c: 12, loader.c: 12 |
-| 0x6722f4..0x6762f4 | 84 | Enemies and bosses | `Game must not`, `dank depths`, `rom pool`, `scarred womb`, `dark room` |  | coop.c: 40, loader.c: 22, spawner.c: 13 |
+| 0x66a2f4..0x66e2f4 | 33 | Menus and UI screens | `ard::`, `gfx/ui/Death Screen`, `gfx/ui/main menu`, `gfx/grid/grid_poop_corn`, `gfx/grid/grid_poop_%d` |  | screen.c: 8, eid.c: 3, sticks.c: 1 |
+| 0x66e2f4..0x6722f4 | 46 | Menus and UI screens / Players, characters, costumes | `gfx/ui/Buttons`, `topped playing`, `Invalid version %s` |  | screen.c: 24, lua_content.c: 12, loader.c: 12 |
+| 0x6722f4..0x6762f4 | 84 | Enemies and bosses | `Game must not`, `rom pool`, `burning basement`, `dank depths`, `scarred womb` |  | coop.c: 40, loader.c: 22, spawner.c: 13 |
 | 0x6762f4..0x67a2f4 | 54 | Tears, lasers, bombs, knives, projectiles | `gfx/bone_projectile_holy` | Entity_Projectile | ffoffsets.h: 9, loader.c: 2, objc.c: 1 |
 | 0x67e2f4..0x6822f4 | 29 | Enemies and bosses | `gfx/promo/gfuel`, `Invalid boss color` | Entity_NPC, Entity_Projectile | spawner.c: 6, ffenemy.h: 1 |
 | 0x6822f4..0x6862f4 | 11 | Items, pickups, pools, pills, cards / Enemies and bosses | `Failed to spawn` | Entity_NPC | spawner.c: 8, 21_npc_pickup.lua: 3, bossbars.c: 2 |
 | 0x6862f4..0x68a2f4 | 13 | Enemies and bosses / Items, pickups, pools, pills, cards | `Shopkeeper %u` | Entity_NPC | 21_npc_pickup.lua: 3, spawner.c: 2, bossbars.c: 1 |
-| 0x68a2f4..0x68e2f4 | 6 | Enemies and bosses | `gfx/024.000_Globin`, `gfx/StatusEffects`, `gfx/promo/gfuel` | Entity_NPC | ffoffsets.h: 6, spawner.c: 5, ffenemy.h: 2 |
+| 0x68a2f4..0x68e2f4 | 6 | Enemies and bosses | `gfx/024.000_Globin`, `gfx/promo/gfuel`, `gfx/StatusEffects` | Entity_NPC | ffoffsets.h: 6, spawner.c: 5, ffenemy.h: 2 |
 | 0x68e2f4..0x6922f4 | 6 | ~ Enemies and bosses |  |  | ffoffsets.h: 1, spawner.c: 1 |
 | 0x6922f4..0x6962f4 | 11 | Animation / sprite system (ANM2) / Enemies and bosses | `gfx/promo/gfuel` | Entity_NPC |  |
 | 0x6962f4..0x69a2f4 | 45 | Enemies and bosses | `EL: not enough`, `gfx/chargebar` | Entity_NPC | ffoffsets.h: 4, spawner.c: 3, ffminion.c: 3 |
 | 0x69a2f4..0x69e2f4 | 24 | Items, pickups, pools, pills, cards / Enemies and bosses | `EL: not enough`, `EL: invalid sublist` | Entity_Slot, Entity_NPC | spawner.c: 3, ffminion.c: 2, mods.c: 2 |
 | 0x69e2f4..0x6a22f4 | 4 | Items, pickups, pools, pills, cards |  | Entity_Slot | mods.c: 1 |
-| 0x6a22f4..0x6a62f4 | 15 | Items, pickups, pools, pills, cards / Audio and music | `gfx/grid/Tiles_Itemdungeon`, `gfx/grid/Tiles_Itemdungeon_Gideon`, `gfx/grid/Tiles_Rotgut` | Entity_Slot |  |
-| 0x6a62f4..0x6aa2f4 | 25 | Rendering, shaders, textures / Menus and UI screens | `gfx/ui/boss`, `New Room Surface`, `Old Room Surface`, `Room Data is`, `gfx/promo/gfuel` |  | screen.c: 8, spawner_teleport.c: 2, loader.c: 2 |
+| 0x6a22f4..0x6a62f4 | 15 | Items, pickups, pools, pills, cards / Audio and music | `gfx/grid/Tiles_Itemdungeon`, `gfx/grid/Tiles_Rotgut`, `gfx/grid/Tiles_Itemdungeon_Gideon` | Entity_Slot |  |
+| 0x6a62f4..0x6aa2f4 | 25 | Rendering, shaders, textures / Menus and UI screens | `gfx/ui/boss`, `Old Room Surface`, `New Room Surface`, `gfx/promo/gfuel`, `Room Data is` |  | screen.c: 8, spawner_teleport.c: 2, loader.c: 2 |
 | 0x6aa2f4..0x6ae2f4 | 9 | Audio and music |  |  |  |
 | 0x6ae2f4..0x6b22f4 | 4 | ~ Audio and music |  |  |  |
 | 0x6b22f4..0x6b62f4 | 5 | Effects and particles |  |  |  |
@@ -490,44 +490,44 @@ Fixed-size blocks; "talks about" lists the strings its functions reference, grou
 | 0x6c62f4..0x6ca2f4 | 41 | Save data, options, achievements / Debug console and logging | `GameState::` |  |  |
 | 0x6ca2f4..0x6ce2f4 | 36 | Level generation and rooms | `vel::` |  | eid_craft.c: 1 |
 | 0x6ce2f4..0x6d22f4 | 21 | Level generation and rooms | `vel::`, `bitset set argument`, `bitset reset argument` |  | spawner_teleport.c: 4, 32_state_more.lua: 3, mods.c: 3 |
-| 0x6d22f4..0x6d62f4 | 22 | Grid entities (doors, rocks, spikes) / Enemies and bosses | `bitset set argument`, `Found a candidate`, `Map Generated in`, `placing rooms...`, `generated level is` |  | spawner_teleport.c: 5, 30_game.lua: 4, 37_enums.lua: 2 |
-| 0x6d62f4..0x6da2f4 | 14 | Level generation and rooms | `Error: Game Start`, `Map Generated in`, `placing rooms...`, `Invalid backwards path`, `generated level is` |  | eid_craft.c: 10, lua_hooks.c: 7, eid.c: 1 |
-| 0x6da2f4..0x6de2f4 | 39 | Level generation and rooms | `Error: Game Start`, `Wrong Stage`, `Invalid backwards path` |  | 30_game.lua: 7, spawner_teleport.c: 4, 32_state_more.lua: 2 |
-| 0x6de2f4..0x6e22f4 | 48 | Menus and UI screens | `gfx/ui/main menu`, `Dark Closet Generated`, `Error: Game Start`, `placing rooms...`, `generated level is` |  | straps.c: 1 |
-| 0x6e22f4..0x6e62f4 | 17 | Menus and UI screens / HUD (hearts, items, charges) | `gfx/ui/main menu`, `gfx/ui/hud_GlowingHourGlass`, `gfx/ui/hud_BreathOfLife`, `gfx/ui/hud_BrokenGlassCannon`, `gfx/characters/costumes` |  | loader.c: 81, straps.c: 9, tweaks.c: 9 |
+| 0x6d22f4..0x6d62f4 | 22 | Grid entities (doors, rocks, spikes) / Enemies and bosses | `bitset set argument`, `Found a candidate`, `generated level is`, `placing rooms...`, `Map Generated in` |  | spawner_teleport.c: 5, 30_game.lua: 4, 37_enums.lua: 2 |
+| 0x6d62f4..0x6da2f4 | 14 | Level generation and rooms | `Error: Game Start`, `generated level is`, `placing rooms...`, `Invalid backwards path`, `Map Generated in` |  | eid_craft.c: 10, lua_hooks.c: 7, eid.c: 1 |
+| 0x6da2f4..0x6de2f4 | 39 | Level generation and rooms | `Error: Game Start`, `Invalid backwards path`, `Wrong Stage` |  | 30_game.lua: 7, spawner_teleport.c: 4, 32_state_more.lua: 2 |
+| 0x6de2f4..0x6e22f4 | 48 | Menus and UI screens | `gfx/ui/main menu`, `generated level is`, `placing rooms...`, `Error: Game Start`, `Dark Closet Generated` |  | straps.c: 1 |
+| 0x6e22f4..0x6e62f4 | 17 | Menus and UI screens / HUD (hearts, items, charges) | `gfx/ui/main menu`, `gfx/ui/hud_EverythingJar`, `gfx/characters/costumes`, `gfx/ui/hud_GlowingHourGlass`, `gfx/ui/hud_UrnOfSouls` |  | loader.c: 81, straps.c: 9, tweaks.c: 9 |
 | 0x6e62f4..0x6ea2f4 | 6 | HUD (hearts, items, charges) |  |  | hudlayout.c: 48, twintrinkets.c: 10, loader.c: 2 |
-| 0x6ea2f4..0x6ee2f4 | 29 | HUD (hearts, items, charges) / Menus and UI screens | `gfx/ui/coop menu`, `gfx/ui/ui_bosshealthbar_static`, `gfx/ui/ui_crafting`, `gfx/ui/ui_poops`, `gfx/ui/ui_bosshealthbar_mini` |  | hudlayout.c: 9, 30_game.lua: 8, bag.c: 3 |
+| 0x6ea2f4..0x6ee2f4 | 29 | HUD (hearts, items, charges) / Menus and UI screens | `gfx/ui/ui_bosshealthbar_static`, `gfx/ui/ui_bosshealthbar`, `gfx/ui/ui_hearts`, `HUD Item Text`, `gfx/Spidermod_Healthbar` |  | hudlayout.c: 9, 30_game.lua: 8, bag.c: 3 |
 | 0x6ee2f4..0x6f22f4 | 41 | ~ HUD (hearts, items, charges) |  |  | loader.c: 24, hudlayout.c: 17, coop.c: 12 |
-| 0x6f22f4..0x6f62f4 | 42 | Grid entities (doors, rocks, spikes) / Items, pickups, pools, pills, cards | `gfx/grid/grid_locks`, `gfx/grid/door_11_corpsehole`, `gfx/grid/trapdoor_downpour`, `gfx/grid/trapdoor_mausoleum`, `gfx/grid/trapdoor_corpse_big` |  | 30_game.lua: 1 |
+| 0x6f22f4..0x6f62f4 | 42 | Grid entities (doors, rocks, spikes) / Items, pickups, pools, pills, cards | `gfx/grid/grid_locks`, `gfx/grid/trapdoor_corpse_big`, `gfx/grid/VoidTrapdoor`, `gfx/grid/trapdoor_mausoleum`, `gfx/grid/trapdoor_downpour` |  | 30_game.lua: 1 |
 | 0x6f62f4..0x6fa2f4 | 12 | ~ Grid entities (doors, rocks, spikes) |  |  |  |
 | 0x6fa2f4..0x6fe2f4 | 45 | ~ Grid entities (doors, rocks, spikes) | `ading chunk %d` |  | objc.c: 6, statsplus.c: 2, devices.c: 1 |
-| 0x6fe2f4..0x7022f4 | 27 | Save data, options, achievements | `Setting PersistentGameData ReadOnly`, `PersistentGameData no filename`, `Loading PersistentGameData from`, `Reading Cutscene Counters`, `Different number of` |  | saves.c: 5, spawner.c: 5, safefile.c: 3 |
+| 0x6fe2f4..0x7022f4 | 27 | Save data, options, achievements | `Setting PersistentGameData ReadOnly`, `PersistentGameData no filename`, `Loading PersistentGameData from`, `Reading Achievements`, `Reading Challenge Counters` |  | saves.c: 5, spawner.c: 5, safefile.c: 3 |
 | 0x7022f4..0x7062f4 | 48 | Save data, options, achievements / Grid entities (doors, rocks, spikes) | `Setting PersistentGameData ReadOnly`, `MiniBoss %d added`, `Boss %d added`, `Seed %d added`, `gfx/grid/grid_tnt` |  | spawner.c: 27, mods.c: 6, menu.c: 5 |
-| 0x7062f4..0x70a2f4 | 9 | ~ Save data, options, achievements | `gfx/backdrop/04x_ashpit_ash_Nfloor`, `gfx/backdrop/04x_ashpit_ash_Lfloor`, `gfx/backdrop/04x_ashpit_ash` |  |  |
-| 0x70a2f4..0x70e2f4 | 8 | Items, pickups, pools, pills, cards / Animation / sprite system (ANM2) | `gfx/backdrop/03x_mines_bg_details`, `gfx/backdrop/03x_mines_bg_details_da`, `gfx/backdrop/05x_mausoleum_torches`, `gfx/backdrop/02x_dross_pipes`, `gfx/backdrop/03x_mines_lanterns` |  | spawner.c: 3 |
+| 0x7062f4..0x70a2f4 | 9 | ~ Save data, options, achievements | `gfx/backdrop/04x_ashpit_ash_Nfloor`, `gfx/backdrop/04x_ashpit_ash`, `gfx/backdrop/04x_ashpit_ash_Lfloor` |  |  |
+| 0x70a2f4..0x70e2f4 | 8 | Items, pickups, pools, pills, cards / Animation / sprite system (ANM2) | `gfx/backdrop/03x_mines_lanterns_dark`, `gfx/backdrop/05x_mausoleumB_torches_`, `gfx/backdrop/03x_mines_bg_details_da`, `gfx/backdrop/05x_mausoleum_torches_o`, `gfx/backdrop/02x_dross_pipes` |  | spawner.c: 3 |
 | 0x70e2f4..0x7122f4 | 8 | ~ Items, pickups, pools, pills, cards |  |  |  |
 | 0x7122f4..0x7162f4 | 7 | Items, pickups, pools, pills, cards |  |  | spawner.c: 4, lua_hooks.c: 3 |
 | 0x7162f4..0x71a2f4 | 27 | Items, pickups, pools, pills, cards | `gfx/promo/gfuel`, `Error: Game Start`, `gfx/Items/Pick Ups`, `gfx/Items/Collectibles` | Entity_Pickup | loader.c: 8, lua_hooks.c: 6, ffminion.c: 5 |
 | 0x71a2f4..0x71e2f4 | 10 | Items, pickups, pools, pills, cards |  | Entity_Pickup | ffminion.c: 4, eid.c: 1 |
 | 0x71e2f4..0x7222f4 | 7 | Items, pickups, pools, pills, cards | `item taken without` | Entity_Pickup | spawner.c: 5, ffheart.c: 2, lua_hooks.c: 1 |
-| 0x7222f4..0x7262f4 | 28 | Grid entities (doors, rocks, spikes) | `gfx/grid/Door_05_ArcadeRoomDoor`, `gfx/grid/Door_15_BossRushDoor`, `gfx/grid/door_29_doortobluewomb_blue`, `gfx/grid/door_13_librarydoor`, `gfx/grid/Door_07_DevilRoomDoor` | GridEntity_Door | eid.c: 1 |
+| 0x7222f4..0x7262f4 | 28 | Grid entities (doors, rocks, spikes) | `gfx/grid/door_18_crackeddoor`, `gfx/grid/door_16_doublelock`, `gfx/grid/Door_31_TreasureRoomDoorGre`, `gfx/grid/Door_House`, `gfx/grid/door_00_sacrificeroomdoor` | GridEntity_Door | eid.c: 1 |
 | 0x7262f4..0x72a2f4 | 21 | Tears, lasers, bombs, knives, projectiles / Grid entities (doors, rocks, spikes) | `gfx/DeadEyeTearEffect` | Entity_Knife, GridEntity_Door | rangefix.c: 7, 30_game.lua: 2, 20_entity.lua: 2 |
 | 0x72a2f4..0x72e2f4 | 11 | Tears, lasers, bombs, knives, projectiles | `gfx/tears_brokenbone` | Entity_Knife | rangefix.c: 2 |
 | 0x72e2f4..0x7322f4 | 21 | Tears, lasers, bombs, knives, projectiles | `Unknown alt rock` | Entity_Knife | rangefix.c: 1 |
 | 0x7322f4..0x7362f4 | 15 | Grid entities (doors, rocks, spikes) / Audio and music | `gfx/grid/grid_rock`, `gfx/1000.006_rotgut detail` |  | mods.c: 1 |
-| 0x7362f4..0x73a2f4 | 27 | Familiars / Audio and music | `ItemConfig: unknown item`, `Invalid version %s`, `invalid charge type:`, `invalid tag: %s` |  | usermods.c: 17, 30_game.lua: 2, lua_content.c: 2 |
+| 0x7362f4..0x73a2f4 | 27 | Familiars / Audio and music | `ItemConfig: unknown item`, `invalid charge type:`, `Invalid version %s`, `invalid tag: %s` |  | usermods.c: 17, 30_game.lua: 2, lua_content.c: 2 |
 | 0x73a2f4..0x73e2f4 | 9 | Items, pickups, pools, pills, cards | `Collectible ID out`, `Trinket ID out`, `Costume ID out`, `invalid card type:` |  | usermods.c: 44, lua_content.c: 12, content_table.h: 6 |
 | 0x73e2f4..0x7422f4 | 78 | Players, characters, costumes / Audio and music | `Error: Game Start` |  | 30_game.lua: 12, usermods.c: 5, mods.c: 4 |
 | 0x7422f4..0x7462f4 | 5 | Audio and music |  |  | spawner.c: 1 |
 | 0x7462f4..0x74a2f4 | 13 | ~ Audio and music |  |  |  |
-| 0x74a2f4..0x74e2f4 | 53 | Tears, lasers, bombs, knives, projectiles | `gfx/grid/grid_rails_ashpit`, `gfx/grid/grid_rails_mineshaft`, `gfx/grid/grid_rail`, `gfx/grid/grid_rails` | Weapon_UmbilicalWhip, Weapon_Rockets, Entity_Text | marked.c: 2 |
+| 0x74a2f4..0x74e2f4 | 53 | Tears, lasers, bombs, knives, projectiles | `gfx/grid/grid_rails`, `gfx/grid/grid_rail`, `gfx/grid/grid_rails_ashpit`, `gfx/grid/grid_rails_mineshaft` | Weapon_UmbilicalWhip, Weapon_Rockets, Entity_Text | marked.c: 2 |
 | 0x74e2f4..0x7522f4 | 39 | Level generation and rooms / Enemies and bosses | `bitset set argument`, `allocate %d rooms.`, `delete %d rooms.` |  | 30_game.lua: 5, usermods.c: 4, content_table.h: 2 |
 | 0x7522f4..0x7562f4 | 61 | Level generation and rooms / Enemies and bosses | `RoomConfig::`, `delete %d generated` |  | usermods.c: 3, content_table.h: 2, spawner_teleport.c: 2 |
 | 0x7562f4..0x75a2f4 | 67 | Cutscenes and video / Animation / sprite system (ANM2) | `gfx/familiar/umbilical_baby` | ANM2Part, VideoPart, TemporaryPart | screen.c: 3 |
 | 0x75a2f4..0x75e2f4 | 33 | ~ Cutscenes and video |  | UmbilicalBabyData |  |
 | 0x75e2f4..0x7622f4 | 69 | Audio and music / File / system / memory | `Music ID %d`, `music stopped playing`, `sic::` |  | mods.c: 5, audio.c: 3, 30_game.lua: 3 |
 | 0x7622f4..0x7662f4 | 53 | ~ Audio and music | `ace::`, `gfx/shadow`, `CPU time spent`, `EL: invalid index`, `EL: not enough` |  | spawner.c: 3, mods.c: 1, bossbars.c: 1 |
-| 0x7662f4..0x76a2f4 | 55 | Menus and UI screens | `gfx/ui/BackSelectWidget`, `gfx/ui/main menu`, `Menu Colormod Surface`, `Menu Cutscene Init`, `Menu Character Init` |  | loader.c: 52, screen.c: 24, touchedit.c: 11 |
+| 0x7662f4..0x76a2f4 | 55 | Menus and UI screens | `gfx/ui/BackSelectWidget`, `gfx/ui/main menu`, `Menu Colormod Surface`, `Menu Title Init`, `Menu Options Init` |  | loader.c: 52, screen.c: 24, touchedit.c: 11 |
 | 0x76a2f4..0x76e2f4 | 15 | Enemies and bosses / Tears, lasers, bombs, knives, projectiles |  |  | spawner.c: 7, content_table.h: 1 |
 | 0x76e2f4..0x7722f4 | 35 | Grid entities (doors, rocks, spikes) | `Loading RebirthPersistentGameData fr`, `Different number of`, `RNG: Invalid ShiftIdx` | GridEntity_Teleporter | spawner.c: 2, 30_game.lua: 1, devices.c: 1 |
 | 0x7722f4..0x7762f4 | 63 | Tears, lasers, bombs, knives, projectiles |  | Weapon_Fetus, GridEntity_Statue, Weapon_MonstrosLung | ffcharmenu.c: 3, marked.c: 2, devices.c: 1 |
@@ -537,7 +537,7 @@ Fixed-size blocks; "talks about" lists the strings its functions reference, grou
 | 0x7822f4..0x7862f4 | 7 | Enemies and bosses / Tears, lasers, bombs, knives, projectiles | `Invalid version %s`, `invalid gibflag entry:`, `bitset set argument`, `invalid tag: %s`, `Cannot patch boss` |  | usermods.c: 17, lua_content.c: 4, 30_game.lua: 3 |
 | 0x7862f4..0x78a2f4 | 91 | Enemies and bosses / Save data, options, achievements | `BossID out of` |  | usermods.c: 8, ffcharmenu.c: 2, content_table.h: 2 |
 | 0x78a2f4..0x78e2f4 | 55 | Audio and music |  |  |  |
-| 0x78e2f4..0x7922f4 | 54 | Audio and music / Animation / sprite system (ANM2) | `gfx/backdrop/hell`, `gfx/grid/Effect_Ember`, `gfx/grid/grid_fireplace`, `gfx/grid/effect_005_fire` |  | marked.c: 1 |
+| 0x78e2f4..0x7922f4 | 54 | Audio and music / Animation / sprite system (ANM2) | `gfx/backdrop/hell`, `gfx/grid/Effect_Ember`, `gfx/grid/effect_005_fire`, `gfx/grid/grid_fireplace` |  | marked.c: 1 |
 | 0x7922f4..0x7962f4 | 4 | ~ Audio and music |  |  |  |
 | 0x7962f4..0x79a2f4 | 7 | Effects and particles | `Walk Sad` |  |  |
 | 0x79a2f4..0x79e2f4 | 6 | Tears, lasers, bombs, knives, projectiles |  |  |  |
@@ -545,38 +545,38 @@ Fixed-size blocks; "talks about" lists the strings its functions reference, grou
 | 0x7a22f4..0x7a62f4 | 7 | Audio and music / Tears, lasers, bombs, knives, projectiles |  |  |  |
 | 0x7a62f4..0x7aa2f4 | 6 | Tears, lasers, bombs, knives, projectiles / Effects and particles | `Eye Open`, `Eye Opened` |  |  |
 | 0x7aa2f4..0x7ae2f4 | 4 | ~ Tears, lasers, bombs, knives, projectiles |  |  |  |
-| 0x7ae2f4..0x7b22f4 | 6 | Effects and particles | `gfx/Monsters/Classic`, `gfx/Effects/Effect_018_CageLaserEffe`, `Attack Down`, `Attack Up` |  |  |
+| 0x7ae2f4..0x7b22f4 | 6 | Effects and particles | `gfx/Monsters/Classic`, `gfx/Effects/Effect_018_CageLaserEffe`, `Attack Up`, `Attack Down` |  |  |
 | 0x7b22f4..0x7b62f4 | 6 | Tears, lasers, bombs, knives, projectiles | `Lay Egg` |  | rumble.c: 1 |
 | 0x7b62f4..0x7ba2f4 | 9 | ~ Tears, lasers, bombs, knives, projectiles |  |  | ffenemy.h: 1 |
 | 0x7ba2f4..0x7be2f4 | 5 | Audio and music | `Charge Shake` |  |  |
 | 0x7be2f4..0x7c22f4 | 9 | ~ Audio and music |  |  |  |
 | 0x7c22f4..0x7c62f4 | 9 | ~ Audio and music |  |  |  |
-| 0x7c62f4..0x7ca2f4 | 11 | ~ Audio and music | `AttackStop Up`, `Idle Up`, `Attack Up`, `AttackStart Up`, `AttackStart Down` |  |  |
+| 0x7c62f4..0x7ca2f4 | 11 | ~ Audio and music | `AttackStop Hori`, `AttackStart Up`, `AttackStart Hori`, `Move Up`, `Attack Hori` |  |  |
 | 0x7ca2f4..0x7ce2f4 | 9 | Audio and music |  |  |  |
 | 0x7ce2f4..0x7d22f4 | 65 | ~ Audio and music |  |  |  |
 | 0x7d22f4..0x7d62f4 | 29 | Menus and UI screens | `gfx/ui/main menu`, `gfx/tears_brokenbone` | Factory | loader.c: 2, sticks.c: 1 |
 | 0x7d62f4..0x7da2f4 | 44 | Animation / sprite system (ANM2) / Menus and UI screens | `gfx/promo/gfuel`, `gfx/ui/GenericPopup`, `Different number of` |  | marked.c: 1 |
 | 0x7da2f4..0x7de2f4 | 32 | Tears, lasers, bombs, knives, projectiles | `gfx/1000.050_brimstoneimpact_static` | Entity_Laser | 20_entity.lua: 7 |
 | 0x7de2f4..0x7e22f4 | 3 | ~ Tears, lasers, bombs, knives, projectiles |  |  |  |
-| 0x7e22f4..0x7e62f4 | 6 | Tears, lasers, bombs, knives, projectiles | `gfx/007.001_Static Laser`, `gfx/007.006_CageVisLaser`, `Laser::`, `Vertices size is` | Entity_Laser | 20_entity.lua: 5 |
+| 0x7e22f4..0x7e62f4 | 6 | Tears, lasers, bombs, knives, projectiles | `gfx/007.006_CageVisLaser`, `gfx/007.001_Static Laser`, `Vertices size is`, `Laser::` | Entity_Laser | 20_entity.lua: 5 |
 | 0x7e62f4..0x7ea2f4 | 43 | Tears, lasers, bombs, knives, projectiles | `Laser::`, `gfx/ui/completion_widget`, `gfx/ui/completion_widget_pause` | Entity_Laser | screen.c: 3, objc.c: 2, mods.c: 1 |
-| 0x7ea2f4..0x7ee2f4 | 20 | Menus and UI screens | `gfx/ui/Death Screen`, `gfx/ui/BackSelectWidget`, `Error: Game Start`, `gfx/ui/stage`, `gfx/promo/gfuel` |  | loader.c: 24, screen.c: 5, saves.c: 4 |
+| 0x7ea2f4..0x7ee2f4 | 20 | Menus and UI screens | `gfx/ui/Death Screen`, `Error: Game Start`, `gfx/ui/BackSelectWidget`, `gfx/promo/gfuel`, `gfx/ui/stage` |  | loader.c: 24, screen.c: 5, saves.c: 4 |
 | 0x7ee2f4..0x7f22f4 | 81 | Tears, lasers, bombs, knives, projectiles / Audio and music | `Preload sound %d.` | Weapon_TechX | ffsound.c: 15, usermods.c: 7, spawner.c: 5 |
 | 0x7f22f4..0x7f62f4 | 79 | Rendering, shaders, textures / Enemies and bosses | `InitShaders_Apple - Done`, `gfx/ui/main menu`, `gfx/ui/achievement` |  | ffchars.c: 2, cxxstream.c: 1, loader.c: 1 |
 | 0x7f62f4..0x7fa2f4 | 40 | Menus and UI screens / Save data, options, achievements | `gfx/ui/main menu`, `gfx/ui/achievement`, `Continue Img Surface`, `gfx/ui/Popup` |  | loader.c: 18, menu.c: 5, spawner.c: 3 |
-| 0x7fa2f4..0x7fe2f4 | 38 | Familiars | `gfx/chargebar_maw`, `gfx/characters/blood gush`, `gfx/chargebar`, `EL: not enough` | Entity_Familiar | loader.c: 6 |
+| 0x7fa2f4..0x7fe2f4 | 38 | Familiars | `gfx/chargebar_maw`, `gfx/chargebar`, `gfx/characters/blood gush`, `EL: not enough` | Entity_Familiar | loader.c: 6 |
 | 0x7fe2f4..0x8022f4 | 22 | Familiars |  | Entity_Familiar | hud.c: 2 |
-| 0x8022f4..0x8062f4 | 17 | Items, pickups, pools, pills, cards | `e flush`, `Attack Up`, `Attack Hori`, `Attack Down`, `Move Hori` |  | ffenemy.h: 2 |
+| 0x8022f4..0x8062f4 | 17 | Items, pickups, pools, pills, cards | `e flush`, `Move Up`, `Attack Up`, `Move Down`, `Move Hori` |  | ffenemy.h: 2 |
 | 0x8062f4..0x80a2f4 | 8 | Familiars |  | Entity_Familiar | ffminion.c: 2 |
 | 0x80a2f4..0x80e2f4 | 2 | Familiars |  |  | ffenemy.h: 1 |
-| 0x80e2f4..0x8122f4 | 14 | ~ Familiars | `MomsEye`, `Loki Down`, `MomsEye Appear`, `Loki Appear`, `Loki Bottom Right` |  |  |
+| 0x80e2f4..0x8122f4 | 14 | ~ Familiars | `Loki Appear`, `Loki Bottom Right`, `MomsEye Appear`, `Loki Down`, `MomsEye` |  |  |
 | 0x8122f4..0x8162f4 | 9 | Audio and music |  |  |  |
 | 0x8162f4..0x81a2f4 | 10 | Items, pickups, pools, pills, cards |  |  |  |
-| 0x81a2f4..0x81e2f4 | 9 | Familiars | `Idle Up`, `Move Hori`, `Move Down`, `Idle Down`, `Idle Hori` | Entity_Familiar | hud.c: 2, 20_entity.lua: 1 |
+| 0x81a2f4..0x81e2f4 | 9 | Familiars | `Move Up`, `Idle Down`, `Idle Up`, `Move Down`, `Move Hori` | Entity_Familiar | hud.c: 2, 20_entity.lua: 1 |
 | 0x81e2f4..0x8222f4 | 7 | Familiars | `gfx/tears_brokenbone` | Entity_Familiar |  |
 | 0x8222f4..0x8262f4 | 32 | Familiars | `iar::` | Entity_Familiar |  |
 | 0x8262f4..0x82a2f4 | 46 | Familiars / Menus and UI screens | `gfx/ui/Prompt_YesNo`, `gfx/ui/Prompt_YesNo_Small` | IsaacsBodyData, Entity_Familiar | screen.c: 1 |
-| 0x82a2f4..0x82e2f4 | 44 | Players, characters, costumes | `Invalid grid collision`, `config for entity` |  | ffoffsets.h: 12, 20_entity.lua: 7, bossbars.c: 4 |
+| 0x82a2f4..0x82e2f4 | 44 | Players, characters, costumes | `config for entity`, `Invalid grid collision` |  | ffoffsets.h: 12, 20_entity.lua: 7, bossbars.c: 4 |
 | 0x82e2f4..0x8322f4 | 30 | Effects and particles | `dmg %.2f` |  | 20_entity.lua: 10, ffen_g7.h: 4, ffminion.c: 4 |
 | 0x8322f4..0x8362f4 | 39 | ~ Effects and particles |  |  | lua_hooks.c: 2 |
 | 0x8362f4..0x83a2f4 | 18 | Audio and music |  |  | spawner_enemies.h: 1 |
@@ -585,26 +585,26 @@ Fixed-size blocks; "talks about" lists the strings its functions reference, grou
 | 0x8422f4..0x8462f4 | 9 | Items, pickups, pools, pills, cards |  |  | hudgeom.c: 6, hudlayout.c: 1 |
 | 0x8462f4..0x84a2f4 | 20 | Tears, lasers, bombs, knives, projectiles | `gfx/promo/gfuel` | Entity_Tear | 20_entity.lua: 15, hudlayout.c: 10, hudgeom.c: 3 |
 | 0x84e2f4..0x8522f4 | 1 | ~ Tears, lasers, bombs, knives, projectiles | `gfx/tears_brokenbone` |  | 20_entity.lua: 2 |
-| 0x8522f4..0x8562f4 | 16 | Tears, lasers, bombs, knives, projectiles | `gfx/HolyLightTearEffect`, `gfx/MysteriousTearEffect`, `gfx/FireMindTearEffect`, `gfx/TearHalo`, `gfx/DarkMatterTearEffect` | Entity_Tear |  |
+| 0x8522f4..0x8562f4 | 16 | Tears, lasers, bombs, knives, projectiles | `gfx/LittleHornTearEffect`, `gfx/HolyLightTearEffect`, `gfx/JacobsLadderTearEffect`, `gfx/TearHalo`, `gfx/DarkMatterTearEffect` | Entity_Tear |  |
 | 0x8562f4..0x85a2f4 | 33 | Tears, lasers, bombs, knives, projectiles / Level generation and rooms | `gfx/promo/gfuel`, `gfx/DeadEyeTearEffect`, `gfx/`, `gfx/Veins` | Entity_Tear | lua_hooks.c: 1, content_table.h: 1 |
 | 0x85a2f4..0x85e2f4 | 47 | Debug console and logging | `gfx/backdrop/pooclouds` |  | objc.c: 1, screen.c: 1 |
-| 0x85e2f4..0x8622f4 | 47 | Touch controls / Items, pickups, pools, pills, cards | `Analog Stick Shoot`, `Item Button`, `gfx/ui/touch`, `Analog Stick Move`, `Pause Button` | Stick, ItemButton, Button | sticks.c: 68, hud.c: 50, loader.c: 33 |
+| 0x85e2f4..0x8622f4 | 47 | Touch controls / Items, pickups, pools, pills, cards | `Item Button`, `Analog Stick Shoot`, `Pause Button`, `gfx/ui/touch`, `Analog Stick Twin` | Stick, ItemButton, Button | sticks.c: 68, hud.c: 50, loader.c: 33 |
 | 0x8622f4..0x8662f4 | 79 | Touch controls | `gfx/ui/touch`, `Touch Button Render`, `Analog Bounds`, `Analog Stick`, `nfo::` | ItemButton, Button, Stick | loader.c: 45, sticks.c: 44, screen.c: 25 |
-| 0x8662f4..0x86a2f4 | 26 | Menus and UI screens / Grid entities (doors, rocks, spikes) | `gfx/grid/Tiles_Itemdungeon`, `gfx/grid/Tiles_Itemdungeon_Gideon`, `gfx/grid/Tiles_Rotgut` |  | objc.c: 2 |
-| 0x86a2f4..0x86e2f4 | 29 | Menus and UI screens | `gfx/ui/main menu`, `Menu_Save Pre Prompt`, `Menu_Save loading slot` |  |  |
+| 0x8662f4..0x86a2f4 | 26 | Menus and UI screens / Grid entities (doors, rocks, spikes) | `gfx/grid/Tiles_Itemdungeon`, `gfx/grid/Tiles_Rotgut`, `gfx/grid/Tiles_Itemdungeon_Gideon` |  | objc.c: 2 |
+| 0x86a2f4..0x86e2f4 | 29 | Menus and UI screens | `gfx/ui/main menu`, `Menu_Save loading slot`, `Menu_Save Pre Prompt` |  |  |
 | 0x86e2f4..0x8722f4 | 8 | ~ Menus and UI screens |  |  | usermods.c: 1 |
 | 0x8722f4..0x8762f4 | 5 | ~ Menus and UI screens | `Error: Game Start` |  |  |
 | 0x8762f4..0x87a2f4 | 45 | Items, pickups, pools, pills, cards | `RoomType out of`, `ool::`, `GetTrinket: no tries` |  | lua_hooks.c: 14, 30_game.lua: 10, eid.c: 2 |
 | 0x87a2f4..0x87e2f4 | 43 | Items, pickups, pools, pills, cards |  |  | lua_content.c: 2, 32_state_more.lua: 2, spawner.c: 2 |
 | 0x87e2f4..0x8822f4 | 7 | ~ Items, pickups, pools, pills, cards |  |  |  |
 | 0x8822f4..0x8862f4 | 14 | Grid entities (doors, rocks, spikes) / Audio and music | `einwall _darkroom.anm2`, `Binding of Isaac:` |  | ffenemy.h: 1, screen.c: 1, loader.c: 1 |
-| 0x8862f4..0x88a2f4 | 30 | Grid entities (doors, rocks, spikes) | `Isaac is shutting`, `gfx/grid/grid_poop_white_%u`, `gfx/grid/grid_poop_corn`, `gfx/grid/grid_poop_rainbow`, `gfx/grid/grid_poop_charming` | GridEntity_Poop | screen.c: 6, objc.c: 2, safefile.c: 1 |
+| 0x8862f4..0x88a2f4 | 30 | Grid entities (doors, rocks, spikes) | `Isaac is shutting`, `gfx/grid/grid_poop_charming`, `gfx/grid/grid_poop_giant`, `Unknown poop variant:`, `gfx/grid/grid_poop_red_%u` | GridEntity_Poop | screen.c: 6, objc.c: 2, safefile.c: 1 |
 | 0x88a2f4..0x88e2f4 | 34 | Challenges, daily run, seeds / Game loop, run state, spawning | `Error: Game Start`, `gfx/ui/Prompt_VictoryRun`, `Total entity spawn`, `gfx/ui/giantbook`, `Start seed is` |  | mods.c: 14, reset.c: 12, spawner.c: 11 |
 | 0x88e2f4..0x8922f4 | 21 | Game loop, run state, spawning / Players, characters, costumes | `EntityFactory cannot spawn` |  | screen.c: 11, objc.c: 9, loader.c: 6 |
 | 0x8922f4..0x8962f4 | 32 | Game loop, run state, spawning |  |  | objc.c: 4, lua_hooks.c: 3, gpu.c: 2 |
 | 0x8962f4..0x89a2f4 | 67 | Debug console and logging | `Invalid backwards path` |  | spawner_teleport.c: 2, screen.c: 1, coop.c: 1 |
 | 0x89a2f4..0x89e2f4 | 54 | Animation / sprite system (ANM2) / Items, pickups, pools, pills, cards | `id out of`, `LayerId out of`, `Player Exit`, `AnimationData is NULL`, `ion::` |  | ffcharmenu.c: 3, 30_game.lua: 3, eid.c: 2 |
-| 0x89e2f4..0x8a22f4 | 105 | Animation / sprite system (ANM2) | `AnimationData is NULL`, `LayerId out of`, `ANM2::`, `gfx/ui/BackSelectWidget`, `gfx/ui/PauseScreenStats` |  | loader.c: 13, 31_sprite_more.lua: 13, ffminion.c: 12 |
+| 0x89e2f4..0x8a22f4 | 105 | Animation / sprite system (ANM2) | `AnimationData is NULL`, `LayerId out of`, `ANM2::`, `gfx/ui/Death Screen`, `gfx/ui/menu_mystuff` |  | loader.c: 13, 31_sprite_more.lua: 13, ffminion.c: 12 |
 | 0x8a22f4..0x8a2e0c | 6 | Menus and UI screens | `gfx/ui/Death Screen`, `gfx/ui/PauseScreenStats`, `gfx/ui/PauseScreen`, `gfx/ui/menu_mystuff` |  | screen.c: 4, straps.c: 3, devices.c: 3 |
 
 ### KAGE (0x8a2e0c..0x8f84e0)
@@ -613,8 +613,8 @@ Fixed-size blocks; "talks about" lists the strings its functions reference, grou
 |---|---|---|---|---|---|
 | 0x8a2e0c..0x8b2e0c | 605 | Audio and music | `ase::`, `ile::`, `Unknown audio format.`, `Sound manager has`, `Unable to retrieve` | Manager, ReferenceCount, LeaderboardManager | audio.c: 26, rumble.c: 18, loader.c: 13 |
 | 0x8b2e0c..0x8c2e0c | 352 | Input and controllers | `Missing IHDR before`, `Out of place`, `Missing PLTE before`, `Out Of Range`, `Ignoring incorrect cHRM` | ManagerBase, ProceduralImagePlatform, DeviceiOS | loader.c: 29, eid.c: 21, screen.c: 20 |
-| 0x8c2e0c..0x8d2e0c | 290 | Save data, options, achievements | `ger::`, `Invalid heap identifier`, `invalid distance code`, `invalid literal/length code`, `libpng warning: %s` | Manager, ManagerBase, HeapBase | audio.c: 24, loader.c: 3, darwin_jmp.S: 3 |
-| 0x8d2e0c..0x8e2e0c | 460 | Input and controllers / Save data, options, achievements | `ble::`, `Unknown attribute format`, `zlib version error`, `zlib memory error`, `Incompatible libpng version` | Manager, DeviceKeyboard, SaveDataManager | loader.c: 62, screen.c: 12, reset.c: 7 |
+| 0x8c2e0c..0x8d2e0c | 290 | Save data, options, achievements | `ger::`, `Invalid heap identifier`, `invalid literal/length code`, `invalid distance code`, `libpng warning: %s` | Manager, ManagerBase, HeapBase | audio.c: 24, loader.c: 3, darwin_jmp.S: 3 |
+| 0x8d2e0c..0x8e2e0c | 460 | Input and controllers / Save data, options, achievements | `ble::`, `Unknown attribute format`, `zlib memory error`, `zlib version error`, `Unknown zlib error` | Manager, DeviceKeyboard, SaveDataManager | loader.c: 62, screen.c: 12, reset.c: 7 |
 | 0x8e2e0c..0x8f2e0c | 160 | ~ Input and controllers | `Xiph.Org libVorbis 1.3.7` |  | tweaks.c: 1 |
 | 0x8f2e0c..0x8f84e0 | 68 | Cutscenes and video | `Theoraplayer Worker Thread` |  | usermods.c: 1 |
 
@@ -656,9 +656,100 @@ Which address ranges implement which feature, from the block map above (consecut
 
 Each function gets a feature from (1) the strings it references and (2) the class that owns it when it is a virtual method (confidence `strings` / `class`). The block map and this index use ONLY those. `IMAGE-FUNCTIONS.csv` also carries labels spread from the call graph (`callees`, `callers`) and from the nearest labelled functions in the same source file (`neighbours`); those are weaker and are marked as such. Functions with no label at all are pure numeric/logic code with no strings or class.
 
-Coverage of the 17316 functions: neighbours 8358, callers 4595, callees 2237, strings 1265, class 695, none 166.
+Coverage of the 17316 functions: neighbours 12465, strings 1265, none 1063, callees 1050, callers 720, class 695, imports 58.
 
-## 6. Data: the most used globals
+Deeper passes (`tools/imgdeep.py`) added: 197 function names from vtable stores (constructors/destructors), 105 from the game's own log strings, 148 from names the port already gave, 30 thunks to library calls, 985 trivial getters/setters/constants named by shape, and 58 features from the libraries a function calls. The remaining functions stay `sub_<address>`; the binary carries no symbols.
+
+**Accuracy of the spread labels.** Test: hide 20% of the directly labelled functions (336 of them), run the same spreading, compare with the hidden truth. Call graph (callees then callers): 100 of 193 correct (52%). Nearest labelled neighbours in the same source file: 186 of 235 correct (79%). So `callees`/`callers` labels are right about as often as the first number says, and `neighbours` as often as the second; the `strings` and `class` labels are not tested by this.
+
+## 5d. Companion files
+
+| file | what |
+|---|---|
+| `IMAGE-FUNCTIONS.csv` | all 17316 functions: name and where it came from, feature and confidence, callers, callees, imports, strings |
+| `IMAGE-IMPORTS.csv` | all 320 library stubs with the number of functions that call each |
+| `IMAGE-GLOBALS.csv` | all 3841 writable globals the code touches: readers, writers, access widths, main feature, port files that cite them |
+| `IMAGE-STRUCTS.md` | inferred field maps of every class with a vtable |
+| `IMAGE-VTABLES.md` | every vtable slot by slot |
+
+## 6. Data sections
+
+Classification of each 8-byte word of `__const` and `__data` using the pointer fixups: `vtable` (inside a known vtable), `fnptr` (points into code), `strptr`, `dataptr`, `raw` (numbers: float tables, ints, string bytes, jump tables). Runs of 4 or more function pointers that are not vtables are listed: those are dispatch tables (handlers, callbacks) and usually mark a place worth reading.
+
+**__TEXT __const** (0x945ab0, 1089 KB): raw 1090 KB
+
+
+**__DATA_CONST __const** (0xa84ba0, 65 KB): strptr 17 KB, vtable 16 KB, fnptr 14 KB, raw 9 KB, dataptr 8 KB
+
+| fn-pointer table | entries | first entries point to |
+|---|---|---|
+| 0xa84cb0 | 10 | 0xc524, 0xc598, IsaacRebirth::GridEntity_Stairs::Init |
+| 0xa84ed0 | 20 | tail_56dc0, 0x16ba8, tail_57108 |
+| 0xa85078 | 10 | tail_114504, 0x1d324, IsaacRebirth::GridEntity_Stairs::Init |
+| 0xa85168 | 10 | tail_114504, 0x21de4, IsaacRebirth::GridEntity_Stairs::Init |
+| 0xa851e0 | 20 | tail_56dc0, 0x23b0c, 0x23b20 |
+| 0xa85588 | 10 | tail_114504, 0x34cbc, IsaacRebirth::GridEntity_Stairs::Init |
+| 0xa85600 | 5 | nop_ret, nop_ret, nop_ret |
+| 0xa85770 | 10 | tail_114504, 0x3c4f4, 0x3c510 |
+| 0xa857e8 | 10 | tail_114504, 0x4ba10, IsaacRebirth::GridEntity_Stairs::Init |
+| 0xa85860 | 20 | 0x4c300, 0x4c334, 0x4c4cc |
+| 0xa85958 | 10 | 0x55508, 0x55554, IsaacRebirth::GridEntity_Stairs::Init |
+| 0xa859d0 | 17 | 0x56e5c, 0x56e60, 0x57108 |
+| 0xa85a90 | 20 | tail_56dc0, 0x5c9c4, 0x5c9d8 |
+| 0xa85b58 | 20 | tail_5cb9c, 0x5cbe0, 0x5cbf4 |
+| 0xa85d60 | 10 | tail_60c10, 0x60c64, 0x6128c |
+| 0xa85fa0 | 10 | tail_114504, 0x7d69c, IsaacRebirth::GridEntity_Stairs::Init |
+| 0xa86018 | 10 | tail_114504, 0x840ec, IsaacRebirth::GridEntity_Stairs::Init |
+| 0xa860e0 | 10 | 0x852cc, 0x85308, IsaacRebirth::GridEntity_Stairs::Init |
+| 0xa86158 | 20 | tail_56dc0, 0x8536c, 0x85380 |
+| 0xa862e8 | 20 | tail_8db0c, 0x8db54, 0x8dbac |
+| 0xa863f0 | 10 | tail_114504, 0x94c5c, IsaacRebirth::GridEntity_Stairs::Init |
+| 0xa86480 | 10 | 0x97a30, 0x97a8c, 0x97790 |
+| 0xa867a8 | 20 | tail_cd35c, 0xcd3ac, 0xcd3c0 |
+| 0xa86b70 | 4 | const_0, 0x1d7a4, tail_9cd40 |
+| 0xa86c40 | 12 | 0x12af54, 0x12afc8, 0x12a5a8 |
+| 0xa86e78 | 20 | tail_13cec4, 0x13cf0c, 0x13cf84 |
+| 0xa87100 | 5 | nop_ret, nop_ret, nop_ret |
+| 0xa87288 | 4 | const_0, 0x163680, tail_28c548 |
+| 0xa87460 | 10 | tail_16267c, 0x17993c, nop_ret |
+| 0xa874d8 | 20 | tail_2311ec, 0x17a514, 0x17a528 |
+| 0xa87ba0 | 10 | 0x1e8708, 0x1e8744, nop_ret |
+| 0xa87e40 | 10 | tail_16267c, 0x2099fc, 0x2098d0 |
+| 0xa87fa8 | 10 | tail_20d478, 0x20d4cc, 0x20dce8 |
+| 0xa881b8 | 10 | tail_16267c, 0x22b664, nop_ret |
+| 0xa88248 | 17 | 0x231288, 0x23128c, 0x231550 |
+| 0xa887f8 | 10 | 0x26cabc, 0x26cb18, 0x26c818 |
+| 0xa88858 | 20 | tail_2311ec, 0x2758a4, 0x2758b8 |
+| 0xa88998 | 20 | tail_276d34, 0x276d9c, 0x276db0 |
+| 0xa88ad8 | 20 | tail_2311ec, 0x28f8a8, 0x28f8bc |
+| 0xa88d50 | 10 | tail_16267c, 0x29ac5c, nop_ret |
+| 0xa88fb0 | 10 | tail_16267c, 0x2c69d4, nop_ret |
+| 0xa89028 | 10 | 0x2c8e34, 0x2c8ea8, nop_ret |
+| 0xa89268 | 10 | 0x2cc3d8, 0x2cc424, nop_ret |
+| 0xa898c0 | 20 | tail_372e50, 0x372eb8, 0x372ecc |
+| 0xa89ba8 | 10 | tail_41d9e0, 0x3a4824, nop_ret |
+| 0xa89c20 | 20 | tail_3a7c0c, 0x3a7c60, 0x3a7c74 |
+| 0xa89f48 | 10 | tail_3bd5e8, 0x3bd63c, 0x3bde64 |
+| 0xa8a4e8 | 10 | tail_41d9e0, 0x3ea51c, nop_ret |
+| 0xa8a648 | 10 | tail_41d9e0, 0x3f38f0, nop_ret |
+| 0xa8a778 | 10 | tail_41d9e0, 0x3fadac, 0x3fac80 |
+| 0xa8a820 | 10 | 0x3fed68, 0x3fedb4, nop_ret |
+| 0xa8aa30 | 5 | nop_ret, nop_ret, nop_ret |
+| 0xa8abb8 | 4 | const_0, 0x3a4f00, tail_3edafc |
+| 0xa8b338 | 10 | tail_41d9e0, 0x45a348, nop_ret |
+| 0xa8baf8 | 17 | 0x4b82f4, 0x4b82f8, 0x4b867c |
+| 0xa8bbb8 | 20 | 0x4c3448, 0x4c347c, 0x4c34b4 |
+| 0xa8be50 | 12 | tail_6b7384, 0x4dda04, nop_ret |
+| 0xa8c508 | 18 | 0x56543c, 0x56546c, 0x7cec3c |
+| 0xa8c5c0 | 12 | 0x579200, 0x57923c, 0x57a330 |
+| 0xa8c648 | 5 | nop_ret, nop_ret, nop_ret |
+
+(64 more tables)
+
+**__DATA __data** (0xa9ae70, 143 KB): raw 140 KB, strptr 2 KB, dataptr 0 KB, fnptr 0 KB
+
+
+## 6b. Data: the most used globals
 
 Writable globals (`__data`, `__common`, `__bss`) read or written through adrp+ldr/str, most used first. `[0xac2428]` is the Repentance manager, `[0xac1768]` the AB+ one (CLAUDE.md).
 

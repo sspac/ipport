@@ -320,15 +320,15 @@ def _spread(rounds, nbrs, how):
         if not add: break
 
 
-_spread(2, CALLEES, 'callees')
-_spread(1, CALLERS, 'callers')
-# last resort: the nearest labelled functions on both sides inside the same 4 KB, i.e. the same source file
+# first: the nearest labelled functions on both sides inside the same 4 KB, i.e. the same source file
 for i in range(len(FUNCS)):
     if i in FEAT_OF: continue
     near = [FEAT_OF[j] for j in range(max(0, i - 3), min(len(FUNCS), i + 4)) if j in FEAT_OF and abs(FUNCS[j] - FUNCS[i]) < 0x1000]
     if near:
         FEAT_OF[i] = Counter(near).most_common(1)[0][0]; FEAT_HOW[i] = 'neighbours'
 
+_spread(2, CALLEES, 'callees')
+_spread(1, CALLERS, 'callers')
 CLASS_FEATURE = [('Entity_Player', 'Players, characters, costumes'), ('Entity_NPC', 'Enemies and bosses'), ('Entity_Tear', 'Tears, lasers, bombs, knives, projectiles'),
                  ('Entity_Bomb', 'Tears, lasers, bombs, knives, projectiles'), ('Entity_Laser', 'Tears, lasers, bombs, knives, projectiles'),
                  ('Entity_Knife', 'Tears, lasers, bombs, knives, projectiles'), ('Entity_Projectile', 'Tears, lasers, bombs, knives, projectiles'),
@@ -355,17 +355,6 @@ for _a, _n in NAME.items():
             break
 
 
-# ---------- editions: the image holds four copies of the game, in this order ----------
-def namespace(n): return n.split('::')[0] if '::' in n else '(global)'
-
-
-ED_RANGE = {}
-for f, o in owner.items():
-    ns = namespace(o)
-    lo, hi = ED_RANGE.get(ns, (f, f))
-    ED_RANGE[ns] = (min(lo, f), max(hi, f))
-
-
 # ---------- what the port already knows: addresses quoted in its own sources ----------
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOTES = []                                      # (address, file)
@@ -381,6 +370,25 @@ for sub in ('port/app/src/main/cpp', 'lua/scripts', 'lua/src', 'ff', 'eid-mod'):
                 a = int(m.group(1), 16)
                 if T0 <= a < T1: NOTES.append((a, f))
 NOTES.sort()
+
+
+def hexs(a): return '0x%x' % a
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import imgdeep  # noqa: E402
+EXTRA = imgdeep.run(globals())
+
+
+# ---------- editions: the image holds four copies of the game, in this order ----------
+def namespace(n): return n.split('::')[0] if '::' in n else '(global)'
+
+
+ED_RANGE = {}
+for f, o in owner.items():
+    ns = namespace(o)
+    lo, hi = ED_RANGE.get(ns, (f, f))
+    ED_RANGE[ns] = (min(lo, f), max(hi, f))
 
 
 # ---------- tokens: what a function talks about ----------
@@ -587,7 +595,38 @@ def main():
       '(`neighbours`); those are weaker and are marked as such. Functions with no label at all are pure numeric/logic code with no strings or class.\n')
     nl_ = Counter(FEAT_HOW.get(i, 'none') for i in range(len(FUNCS)))
     w('Coverage of the %d functions: %s.\n' % (len(FUNCS), ', '.join('%s %d' % (k, v) for k, v in nl_.most_common())))
-    w('## 6. Data: the most used globals\n')
+    ho = EXTRA['holdout']
+    w('Deeper passes (`tools/imgdeep.py`) added: %d function names from vtable stores (constructors/destructors), %d from the game\'s own log strings, '
+      '%d from names the port already gave, %d thunks to library calls, %d trivial getters/setters/constants named by shape, and %d features from the libraries a function calls. '
+      'The remaining functions stay `sub_<address>`; the binary carries no symbols.\n' % (EXTRA['ctors'], EXTRA['log_names'], EXTRA['port_names'], EXTRA['thunks'], EXTRA['shape_names'], EXTRA['lib_features']))
+    w('**Accuracy of the spread labels.** Test: hide 20%% of the directly labelled functions (%d of them), run the same spreading, compare with the hidden truth. '
+      'Call graph (callees then callers): %d of %d correct (%.0f%%). Nearest labelled neighbours in the same source file: %d of %d correct (%.0f%%). '
+      'So `callees`/`callers` labels are right about as often as the first number says, and `neighbours` as often as the second; the `strings` and `class` labels are not tested by this.\n' % (
+          ho['hidden'], ho['graph_hit'], ho['graph_tot'], 100. * ho['graph_hit'] / max(1, ho['graph_tot']), ho['near_hit'], ho['near_tot'], 100. * ho['near_hit'] / max(1, ho['near_tot'])))
+    w('## 5d. Companion files\n')
+    w('| file | what |')
+    w('|---|---|')
+    w('| `IMAGE-FUNCTIONS.csv` | all %d functions: name and where it came from, feature and confidence, callers, callees, imports, strings |' % len(FUNCS))
+    w('| `IMAGE-IMPORTS.csv` | all %d library stubs with the number of functions that call each |' % len(EXTRA['stubs']))
+    w('| `IMAGE-GLOBALS.csv` | all %d writable globals the code touches: readers, writers, access widths, main feature, port files that cite them |' % len(EXTRA['globals']))
+    w('| `IMAGE-STRUCTS.md` | inferred field maps of every class with a vtable |')
+    w('| `IMAGE-VTABLES.md` | every vtable slot by slot |')
+    w('')
+    w('## 6. Data sections\n')
+    w('Classification of each 8-byte word of `__const` and `__data` using the pointer fixups: `vtable` (inside a known vtable), `fnptr` (points into code), '
+      '`strptr`, `dataptr`, `raw` (numbers: float tables, ints, string bytes, jump tables). Runs of 4 or more function pointers that are not vtables are listed: those are dispatch tables (handlers, callbacks) and usually mark a place worth reading.\n')
+    for sec, kinds, runs_ in EXTRA['datamap']:
+        w('**%s %s** (%s, %d KB): %s\n' % (sec[0], sec[1], hexs(sec[2]), sec[3] // 1024, ', '.join('%s %d KB' % (k, v // 1024) for k, v in kinds.most_common())))
+        tabs = [(a_, b_) for a_, b_, k in runs_ if k == 'fnptr' and b_ - a_ >= 32]
+        if tabs:
+            w('| fn-pointer table | entries | first entries point to |')
+            w('|---|---|---|')
+            for a_, b_ in tabs[:60]:
+                tg = [NAME.get(R[x], hexs(R[x])) for x in range(a_, min(b_, a_ + 24), 8)]
+                w('| %s | %d | %s |' % (hexs(a_), (b_ - a_) // 8, ', '.join(tg[:3])))
+            if len(tabs) > 60: w('\n(%d more tables)' % (len(tabs) - 60))
+        w('')
+    w('## 6b. Data: the most used globals\n')
     w('Writable globals (`__data`, `__common`, `__bss`) read or written through adrp+ldr/str, most used first. '
       '`[0xac2428]` is the Repentance manager, `[0xac1768]` the AB+ one (CLAUDE.md).\n')
     w('| address | section | code refs | port notes |')
@@ -635,11 +674,52 @@ def main():
     base_dir = os.path.dirname(os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else 'IMAGE-MAP.md'))
     with open(os.path.join(base_dir, 'IMAGE-FUNCTIONS.csv'), 'w', newline='') as fh:
         cw = csv.writer(fh)
-        cw.writerow(['address', 'end', 'bytes', 'part', 'name', 'feature', 'confidence', 'callers', 'callees', 'strings'])
+        cw.writerow(['address', 'end', 'bytes', 'part', 'name', 'name_source', 'feature', 'confidence', 'callers', 'callees', 'imports', 'strings'])
         for i, f in enumerate(FUNCS):
-            cw.writerow([hexs(f), hexs(func_end(i)), func_end(i) - f, ed_of(f).replace('Isaac', ''), NAME.get(f, 'sub_%x' % f),
+            cw.writerow([hexs(f), hexs(func_end(i)), func_end(i) - f, ed_of(f).replace('Isaac', ''), NAME.get(f, 'sub_%x' % f), NAME_SRC.get(f, ''),
                          FEAT_OF.get(i, ''), FEAT_HOW.get(i, 'none'), len(CALLERS.get(i, ())), len(CALLEES.get(i, ())),
+                         ' '.join(n for n, _ in EXTRA['stubcalls'].get(i, Counter()).most_common(4)),
                          ' | '.join(x[:60] for x in fstrings(i)[:3])])
+    # ---- IMAGE-IMPORTS.csv ----
+    callers_of_import = defaultdict(set)
+    for i, c in EXTRA['stubcalls'].items():
+        for n in c: callers_of_import[n].add(i)
+    with open(os.path.join(base_dir, 'IMAGE-IMPORTS.csv'), 'w', newline='') as fh:
+        cw = csv.writer(fh)
+        cw.writerow(['stub', 'import', 'functions_calling'])
+        for a_, n in sorted(EXTRA['stubs'].items()):
+            cw.writerow([hexs(a_), n, len(callers_of_import.get(n, ()))])
+    # ---- IMAGE-GLOBALS.csv ----
+    with open(os.path.join(base_dir, 'IMAGE-GLOBALS.csv'), 'w', newline='') as fh:
+        cw = csv.writer(fh)
+        cw.writerow(['address', 'section', 'readers', 'writers', 'access', 'main_feature', 'port_files', 'example_writers'])
+        secn_ = lambda a: next((x[1] for x in sects if x[2] <= a < x[2] + x[3]), '')
+        for a_, r in sorted(EXTRA['globals'].items()):
+            fc = Counter(FEAT_OF[i] for i in (r['r'] | r['w']) if i in FEAT_OF and FEAT_OF[i] not in GENERIC)
+            nf = Counter(f for ad, f in NOTES if ad == a_)
+            ex = ' '.join(NAME.get(FUNCS[i], 'sub_%x' % FUNCS[i]) for i in sorted(r['w'])[:3])
+            cw.writerow([hexs(a_), secn_(a_), len(r['r']), len(r['w']), ' '.join('%s%d' % kv for kv in r['kinds'].most_common(3)),
+                         fc.most_common(1)[0][0] if fc else '', ' '.join(f for f, _ in nf.most_common(3)), ex])
+    # ---- IMAGE-STRUCTS.md ----
+    fnames = imgmap_hooks.field_names()
+    st = ['# Field maps of the classes (inferred from the code)\n',
+          'For every class that has a vtable: each offset its virtual methods and constructor access through `this` (offsets from 0x20), with the '
+          'width the code uses (`f32` float, `f64` double, `i32`/`i64` integers or pointers, `u8`, `u16`, `vec16` 16-byte copy), how many loads (`ld`) and stores (`st`) '
+          'there are, and `0` in the init column when the constructor stores zero. "known name" comes from the measured tables in `lua/scripts/20_entity.lua`. '
+          'Width is what the code does, not a declared type: an `i32` may be a float moved through a w register, a pointer is `i64`. '
+          'Offsets below 0x3f0 in entity classes are the shared Entity base.\n']
+    for c, tot, nfun in sorted(EXTRA['structs'], key=lambda t: t[0]['name']):
+        short = c['name'].split('::')[-1].replace('Entity_', '').replace('GridEntity_', 'Grid')
+        names_ = dict(fnames.get('Entity', {})); names_.update(fnames.get(short, {}))
+        st.append('## %s  (vtable %s, %d functions scanned)\n' % (c['name'], hexs(c['vt']), nfun))
+        st.append('| offset | width | ld | st | init | known name |')
+        st.append('|---|---|---|---|---|---|')
+        for off in sorted(tot):
+            r = tot[off]
+            if r['ld'] + r['st'] < 2 and off not in names_: continue
+            st.append('| 0x%x | %s | %d | %d | %s | %s |' % (off, '/'.join(k for k, _ in r['w'].most_common(2)), r['ld'], r['st'], r['init'] or '', names_.get(off, '')))
+        st.append('')
+    open(os.path.join(base_dir, 'IMAGE-STRUCTS.md'), 'w').write('\n'.join(st))
     # ---- IMAGE-VTABLES.md ----
     vt = ['# Vtables of the image\n', 'Every class with a vtable: slot number, function address, and whether the slot is the base class\'s (inherited) or the class\'s own. '
           'Slot roles known for entity classes: 4 Update, 6 Render, 9 TakeDamage, 23 HandleCollision (measured, `lua_hooks.c`); 2 is the init the constructor path calls. '
