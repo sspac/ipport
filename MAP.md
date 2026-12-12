@@ -182,6 +182,8 @@ game's functions, settings files).
 
 A hook takes five words; never place one inside a jump-table block.
 
+`IMAGE-MAP.md` is the map of the whole image by section (Mach-O layout, the four edition copies, classes by RTTI, a block map of the code with the strings and port notes of each block, the most used globals, measured landmarks). Regenerate it with `python3 -P tools/imgmap.py`.
+
 ## 6. File index
 
 The first header line of every source, as written in the code (`tools/map_index.py`).
