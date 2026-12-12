@@ -17,6 +17,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import capstone  # noqa: E402
 import ptrs  # noqa: E402
 import fixups  # noqa: E402
+import imgmap_hooks  # noqa: E402
 
 BIN = fixups.BIN
 D = open(BIN, 'rb').read()
@@ -146,6 +147,20 @@ for ti, c in classes.items():
             c['slots'].append(t); k += 1
             if c['vt'] + 8 * k in RINV.get(c['vt'] + 8 * k, []): break
             if (c['vt'] + 8 * k) in classes and False: break
+# classes whose RTTI the string scan missed but whose vtables the port has measured (lua_hooks.c, ffoffsets.h, session notes)
+MANUAL_VT = {0xa90a40: 'IsaacRepentance::Entity_Tear', 0xa8d330: 'IsaacRepentance::Entity_Bomb', 0xa90178: 'IsaacRepentance::Entity_Laser',
+             0xa8ea70: 'IsaacRepentance::Entity_Knife', 0xa8d4c0: 'IsaacRepentance::Entity_Effect', 0xa8dc68: 'IsaacRepentance::Entity_Projectile',
+             0xa8dd60: 'IsaacRepentance::Entity_NPC', 0xa8e760: 'IsaacRepentance::Entity_Pickup', 0xa904b0: 'IsaacRepentance::Entity_Familiar',
+             0xa8c0b8: 'IsaacRepentance::Entity_Player'}
+have = {c.get('vt') for c in classes.values()}
+for _vt, _nm in MANUAL_VT.items():
+    if _vt in have: continue
+    _slots = []
+    while True:
+        _t = R.get(_vt + 8 * len(_slots))
+        if _t is None or not (T0 <= _t < T1): break
+        _slots.append(_t)
+    classes[-_vt] = {'name': _nm, 'raw': _nm, 'ti': -_vt, 'base_ti': None, 'vt': _vt, 'slots': _slots}
 # own slots: differ from the base class's slot (or beyond it)
 for ti, c in classes.items():
     b = classes.get(c['base_ti']) if c['base_ti'] else None
@@ -223,6 +238,123 @@ def fstrings(i):
     return out
 
 
+# ---------- features: which part of the game a function belongs to ----------
+FEATURES = [
+    ('Touch controls', r'touch|TouchOverlay|Analog|iOS_Buttons'),
+    ('Minimap', r'minimap|Minimap'),
+    ('Menus and UI screens', r'main menu|BackSelect|gfx/ui/(?!ui_|minimap)|Menu|menu'),
+    ('HUD (hearts, items, charges)', r'HUD|gfx/ui/ui_|hearts bar|charge bar|ChargeBar'),
+    ('Save data, options, achievements', r'PersistentGameData|Checksum|options|achievement|Achievement|save|Save'),
+    ('Level generation and rooms', r'LevelGenerator|RoomConfig|Room type|GetRandomRoom|Seeds|StageID|invalid room|Level::|stage|rooms\.xml|special room'),
+    ('Grid entities (doors, rocks, spikes)', r'GridEntity|gfx/grid|pressureplate|PressurePlate|Door|door'),
+    ('Players, characters, costumes', r'Entity_Player|[Cc]ostume|gfx/characters|Baby Skin|Player::|player config|Player Manager'),
+    ('Items, pickups, pools, pills, cards', r'Pickup|ollectible|rinket|[Pp]ill|ItemPool|Pool %s|Shop|shop|slot machine|Entity_Slot'),
+    ('Enemies and bosses', r'gfx/monsters|[Bb]oss|NPC|[Cc]hampion|Delirium|Entity_NPC|Mother|Mega Satan'),
+    ('Tears, lasers, bombs, knives, projectiles', r'Tear|Projectile|Laser|Bomb|Knife|rimstone|Weapon'),
+    ('Familiars', r'Familiar|Familiars|familiar'),
+    ('Effects and particles', r'Effect|Particle|gfx/Effects|gfx/effects|Entity_Effect'),
+    ('Animation / sprite system (ANM2)', r'ANM2|Animation|AnmCache|anm2|Spritesheet|Layer IDs|interpolation'),
+    ('Audio and music', r'Music|Sound|SFX|audio|Audio|Crossfade'),
+    ('Input and controllers', r'Controller|Action |Input|joystick|Joystick|keyboard|Keyboard|bindings'),
+    ('Cutscenes and video', r'Cutscene|theora|Video|video|ending|Ending|credits|Credits'),
+    ('Store / purchases (cut out of the port)', r'Purchase|Product|AppStore|Restore'),
+    ('Challenges, daily run, seeds', r'hallenge|Daily|daily run|Seeds::|Seed:|seed %'),
+    ('Co-op and multiplayer slots', r'Co-player|co-op|Co-op|coop'),
+    ('Debug console and logging', r'[Dd]ebug|[Cc]onsole|Assertion|assert|\[warn\]'),
+    ('Rendering, shaders, textures', r'[Ss]hader|Surface|Render|render|[Tt]exture|RenderTarget|GL|opengl|framebuffer'),
+    ('File / system / memory', r'could not open|fopen|Out of memory|filesystem|path'),
+]
+FEAT_RE = [(n, re.compile(r)) for n, r in FEATURES]
+
+
+def func_features(i):
+    sc = Counter()
+    text = ' | '.join(fstrings(i))
+    o = owner.get(FUNCS[i])
+    if o: text += ' | ' + o.split('::')[-1]
+    for n, rx in FEAT_RE:
+        k = len(rx.findall(text))
+        if k: sc[n] += k
+    return sc
+
+
+# ---------- call graph, final feature per function, names ----------
+import bisect  # noqa: E402
+
+
+def fn_index(addr):
+    """index of the function containing addr (None outside __text)"""
+    if not (T0 <= addr < T1): return None
+    return bisect.bisect_right(FUNCS, addr) - 1
+
+
+CALLEES = defaultdict(set)
+CALLERS = defaultdict(set)
+for _i, _t in fcalls.items():
+    for _a in _t:
+        _j = fn_index(_a)
+        if _j is not None and _j != _i and FUNCS[_j] == _a:
+            CALLEES[_i].add(_j); CALLERS[_j].add(_i)
+
+GENERIC = {'Debug console and logging', 'File / system / memory', 'Animation / sprite system (ANM2)', 'Rendering, shaders, textures'}
+FEAT_OF, FEAT_HOW = {}, {}
+for _i in range(len(FUNCS)):
+    sc = func_features(_i)
+    if sc:
+        spec = Counter({k: v for k, v in sc.items() if k not in GENERIC}) or sc
+        FEAT_OF[_i] = spec.most_common(1)[0][0]
+        FEAT_HOW[_i] = 'class' if FUNCS[_i] in owner and not fstr.get(_i) else 'strings'
+
+
+def _spread(rounds, nbrs, how):
+    for _ in range(rounds):
+        add = {}
+        for i in range(len(FUNCS)):
+            if i in FEAT_OF: continue
+            c = Counter(FEAT_OF[j] for j in nbrs.get(i, ()) if j in FEAT_OF and FEAT_OF[j] not in GENERIC)
+            if c:
+                f, n = c.most_common(1)[0]
+                if n * 2 > sum(c.values()) or len(c) == 1: add[i] = f
+        for i, f in add.items():
+            FEAT_OF[i] = f; FEAT_HOW[i] = how
+        if not add: break
+
+
+_spread(2, CALLEES, 'callees')
+_spread(1, CALLERS, 'callers')
+# last resort: the nearest labelled functions on both sides inside the same 4 KB, i.e. the same source file
+for i in range(len(FUNCS)):
+    if i in FEAT_OF: continue
+    near = [FEAT_OF[j] for j in range(max(0, i - 3), min(len(FUNCS), i + 4)) if j in FEAT_OF and abs(FUNCS[j] - FUNCS[i]) < 0x1000]
+    if near:
+        FEAT_OF[i] = Counter(near).most_common(1)[0][0]; FEAT_HOW[i] = 'neighbours'
+
+CLASS_FEATURE = [('Entity_Player', 'Players, characters, costumes'), ('Entity_NPC', 'Enemies and bosses'), ('Entity_Tear', 'Tears, lasers, bombs, knives, projectiles'),
+                 ('Entity_Bomb', 'Tears, lasers, bombs, knives, projectiles'), ('Entity_Laser', 'Tears, lasers, bombs, knives, projectiles'),
+                 ('Entity_Knife', 'Tears, lasers, bombs, knives, projectiles'), ('Entity_Projectile', 'Tears, lasers, bombs, knives, projectiles'),
+                 ('Entity_Effect', 'Effects and particles'), ('Entity_Pickup', 'Items, pickups, pools, pills, cards'), ('Entity_Slot', 'Items, pickups, pools, pills, cards'),
+                 ('Entity_Familiar', 'Familiars'), ('GridEntity_', 'Grid entities (doors, rocks, spikes)')]
+NAME_FEATURE = [('Game::', 'Game loop, run state, spawning'), ('Room::', 'Level generation and rooms'), ('Level::', 'Level generation and rooms'),
+                ('Player::', 'Players, characters, costumes'), ('Pickup::', 'Items, pickups, pools, pills, cards'), ('ItemPool::', 'Items, pickups, pools, pills, cards'),
+                ('Input::', 'Input and controllers')]
+ROLE = {0: 'destructor', 1: 'deleting destructor', 2: 'Init', 4: 'Update', 6: 'Render', 9: 'TakeDamage', 23: 'HandleCollision'}
+NAME = {}
+for _c in classes.values():
+    for _k, _t in enumerate(_c['slots']):
+        if _t in NAME or use[_t] != 1: continue
+        _entity = _c['name'].split('::')[-1].startswith(('Entity_', 'GridEntity_'))
+        NAME[_t] = '%s::%s' % (_c['name'], ROLE[_k] if _entity and _k in ROLE else 'vslot%d' % _k)
+for _a, _n in imgmap_hooks.hook_names().items():
+    NAME[_a] = _n
+for _a, _n in NAME.items():
+    _i = fn_index(_a)
+    if _i is None: continue
+    for _k, _f in CLASS_FEATURE + NAME_FEATURE:
+        if _k in _n:
+            FEAT_OF[_i] = _f; FEAT_HOW[_i] = 'class'
+            break
+
+
 # ---------- editions: the image holds four copies of the game, in this order ----------
 def namespace(n): return n.split('::')[0] if '::' in n else '(global)'
 
@@ -249,46 +381,6 @@ for sub in ('port/app/src/main/cpp', 'lua/scripts', 'lua/src', 'ff', 'eid-mod'):
                 a = int(m.group(1), 16)
                 if T0 <= a < T1: NOTES.append((a, f))
 NOTES.sort()
-
-
-# ---------- features: which part of the game a function belongs to ----------
-FEATURES = [
-    ('Touch controls', r'touch|TouchOverlay|Analog|iOS_Buttons'),
-    ('Minimap', r'minimap|Minimap'),
-    ('Menus and UI screens', r'main menu|BackSelect|gfx/ui/(?!ui_|minimap)|Menu|menu'),
-    ('HUD (hearts, items, charges)', r'HUD|gfx/ui/ui_|Hearts|hearts|Charge|charge bar'),
-    ('Save data, options, achievements', r'PersistentGameData|Checksum|options|achievement|Achievement|save|Save'),
-    ('Level generation and rooms', r'LevelGenerator|RoomConfig|Room type|GetRandomRoom|Seeds|StageID|invalid room|Level::|stage|rooms\.xml|special room'),
-    ('Grid entities (doors, rocks, spikes)', r'GridEntity|gfx/grid|pressureplate|PressurePlate|Door|door'),
-    ('Players, characters, costumes', r'Entity_Player|[Cc]ostume|Player|player|gfx/characters|Baby Skin'),
-    ('Items, pickups, pools, pills, cards', r'Pickup|ollectible|rinket|[Pp]ill|[Cc]ard|ItemPool|Pool %s|Shop|shop|Slot|slot machine'),
-    ('Enemies and bosses', r'gfx/monsters|[Bb]oss|NPC|[Cc]hampion|Delirium|Entity_NPC|Mother|Mega Satan'),
-    ('Tears, lasers, bombs, knives, projectiles', r'Tear|Projectile|Laser|Bomb|Knife|rimstone|Weapon'),
-    ('Familiars', r'Familiar|Familiars|familiar'),
-    ('Effects and particles', r'Effect|Particle|gfx/Effects|gfx/effects|Entity_Effect'),
-    ('Animation / sprite system (ANM2)', r'ANM2|Animation|AnmCache|anm2|Spritesheet|Layer IDs|interpolation'),
-    ('Audio and music', r'Music|Sound|SFX|audio|Audio|Crossfade'),
-    ('Input and controllers', r'Controller|Action |Input|joystick|Joystick|keyboard|Keyboard|bindings'),
-    ('Cutscenes and video', r'Cutscene|theora|Video|video|ending|Ending|credits|Credits'),
-    ('Store / purchases (cut out of the port)', r'Purchase|Product|AppStore|Restore'),
-    ('Challenges, daily run, seeds', r'hallenge|Daily|daily|seed|Seed'),
-    ('Co-op and multiplayer slots', r'Co-player|co-op|Join|join'),
-    ('Debug console and logging', r'[Dd]ebug|[Cc]onsole|Assertion|assert|\[warn\]'),
-    ('Rendering, shaders, textures', r'[Ss]hader|Surface|Render|render|[Tt]exture|RenderTarget|GL|opengl|framebuffer'),
-    ('File / system / memory', r'could not open|fopen|Out of memory|filesystem|path'),
-]
-FEAT_RE = [(n, re.compile(r)) for n, r in FEATURES]
-
-
-def func_features(i):
-    sc = Counter()
-    text = ' | '.join(fstrings(i))
-    o = owner.get(FUNCS[i])
-    if o: text += ' | ' + o.split('::')[-1]
-    for n, rx in FEAT_RE:
-        k = len(rx.findall(text))
-        if k: sc[n] += k
-    return sc
 
 
 # ---------- tokens: what a function talks about ----------
@@ -320,7 +412,7 @@ def block_rows(lo, hi, step):
         while j < len(FUNCS) and FUNCS[j] < end:
             n += 1
             for t in tokens(j): tok[t] += 1
-            feat.update(func_features(j))
+            if j in FEAT_OF and FEAT_HOW[j] in ('strings', 'class'): feat[FEAT_OF[j]] += 1
             if FUNCS[j] in owner: own[owner[FUNCS[j]].split('::')[-1] if '::' in owner[FUNCS[j]] else owner[FUNCS[j]]] += 1
             j += 1
         import bisect
@@ -488,6 +580,13 @@ def main():
     for f, rs in sorted(byf.items(), key=lambda kv: -sum(h - l for l, h in kv[1])):
         w('| %s | %d KB | %s |' % (f, sum(h - l for l, h in rs) // 1024, ', '.join('%s-%s' % (hexs(l), hexs(h)) for l, h in rs[:40]) + (' ...' if len(rs) > 40 else '')))
     w('')
+    w('## 5c. How the feature labels were made\n')
+    w('Each function gets a feature from (1) the strings it references and (2) the class that owns it when it is a virtual method '
+      '(confidence `strings` / `class`). The block map and this index use ONLY those. `IMAGE-FUNCTIONS.csv` also carries '
+      'labels spread from the call graph (`callees`, `callers`) and from the nearest labelled functions in the same source file '
+      '(`neighbours`); those are weaker and are marked as such. Functions with no label at all are pure numeric/logic code with no strings or class.\n')
+    nl_ = Counter(FEAT_HOW.get(i, 'none') for i in range(len(FUNCS)))
+    w('Coverage of the %d functions: %s.\n' % (len(FUNCS), ', '.join('%s %d' % (k, v) for k, v in nl_.most_common())))
     w('## 6. Data: the most used globals\n')
     w('Writable globals (`__data`, `__common`, `__bss`) read or written through adrp+ldr/str, most used first. '
       '`[0xac2428]` is the Repentance manager, `[0xac1768]` the AB+ one (CLAUDE.md).\n')
@@ -498,7 +597,31 @@ def main():
         nf = Counter(f for ad, f in NOTES if ad == a_)
         w('| %s | %s | %d | %s |' % (hexs(a_), secn(a_), n, ', '.join(f for f, _ in nf.most_common(3))))
     w('')
-    w('## 7. Landmarks measured in this port\n')
+    w('## 7. Hook points: where the Lua layer attaches to the game\n')
+    w('This is the part to read before adding a callback. Every row is a place where the port already patches the binary; '
+      'the next section lists which `MC_*` callbacks have one and which still need a new hook.\n')
+    hs, _defs = imgmap_hooks.hooks_section()
+    w(hs)
+    w('')
+    w('### 7.1 Callbacks: raised or missing\n')
+    cs_, miss_ = imgmap_hooks.callbacks_section()
+    w(cs_)
+    w('')
+    w('### 7.2 How to find and add a hook point\n')
+    w('1. Find a string the feature prints or loads (a log message, an `.anm2` path, an animation name) in `__cstring` '
+      '(`IMAGE-FUNCTIONS.csv` has the strings of every function; search it, or `python3 -P tools/xref.py ADDRESS`).\n'
+      '2. `tools/xref.py` gives the function that builds that string; `tools/callers.py` its callers. The caller chain up to '
+      'a vtable method (section 3) or a function in section 7 gives the entry point.\n'
+      '3. Check the signature by reading the arguments at the call sites (`tools/dis.py ADDR N`) before hooking.\n'
+      '4. Prefer a vtable slot (entity classes: slot 4 Update, 6 Render, 9 TakeDamage, 23 HandleCollision) over patching code; '
+      'otherwise chain a function start as `lua_hooks.c chain_start` does: the first four words are moved to a continuation page, '
+      'and only if none is PC-relative. A hook takes five words and must not sit inside a jump-table block (`CLAUDE.md`).\n'
+      '5. Runtime patches need `mprotect` and `__builtin___clear_cache`.\n')
+    w('## 8. Measured entity layouts\n')
+    w('Field offsets the port and the Lua layer rely on (`lua/scripts/20_entity.lua`; every offset has its evidence in the comments there). '
+      'All entity structs start with the Entity base.\n')
+    w(imgmap_hooks.struct_section())
+    w('## 9. Landmarks measured in this port\n')
     w('Functions and fields the port or the Lua layer already relies on. Each is from a measurement, not a guess.\n')
     w('| address | what |')
     w('|---|---|')
@@ -506,6 +629,33 @@ def main():
         w('| %s | %s |' % (a_, t))
     w('')
     open(sys.argv[1] if len(sys.argv) > 1 else 'IMAGE-MAP.md', 'w').write('\n'.join(out))
+    # ---- IMAGE-FUNCTIONS.csv ----
+    import csv
+    ed_of = lambda a: next((k for k, (lo, hi) in sorted(ED_RANGE.items(), key=lambda kv: kv[1][0]) if lo <= a < hi and k != '(global)'), 'shell')
+    base_dir = os.path.dirname(os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else 'IMAGE-MAP.md'))
+    with open(os.path.join(base_dir, 'IMAGE-FUNCTIONS.csv'), 'w', newline='') as fh:
+        cw = csv.writer(fh)
+        cw.writerow(['address', 'end', 'bytes', 'part', 'name', 'feature', 'confidence', 'callers', 'callees', 'strings'])
+        for i, f in enumerate(FUNCS):
+            cw.writerow([hexs(f), hexs(func_end(i)), func_end(i) - f, ed_of(f).replace('Isaac', ''), NAME.get(f, 'sub_%x' % f),
+                         FEAT_OF.get(i, ''), FEAT_HOW.get(i, 'none'), len(CALLERS.get(i, ())), len(CALLEES.get(i, ())),
+                         ' | '.join(x[:60] for x in fstrings(i)[:3])])
+    # ---- IMAGE-VTABLES.md ----
+    vt = ['# Vtables of the image\n', 'Every class with a vtable: slot number, function address, and whether the slot is the base class\'s (inherited) or the class\'s own. '
+          'Slot roles known for entity classes: 4 Update, 6 Render, 9 TakeDamage, 23 HandleCollision (measured, `lua_hooks.c`); 2 is the init the constructor path calls. '
+          'Generated by `tools/imgmap.py`.\n']
+    for c in sorted(classes.values(), key=lambda c: c['vt'] if 'vt' in c else 1 << 60):
+        if not c['slots']: continue
+        b_ = classes.get(c['base_ti'])
+        vt.append('## %s  (vtable %s%s)\n' % (c['name'], hexs(c['vt']), ', base ' + b_['name'] if b_ else ''))
+        vt.append('| slot | function | own | role |')
+        vt.append('|---|---|---|---|')
+        for k, t in enumerate(c['slots']):
+            bs = b_['slots'] if b_ else []
+            own = 'own' if (k >= len(bs) or bs[k] != t) else 'inherited'
+            vt.append('| %d | %s | %s | %s |' % (k, hexs(t), own, ROLE.get(k, '') if c['name'].split('::')[-1].startswith(('Entity_', 'GridEntity_')) else ''))
+        vt.append('')
+    open(os.path.join(base_dir, 'IMAGE-VTABLES.md'), 'w').write('\n'.join(vt))
     print(len(FUNCS), 'functions', len(classes), 'classes')
 
 
