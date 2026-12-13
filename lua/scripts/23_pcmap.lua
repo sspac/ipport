@@ -51,14 +51,20 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
     local fn
     k.methods[name] = function(self, ...)
         fn = fn or P.fn(addr, ctype)
-        local a = { ... }
+        local a, n = { ... }, 0
+        local o = {}
         for i = 1, #argk do
-            local kd = argk:sub(i, i)
-            if kd == "b" then a[i] = (a[i] and a[i] ~= 0) and 1 or 0 elseif a[i] == nil then a[i] = 0 end
+            local kd, v = argk:sub(i, i), a[i]
+            if kd == "b" then n = n + 1; o[n] = (v and v ~= 0) and 1 or 0
+            elseif kd == "v" then o[n + 1] = v and v.X or 0; o[n + 2] = v and v.Y or 0; n = n + 2
+            elseif kd == "e" then n = n + 1; o[n] = v and ffi.cast("void *", v) or nil
+            else n = n + 1; o[n] = v == nil and 0 or v end
         end
-        local r = fn(self, unpack(a, 1, #argk))
+        local r = fn(self, unpack(o, 1, n))
         if ret == "bool" then return r ~= 0 end
         if ret == "void" then return end
+        if ret == "vec" then return Vector(r.X, r.Y) end
+        if ret == "ent" then return P.entity(r) end
         return r
     end
 end
@@ -126,10 +132,13 @@ A("EntityPlayer", "CanTurnHead", 0x16b4, "u8", "get", "interpolated")
 A("EntityPlayer", "GetBabySkin", 0x20e8, "i32", "get", "exact")
 A("EntityPlayer", "GetBoneHearts", 0x2450, "i32", "get", "exact")
 A("EntityPlayer", "GetDamageCooldown", 0x1734, "i32", "get", "exact")
+A("EntityPlayer", "GetFireDirection", 0x1a00, "i32", "get", "exact")
+A("EntityPlayer", "GetHeadDirection", 0x19fc, "i32", "get", "interpolated")
 A("EntityPlayer", "GetItemState", 0x19d4, "i32", "get", "interpolated")
 A("EntityPlayer", "GetJarFlies", 0x16d0, "i32", "get", "interpolated")
 A("EntityPlayer", "GetJarHearts", 0x16cc, "i32", "get", "interpolated")
 A("EntityPlayer", "GetLastActionTriggers", 0x16f0, "i32", "get", "interpolated")
+A("EntityPlayer", "GetMovementDirection", 0x19f8, "i32", "get", "interpolated")
 A("EntityPlayer", "GetNumBlueFlies", 0x16e4, "i32", "get", "interpolated")
 A("EntityPlayer", "GetNumBlueSpiders", 0x16e8, "i32", "get", "exact")
 A("EntityPlayer", "GetSmoothBodyRotation", 0x20e0, "f32", "get", "exact")
@@ -149,19 +158,25 @@ A("EntityProjectile", "AddScale", 0x410, "f32", "add", "interpolated")
 F("Entity", "BloodExplode", 0x82df94, "void (*)(void *)", "void", "", "6/6")
 F("Entity", "IsFlying", 0x82ddb8, "int (*)(void *)", "bool", "", "0/0")
 F("Entity", "RemoveStatusEffects", 0x830050, "void (*)(void *)", "void", "", "0/1")
+F("Entity", "SetSize", 0x82c1bc, "void (*)(void *, float, float, float, int)", "void", "fvi", "1/1")
+F("EntityEffect", "FollowParent", 0x50fc1c, "void (*)(void *, void *)", "void", "e", "0/0")
 F("EntityFamiliar", "AddToFollowers", 0x7fd778, "void (*)(void *)", "void", "", "4/7")
 F("EntityFamiliar", "AddToOrbit", 0x7ff338, "void (*)(void *, int)", "void", "i", "1/1")
 F("EntityFamiliar", "FollowParent", 0x7ff6d4, "void (*)(void *)", "void", "", "11/12")
+F("EntityFamiliar", "PlayChargeAnim", 0x8020f8, "void (*)(void *, int)", "void", "i", "0/1")
 F("EntityFamiliar", "RecalculateOrbitOffset", 0x7fdcdc, "int (*)(void *, int, int)", "int", "ib", "2/4")
 F("EntityFamiliar", "RemoveFromDelayed", 0x7fe4fc, "void (*)(void *)", "void", "", "0/0")
 F("EntityFamiliar", "RemoveFromFollowers", 0x7fe388, "void (*)(void *)", "void", "", "0/0")
 F("EntityFamiliar", "RemoveFromOrbit", 0x7fe354, "void (*)(void *)", "void", "", "1/1")
 F("EntityFamiliar", "Shoot", 0x80269c, "void (*)(void *)", "void", "", "10/15")
+F("EntityNPC", "CanBeDamagedFromVelocity", 0x6965e0, "int (*)(void *, float, float)", "bool", "v", "4/4")
 F("EntityNPC", "CanReroll", 0x6968a0, "int (*)(void *)", "bool", "", "0/0")
-F("EntityNPC", "MakeSplat", 0x834e44, "int (*)(void *, float)", "int", "f", "1/1")
+F("EntityNPC", "GetPlayerTarget", 0x68486c, "void * (*)(void *)", "ent", "", "6/7")
+F("EntityNPC", "MakeSplat", 0x834e44, "void * (*)(void *, float)", "ent", "f", "1/1")
 F("EntityPickup", "AppearFast", 0x7191dc, "void (*)(void *)", "void", "", "1/2")
 F("EntityPickup", "CanReroll", 0x7180d8, "int (*)(void *)", "bool", "", "2/2")
 F("EntityPickup", "Morph", 0x718a08, "void (*)(void *, int, int, int, int, int, int)", "void", "iiibbb", "8/10")
+F("EntityPickup", "TryOpenChest", 0x71bdac, "int (*)(void *, void *)", "bool", "e", "17/20")
 F("EntityPlayer", "AddBloodCharge", 0x4f04c4, "void (*)(void *, int)", "void", "i", "2/2")
 F("EntityPlayer", "AddCurseMistEffect", 0x52778c, "void (*)(void *)", "void", "", "3/4")
 F("EntityPlayer", "AddDeadEyeCharge", 0x5522d0, "void (*)(void *)", "void", "", "1/1")
@@ -179,11 +194,17 @@ F("EntityPlayer", "CanPickupItem", 0x53bfa4, "int (*)(void *)", "bool", "", "1/1
 F("EntityPlayer", "ClearCostumes", 0x4ecba4, "void (*)(void *)", "void", "", "1/1")
 F("EntityPlayer", "ClearDeadEyeCharge", 0x552318, "void (*)(void *)", "void", "", "0/0")
 F("EntityPlayer", "ClearTemporaryEffects", 0x53986c, "void (*)(void *)", "void", "", "4/6")
+F("EntityPlayer", "FireDelayedBrimstone", 0x5516d0, "void * (*)(void *, float, void *)", "ent", "fe", "5/5")
+F("EntityPlayer", "FireKnife", 0x54f0c4, "void * (*)(void *, void *, float, int, int, int)", "ent", "efbii", "1/1")
 F("EntityPlayer", "FlushQueueItem", 0x500264, "int (*)(void *)", "bool", "", "6/6")
 F("EntityPlayer", "GetEffectiveMaxHearts", 0x4ef9c4, "int (*)(void *)", "int", "", "1/1")
 F("EntityPlayer", "GetExtraLives", 0x551914, "int (*)(void *)", "int", "", "0/0")
+F("EntityPlayer", "GetFlyingOffset", 0x51e63c, "struct Vector (*)(void *)", "vec", "", "0/0")
 F("EntityPlayer", "GetGreedDonationBreakChance", 0x5530cc, "float (*)(void *)", "float", "", "0/0")
 F("EntityPlayer", "GetMaxPocketItems", 0x515040, "int (*)(void *)", "int", "", "1/1")
+F("EntityPlayer", "GetMovementJoystick", 0x515294, "struct Vector (*)(void *)", "vec", "", "0/1")
+F("EntityPlayer", "GetShootingInput", 0x515514, "struct Vector (*)(void *)", "vec", "", "1/2")
+F("EntityPlayer", "GetShootingJoystick", 0x515514, "struct Vector (*)(void *)", "vec", "", "1/2")
 F("EntityPlayer", "GetZodiacEffect", 0x505c90, "int (*)(void *)", "int", "", "1/1")
 F("EntityPlayer", "InitBabySkin", 0x4ecfcc, "void (*)(void *)", "void", "", "0/1")
 F("EntityPlayer", "IsFullSpriteRendering", 0x51c1dc, "int (*)(void *)", "bool", "", "2/2")
@@ -206,6 +227,7 @@ F("EntityTear", "ResetSpriteScale", 0x853764, "void (*)(void *)", "void", "", "4
 F("EntityTear", "SetDeadEyeIntensity", 0x856cfc, "void (*)(void *, float)", "void", "f", "4/4")
 F("Room", "GetDevilRoomChance", 0x5aaa20, "float (*)(void *)", "float", "", "5/6")
 F("Room", "GetLightingAlpha", 0x5ba078, "float (*)(void *)", "float", "", "4/4")
+F("Room", "GetRandomPosition", 0x59e1e0, "struct Vector (*)(void *, float)", "vec", "f", "2/2")
 F("Room", "GetRoomConfigStage", 0x59d488, "int (*)(void *)", "int", "", "0/0")
 F("Room", "GetSeededCollectible", 0x59addc, "int (*)(void *, int, int)", "int", "ib", "1/2")
 F("Room", "HasLava", 0x5a7a34, "int (*)(void *)", "bool", "", "0/0")
