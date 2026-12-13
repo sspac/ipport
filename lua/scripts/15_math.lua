@@ -180,34 +180,70 @@ KColor.Blue = KColor(0, 0, 1, 1)
 KColor.Yellow = KColor(1, 1, 0, 1)
 KColor.Transparent = KColor(0, 0, 0, 0)
 
--- RNG: a 32-bit xorshift with the PC API's surface (Next, RandomInt, RandomFloat, SetSeed, GetSeed).
--- The sequence is deterministic per seed, but NOT bit-identical to the PC game's.
+-- RNG: the game's own generator, bit for bit (measured in the image):
+--   0x76f8a8 SetSeed(rng, seed, shiftIdx): seed at +0, the three shifts copied from the 81-entry table at 0x9587d4 (12 bytes each)
+--   0x76f970 Next: x = seed; x ^= x >> s1; x ^= x << s2; x ^= x >> s3; seed = x   (a zero seed is logged by the game and stays zero)
+--   0x76f934 RandomInt(max): Next, then seed mod max (0 when max is 0)     0x76f9cc RandomFloat: Next * 2.3283062e-10 (2^-32)
+-- The native object is 16 bytes: seed, s1, s2, s3 (P.rng_native / P.rng_sync pass one to the game's own functions).
 local bit = require("bit")
 local band, bxor, lshift, rshift = bit.band, bit.bxor, bit.lshift, bit.rshift
 local RNGMethods = {}
 local rng_mt = { __index = RNGMethods }
 local function u32(x) return x % 4294967296 end
-local function step(s)
-    s = bxor(s, lshift(s, 5)); s = bxor(s, rshift(s, 9)); s = bxor(s, lshift(s, 7))
-    return u32(s)
+local SHIFTS = {
+    {1,3,10}, {1,5,16}, {1,5,19}, {1,9,29}, {1,11,6}, {1,11,16},
+    {1,19,3}, {1,21,20}, {1,27,27}, {2,5,15}, {2,5,21}, {2,7,7},
+    {2,7,9}, {2,7,25}, {2,9,15}, {2,15,17}, {2,15,25}, {2,21,9},
+    {3,1,14}, {3,3,26}, {3,3,28}, {3,3,29}, {3,5,20}, {3,5,22},
+    {3,5,25}, {3,7,29}, {3,13,7}, {3,23,25}, {3,25,24}, {3,27,11},
+    {4,3,17}, {4,3,27}, {4,5,15}, {5,3,21}, {5,7,22}, {5,9,7},
+    {5,9,28}, {5,9,31}, {5,13,6}, {5,15,17}, {5,17,13}, {5,21,12},
+    {5,27,8}, {5,27,21}, {5,27,25}, {5,27,28}, {6,1,11}, {6,3,17},
+    {6,17,9}, {6,21,7}, {6,21,13}, {7,1,9}, {7,1,18}, {7,1,25},
+    {7,13,25}, {7,17,21}, {7,25,12}, {7,25,20}, {8,7,23}, {8,9,23},
+    {9,5,14}, {9,5,25}, {9,11,19}, {9,21,16}, {10,9,21}, {10,9,25},
+    {11,7,12}, {11,7,16}, {11,17,13}, {11,21,13}, {12,9,23}, {13,3,17},
+    {13,3,27}, {13,5,19}, {13,17,15}, {14,1,15}, {14,13,15}, {15,1,29},
+    {17,15,20}, {17,15,23}, {17,15,26}
+}
+local function step(r)
+    local s = r.seed
+    local sh = r.sh
+    s = bxor(s, rshift(s, sh[1])); s = bxor(s, lshift(s, sh[2])); s = bxor(s, rshift(s, sh[3]))
+    s = u32(s)
+    r.seed = s
+    return s
 end
-function RNGMethods.SetSeed(r, seed, _) seed = u32(math.floor(seed or 0)); if seed == 0 then seed = 0x9E3779B9 end; r.seed = seed end
+function RNGMethods.SetSeed(r, seed, shift)
+    r.seed = u32(math.floor(seed or 0))
+    local t = SHIFTS[(shift or 35) + 1] or SHIFTS[36]
+    r.sh = { t[1], t[2], t[3] }
+end
 function RNGMethods.GetSeed(r) return r.seed end
-function RNGMethods.Next(r) r.seed = step(r.seed); return r.seed end
+function RNGMethods.Next(r) return step(r) end
 function RNGMethods.RandomInt(r, a, b)
-    local v = r:Next()
+    local v = step(r)
     if b == nil then
         if not a or a <= 0 then return 0 end
         return v % a
     end
     return a + v % (b - a + 1)
 end
-function RNGMethods.RandomFloat(r) return r:Next() / 4294967296 end
+function RNGMethods.RandomFloat(r) return step(r) * 2.3283061589829401e-10 end
 function RNGMethods.PhantomInt(r, a) local s = r.seed; local v = r:RandomInt(a); r.seed = s; return v end
 function RNGMethods.PhantomFloat(r) local s = r.seed; local v = r:RandomFloat(); r.seed = s; return v end
+local ffi = require("ffi")
+ffi.cdef("typedef struct { uint32_t seed, s1, s2, s3; } NativeRNG;")
+-- a native copy of a Lua RNG for a call into the game, and the state copied back afterwards
+function P.rng_native(r)
+    local c = ffi.new("NativeRNG[1]")
+    c[0].seed = r.seed; c[0].s1 = r.sh[1]; c[0].s2 = r.sh[2]; c[0].s3 = r.sh[3]
+    return c
+end
+function P.rng_sync(r, c) r.seed = c[0].seed end
 RNG = setmetatable({}, {
     __call = function(_, seed, shift)
-        local r = setmetatable({ seed = 1 }, rng_mt)
+        local r = setmetatable({ seed = 1, sh = { 5, 9, 7 } }, rng_mt)
         r:SetSeed(seed or (P.api.random() % 4294967296), shift)
         return r
     end,

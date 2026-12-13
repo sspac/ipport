@@ -28,7 +28,12 @@ for x in fld:
         anch[x['cls']][int(x['pc_off'], 16)] = (int(x['ios_off'], 16), x['confidence'])
 
 
-def ios_of(cls, pc):
+# the byte at 0x1710 is set by PlayExtraAnimation (0x514fd4) when an extra animation starts: IsExtraAnimationFinished would be
+# its inverse, which the map does not say, so it is not guessed
+GUESS_DENY = {('EntityPlayer', 'IsExtraAnimationFinished')}
+
+
+def ios_of(cls, pc, name=None):
     a = anch.get(cls, {})
     if pc in a: return a[pc][0], a[pc][1]
     if cls != 'Entity' and cls.startswith('Entity') and pc < 0x360 and pc in anch['Entity']: return anch['Entity'][pc][0], anch['Entity'][pc][1]
@@ -45,6 +50,10 @@ def ios_of(cls, pc):
     if hi: cands.add(pc + a[hi[0]][0] - hi[0])
     live = [o for o in cands if o in widths.get(cls, {})]
     if len(live) == 1: return live[0], 'code-checked'
+    # no evidence either way: the delta of the nearest anchor (a guess, flagged as such; the width check still applies)
+    if a and cls != 'Entity' and (cls, name) not in GUESS_DENY:
+        near = min(a, key=lambda k: abs(k - pc))
+        return pc + a[near][0] - near, 'guessed'
     return None, None
 
 
@@ -88,6 +97,7 @@ def kind(t):
     if t == 'void': return 'void'
     if t == 'Vector': return 'vec'
     if t == 'string': return 'str'
+    if t == 'RNG': return 'rng'
     if t in ('DamageFlag', 'LaserOffset', 'WeaponType', 'ProjectilesMode', 'LinecheckMode', 'FamiliarVariant', 'EffectVariant'): return 'int'
     if t in ('Direction', 'Card', 'BabySubType', 'Entity', 'EntityPlayer', 'EntityNPC', 'EntityPickup', 'EntityFamiliar', 'EntityTear',
              'EntityBomb', 'EntityLaser', 'EntityKnife', 'EntityProjectile', 'EntityEffect'):
@@ -127,7 +137,7 @@ for x in api:
     if len(ov) != 1: skipped['acc'].append('%s:%s (overloads %d)' % (c, n, len(ov))); continue
     ret, args = ov[0]
     pc = int(m.group(1), 0)
-    off, conf = ios_of(c, pc)
+    off, conf = ios_of(c, pc, n)
     if off is None: skipped['acc'].append('%s:%s (no ios offset for pc +0x%x)' % (c, n, pc)); continue
     rk = kind(ret)
     ak = [kind(a[0]) for a in args]
@@ -188,10 +198,10 @@ for x in api:
     # (strcmp 0x900d58): PlayExtraAnimation 0x514fd4 passes x1 to it, AnimateCard/Pill/Trinket pass their name on to it
     STR_OK = {'PlayExtraAnimation', 'AnimateCard', 'AnimatePill', 'AnimateTrinket'}
     if n in STR_OK and c == 'EntityPlayer': ak = ['cstr' if k == 'str' else k for k in ak]
-    if rk not in ('void', 'int', 'float', 'bool', 'vec', 'ent') or any(k not in ('int', 'float', 'bool', 'vec', 'ent', 'cstr') for k in ak):
+    if rk not in ('void', 'int', 'float', 'bool', 'vec', 'ent') or any(k not in ('int', 'float', 'bool', 'vec', 'ent', 'cstr', 'rng') for k in ak):
         skipped['fn'].append('%s:%s (types %s %s)' % (c, n, ret, [a[0] for a in args])); continue
     addr = int(x['ios_image_offset'], 16)
-    ni = sum(1 for k in ak if k in ('int', 'bool', 'ent', 'cstr')); nf = sum(1 for k in ak if k == 'float') + 2 * sum(1 for k in ak if k == 'vec')
+    ni = sum(1 for k in ak if k in ('int', 'bool', 'ent', 'cstr', 'rng')); nf = sum(1 for k in ak if k == 'float') + 2 * sum(1 for k in ak if k == 'vec')
     ints, flts = arg_regs(addr)
     want_i = list(range(1, ni + 1)); want_f = list(range(0, nf))
     # every argument register must be read, and no register past the expected ones
@@ -202,11 +212,11 @@ for x in api:
         # the registers the code really reads decide the call; unknown extra native arguments are passed as 0
         if nv and not flts and len(ints) >= (ni + nv): vptr = True; ni += nv; nf -= 2 * nv
         pad_i = max(0, (max(ints) if ints else 0) - ni); pad_f = max(0, (max(flts) + 1 if flts else 0) - nf)
-    CK = {'int': 'int', 'bool': 'int', 'float': 'float', 'ent': 'void *', 'cstr': 'const char *'}
+    CK = {'int': 'int', 'bool': 'int', 'float': 'float', 'ent': 'void *', 'cstr': 'const char *', 'rng': 'void *'}
     ct = {'void': 'void', 'int': 'int', 'float': 'float', 'bool': 'int', 'vec': 'struct Vector', 'ent': 'void *'}[rk] + ' (*)(void *'
     for k in ak: ct += ', ' + ('void *' if (k == 'vec' and vptr) else 'float, float' if k == 'vec' else CK[k])
     ct += ', int' * pad_i + ', float' * pad_f + ')'
-    code = {'cstr': 's', 'int': 'i', 'bool': 'b', 'float': 'f', 'vec': 'p' if vptr else 'v', 'ent': 'e'}
+    code = {'rng': 'r', 'cstr': 's', 'int': 'i', 'bool': 'b', 'float': 'f', 'vec': 'p' if vptr else 'v', 'ent': 'e'}
     emit('F("%s", "%s", 0x%x, "%s", "%s", "%s", %s)' % (c, n, addr, ct, rk, ''.join(code[k] for k in ak) + 'z' * (pad_i + pad_f), x['callee_consistency'] and '"%s"' % x['callee_consistency'] or '""'))
     stats['functions'] += 1
 
@@ -280,18 +290,20 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
             if self == nil then return nil end
         end
         local a, n = { ... }, 0
-        local o, keep = {}, {}
+        local o, keep, rngs = {}, {}, {}
         for i = 1, #argk do
             local kd, v = argk:sub(i, i), a[i]
             if kd == "b" then n = n + 1; o[n] = (v and v ~= 0) and 1 or 0
             elseif kd == "v" then o[n + 1] = v and v.X or 0; o[n + 2] = v and v.Y or 0; n = n + 2
             elseif kd == "p" then n = n + 1; local t = ffi.new("struct Vector[1]"); t[0].X = v and v.X or 0; t[0].Y = v and v.Y or 0; keep[#keep + 1] = t; o[n] = t
+            elseif kd == "r" then n = n + 1; local c = P.rng_native(v); rngs[#rngs + 1] = { v, c }; o[n] = c
             elseif kd == "s" then n = n + 1; o[n] = tostring(v or "")
             elseif kd == "z" then n = n + 1; o[n] = 0
             elseif kd == "e" then n = n + 1; o[n] = v and ffi.cast("void *", v) or nil
             else n = n + 1; o[n] = v == nil and 0 or v end
         end
         local r = fn(self, unpack(o, 1, n))
+        for _, p in ipairs(rngs) do P.rng_sync(p[1], p[2]) end
         if ret == "bool" then return r ~= 0 end
         if ret == "void" then return end
         if ret == "vec" then return Vector(r.X, r.Y) end

@@ -68,18 +68,20 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
             if self == nil then return nil end
         end
         local a, n = { ... }, 0
-        local o, keep = {}, {}
+        local o, keep, rngs = {}, {}, {}
         for i = 1, #argk do
             local kd, v = argk:sub(i, i), a[i]
             if kd == "b" then n = n + 1; o[n] = (v and v ~= 0) and 1 or 0
             elseif kd == "v" then o[n + 1] = v and v.X or 0; o[n + 2] = v and v.Y or 0; n = n + 2
             elseif kd == "p" then n = n + 1; local t = ffi.new("struct Vector[1]"); t[0].X = v and v.X or 0; t[0].Y = v and v.Y or 0; keep[#keep + 1] = t; o[n] = t
+            elseif kd == "r" then n = n + 1; local c = P.rng_native(v); rngs[#rngs + 1] = { v, c }; o[n] = c
             elseif kd == "s" then n = n + 1; o[n] = tostring(v or "")
             elseif kd == "z" then n = n + 1; o[n] = 0
             elseif kd == "e" then n = n + 1; o[n] = v and ffi.cast("void *", v) or nil
             else n = n + 1; o[n] = v == nil and 0 or v end
         end
         local r = fn(self, unpack(o, 1, n))
+        for _, p in ipairs(rngs) do P.rng_sync(p[1], p[2]) end
         if ret == "bool" then return r ~= 0 end
         if ret == "void" then return end
         if ret == "vec" then return Vector(r.X, r.Y) end
@@ -143,15 +145,18 @@ A("EntityFamiliar", "AddKeys", 0xd94, "i32", "add", "exact")
 A("EntityKnife", "GetKnifeDistance", 0x434, "f32", "get", "interpolated")
 A("EntityKnife", "GetKnifeVelocity", 0x438, "f32", "get", "interpolated")
 A("EntityKnife", "IsFlying", 0x454, "u8", "get", "exact")
+A("EntityKnife", "SetPathFollowSpeed", 0x4b8, "f32", "set", "guessed")
 A("EntityLaser", "IsCircleLaser", 0x40, "i32", "get", "exact")
 A("EntityLaser", "IsSampleLaser", 0x44d, "u8", "get", "exact")
 A("EntityLaser", "SetBlackHpDropChance", 0x53c, "f32", "set", "adjacent")
 A("EntityLaser", "SetHomingType", 0x4fc, "i32", "set", "interpolated")
 A("EntityLaser", "SetMaxDistance", 0x4f8, "f32", "set", "exact")
+A("EntityLaser", "SetMultidimensionalTouched", 0x548, "u8", "set", "guessed")
 A("EntityLaser", "SetOneHit", 0x561, "u8", "set", "exact")
 A("EntityLaser", "SetTimeout", 0x448, "i32", "set", "exact")
 A("EntityPlayer", "AddControlsCooldown", 0x404, "i32", "add", "exact")
 A("EntityPlayer", "AreOpposingShootDirectionsPressed", 0x1a0c, "u8", "get", "exact")
+A("EntityPlayer", "CanShoot", 0x1c91, "u8", "get", "guessed")
 A("EntityPlayer", "CanTurnHead", 0x16b4, "u8", "get", "interpolated")
 A("EntityPlayer", "GetBabySkin", 0x20e8, "i32", "get", "exact")
 A("EntityPlayer", "GetBoneHearts", 0x2450, "i32", "get", "exact")
@@ -162,11 +167,14 @@ A("EntityPlayer", "GetItemState", 0x19d4, "i32", "get", "interpolated")
 A("EntityPlayer", "GetJarFlies", 0x16d0, "i32", "get", "interpolated")
 A("EntityPlayer", "GetJarHearts", 0x16cc, "i32", "get", "interpolated")
 A("EntityPlayer", "GetLastActionTriggers", 0x16f0, "i32", "get", "interpolated")
+A("EntityPlayer", "GetLastDamageFlags", 0x1a78, "i32", "get", "guessed")
 A("EntityPlayer", "GetMovementDirection", 0x19f8, "i32", "get", "interpolated")
 A("EntityPlayer", "GetNumBlueFlies", 0x16e4, "i32", "get", "interpolated")
 A("EntityPlayer", "GetNumBlueSpiders", 0x16e8, "i32", "get", "exact")
 A("EntityPlayer", "GetSmoothBodyRotation", 0x20e0, "f32", "get", "exact")
 A("EntityPlayer", "GetTearPoisonDamage", 0x1960, "f32", "get", "exact")
+A("EntityPlayer", "GetTearRangeModifier", 0x18fc, "i32", "get", "guessed")
+A("EntityPlayer", "GetTotalDamageTaken", 0x1a84, "i32", "get", "guessed")
 A("EntityPlayer", "HasFullHeartsAndSoulHearts", 0x16c4, "i32", "get", "exact")
 A("EntityPlayer", "HasGoldenBomb", 0x16d9, "u8", "get", "exact")
 A("EntityPlayer", "HasGoldenKey", 0x16d8, "u8", "get", "interpolated")
@@ -316,6 +324,7 @@ F("Level", "InitializeDevilAngelRoom", 0x6dc660, "void (*)(void *, int, int)", "
 F("Level", "IsNextStageAvailable", 0x6d47a0, "int (*)(void *)", "bool", "", "3/4")
 F("Level", "IsPreAscent", 0x6dd4f8, "int (*)(void *)", "bool", "", "0/0")
 F("Level", "MakeRedRoomDoor", 0x6d23d0, "int (*)(void *, int, int)", "bool", "ii", "13/13")
+F("Level", "QueryRoomTypeIndex", 0x6dc2b0, "int (*)(void *, int, int, void *, int)", "int", "ibrb", "3/3")
 F("Level", "RemoveCompassEffect", 0x6dcf5c, "void (*)(void *)", "void", "", "3/4")
 F("Level", "SetNextStage", 0x6dab28, "void (*)(void *)", "void", "", "0/3")
 F("Level", "ShowMap", 0x6dcd7c, "void (*)(void *)", "void", "", "1/1")
