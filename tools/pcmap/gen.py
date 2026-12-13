@@ -37,7 +37,14 @@ def ios_of(cls, pc):
     if lo and hi:
         l, h = lo[-1], hi[0]
         dl, dh = a[l][0] - l, a[h][0] - h
-        if dl == dh and pc - l <= 0x300 and h - pc <= 0x300: return pc + dl, 'bracketed'
+        if dl == dh: return pc + dl, 'bracketed'
+    # outside a bracket with equal deltas: try the delta of the nearest anchor on each side; the caller keeps a candidate only
+    # when the code of the image really accesses that offset (IMAGE-STRUCTS.md), and only when exactly one candidate does
+    cands = set()
+    if lo: cands.add(pc + a[lo[-1]][0] - lo[-1])
+    if hi: cands.add(pc + a[hi[0]][0] - hi[0])
+    live = [o for o in cands if o in widths.get(cls, {})]
+    if len(live) == 1: return live[0], 'code-checked'
     return None, None
 
 
