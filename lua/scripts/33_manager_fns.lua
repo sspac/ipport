@@ -171,3 +171,12 @@ do
     function game:GetDarknessModifier() local p = at(0x1af36c, "float *"); return p ~= nil and p[0] or 0 end
     function game:GetTargetDarkness() local p = at(0x1af370, "int32_t *"); return p ~= nil and p[0] or 0 end
 end
+
+-- Entity:GetDropRNG: the RNG object at entity + 0x3d8 (PC +0x334 -> iOS +0x3d8, exact in the PC<->iOS map; the image seeds an
+-- RNG there from seven constructors). It is the live object, so a mod's SetSeed/Next change the game's own drop sequence.
+do
+    local Entity = P.classes.Entity
+    if Entity ~= nil then
+        Entity.methods.GetDropRNG = function(self) return P.rng_live(ffi.cast("uint8_t *", self) + 0x3d8) end
+    end
+end

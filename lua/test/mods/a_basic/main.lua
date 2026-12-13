@@ -318,6 +318,9 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
         check(table.concat(used, ",") == "item105,card1,pill2", "USE_* " .. table.concat(used, ","))
         check(npc_renders >= 7 and collided == 1, "NPC_RENDER / NPC_COLLISION " .. npc_renders .. " " .. collided)
         check(prio[1] == "early" and prio[2] == "late", "priority order")
+        -- the game's own RNG, bit for bit (hand-computed from 0x76f970 for seed 1, shift index 35)
+        local rr = RNG(); rr:SetSeed(1, 35)
+        check(rr:Next() == 517 and rr:Next() == 270405 and rr:Next() == 135692889, "RNG sequence differs from the game's")
         if #errors == 0 then Isaac.DebugString("[a_basic-test] OK")
         else Isaac.DebugString("[a_basic-test] FAILED: " .. table.concat(errors, "; ")) end
     end

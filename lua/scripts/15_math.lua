@@ -241,6 +241,21 @@ function P.rng_native(r)
     return c
 end
 function P.rng_sync(r, c) r.seed = c[0].seed end
+-- an RNG that lives in the game's memory (Entity:GetDropRNG): the same methods, reading and writing the native object
+function P.rng_live(ptr)
+    local c = ffi.cast("NativeRNG *", ptr)
+    return setmetatable({}, {
+        __index = function(_, k)
+            if k == "seed" then return c[0].seed
+            elseif k == "sh" then return { c[0].s1, c[0].s2, c[0].s3 } end
+            return RNGMethods[k]
+        end,
+        __newindex = function(_, k, v)
+            if k == "seed" then c[0].seed = v
+            elseif k == "sh" then c[0].s1 = v[1]; c[0].s2 = v[2]; c[0].s3 = v[3] end
+        end,
+    })
+end
 RNG = setmetatable({}, {
     __call = function(_, seed, shift)
         local r = setmetatable({ seed = 1, sh = { 5, 9, 7 } }, rng_mt)
