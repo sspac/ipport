@@ -207,6 +207,8 @@ static void frame(void) {
     shim_lua_render();
 }
 
+unsigned long patched_off; unsigned patched_now;
+int shim_patch_word(unsigned long off, unsigned a, unsigned b, unsigned now) { patched_off = off; patched_now = now; return 1; }
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : ".";
     img = mmap(NULL, IMAGE_SIZE, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);

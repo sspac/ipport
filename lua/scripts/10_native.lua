@@ -55,6 +55,7 @@ struct PortApi {
     void (*screen_size)(float *);
     int (*challenge_total)(void);
     void (*set_controls)(int, int);
+    int (*patch_word)(unsigned long, unsigned, unsigned, unsigned);
 };
 ]]
 

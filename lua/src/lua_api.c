@@ -336,7 +336,12 @@ struct PortApi {
     void (*screen_size)(float *);
     int (*challenge_total)(void);
     void (*set_controls)(int, int);
+    int (*patch_word)(unsigned long, unsigned, unsigned, unsigned);
 };
+
+/* one instruction of the image, written the way the layer's other runtime patches are (loader.c: the word must be one of the two expected) */
+int shim_patch_word(unsigned long off, unsigned was_a, unsigned was_b, unsigned now);
+static int api_patch_word(unsigned long off, unsigned was_a, unsigned was_b, unsigned now) { return shim_patch_word(off, was_a, was_b, now); }
 
 static const struct PortApi API = {
     api_game, api_manager, api_room, api_player_count, api_player_at, api_entity_count, api_entity_at,
@@ -347,7 +352,7 @@ static const struct PortApi API = {
     api_sprite_new, api_sprite_load, api_sprite_play, api_sprite_set_frame, api_sprite_update,
     api_sprite_render, api_sprite_replace, api_sprite_graphics, api_world_to_screen,
     api_grid_index, api_grid_collision, api_grid_spawn, api_set_wants, api_key_state, api_base, api_continued, api_pointer, api_screen_size,
-    luaport_challenge_total, luaport_set_controls,
+    luaport_challenge_total, luaport_set_controls, api_patch_word,
 };
 
 const void *luaport_api(void) { return &API; }
