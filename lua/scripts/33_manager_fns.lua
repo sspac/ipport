@@ -61,3 +61,77 @@ function hud:SetVisible(visible)
     else P.log("HUD:SetVisible: the call at 0x88ea90 is not what was expected, nothing changed") end
 end
 function hud:IsVisible() return hud_visible end
+
+-- MusicManager. The manager at manager + 0x55a60 holds two tracks of 0x1e0 bytes (the current one is the index at +0, the
+-- layer bitmask a qword at track + 0x1c8; measured in 0x76175c EnableLayer, 0x7616cc, 0x761718):
+--   0x7613dc Music::Play(this, id, s0 volume)   (0x7613c0 is the port's wrapper that loads the option volume into s0)
+--   0x7616cc (this, id, s0 target volume, s1 rate): Play at volume 0, then track + 0x1d4 = 0, +0x1d8 = target, +0x1dc = rate
+--   0x761718 (this, s0 rate): track + 0x1d8 = 0 (target), +0x1dc = rate, this + 0x3cc = 0   -> Fadeout
+local MGR_MUSIC = 0x55a60
+local TRACK_SIZE = 0x1e0
+local music = P.api_objs.MusicManager
+local function music_mgr() local m = api.manager(); return m ~= nil and ffi.cast("uint8_t *", m) + MGR_MUSIC or nil end
+local function track(m) return m + tonumber(ffi.cast("int32_t *", m)[0]) * TRACK_SIZE end
+
+local play_plain = music.Play
+function music:Play(id, volume)
+    local m = music_mgr()
+    if m == nil or type(id) ~= "number" then return end
+    if type(volume) == "number" then P.fn(0x7613dc, "void (*)(void *, int, float)")(m, id, volume)
+    else play_plain(self, id) end
+end
+function music:Fadein(id, volume, rate)
+    local m = music_mgr()
+    if m ~= nil and type(id) == "number" then P.fn(0x7616cc, "void (*)(void *, int, float, float)")(m, id, volume or 1, rate or 0.08) end
+end
+function music:Fadeout(rate)
+    local m = music_mgr()
+    if m ~= nil then P.fn(0x761718, "void (*)(void *, float)")(m, rate or 0.08) end
+end
+function music:EnableLayer(layer)
+    local m = music_mgr()
+    if m ~= nil then P.fn(0x76175c, "void (*)(void *, int, int)")(m, layer or 0, 0) end
+end
+function music:DisableLayer(layer)
+    local m = music_mgr(); if m == nil then return end
+    local mask = ffi.cast("uint64_t *", track(m) + 0x1c8)
+    mask[0] = bit.band(mask[0], bit.bnot(bit.lshift(1ULL, layer or 0)))
+end
+function music:IsLayerEnabled(layer)
+    local m = music_mgr(); if m == nil then return false end
+    return bit.band(ffi.cast("uint64_t *", track(m) + 0x1c8)[0], bit.lshift(1ULL, layer or 0)) ~= 0ULL
+end
+
+-- GridEntityDoor methods, on the door object itself (`this` = the door: 0x726268 and 0x7262ac read the state at +0x10 and
+-- the door flags at +0x318, 0x723490 reads the direction at +0x1ac; addresses from the PC<->iOS map, tools/pcmap).
+--   0x726268 Bar (this)                    0x7262ac Open (this)                 0x723328 Close (this, w1 force)
+--   0x7257d0 CanBlowOpen (this) -> bool     0x723490 SpawnDust (this)
+--   0x72515c TryBlowOpen (this, w1 fromExplosion, x2 source Entity or null: the code tests cbz x2 and reads its Type/Variant)
+--   0x7259d4 TryUnlock (this, x1 player, w2 force)       0x726448 SetRoomTypes (this, w1 current, w2 target)
+local GRID = P.api_objs.GridEntity
+local function door_of(self)
+    local g = rawget(self, "_p")
+    if g == nil or ffi.cast("int32_t *", g + 0x08)[0] ~= 16 then return nil end
+    return g
+end
+local function door_fn(name, addr, ctype, conv)
+    GRID[name] = function(self, ...)
+        local d = door_of(self); if d == nil then return nil end
+        local f = P.fn(addr, ctype)
+        return conv(f, d, ...)
+    end
+end
+local function ptr(e) return e ~= nil and ffi.cast("void *", e) or nil end
+door_fn("Bar", 0x726268, "void (*)(void *)", function(f, d) f(d) end)
+door_fn("Open", 0x7262ac, "void (*)(void *)", function(f, d) f(d) end)
+door_fn("Close", 0x723328, "void (*)(void *, int)", function(f, d, force) f(d, force and 1 or 0) end)
+door_fn("CanBlowOpen", 0x7257d0, "int (*)(void *)", function(f, d) return f(d) ~= 0 end)
+door_fn("SpawnDust", 0x723490, "void (*)(void *)", function(f, d) f(d) end)
+door_fn("TryBlowOpen", 0x72515c, "void (*)(void *, int, void *)", function(f, d, from_explosion, source)
+    f(d, from_explosion and 1 or 0, ptr(source))     -- the return register is not measured: the result is not reported
+end)
+door_fn("TryUnlock", 0x7259d4, "void (*)(void *, void *, int)", function(f, d, player, force)
+    if player == nil then return end
+    f(d, ptr(player), force and 1 or 0)
+end)
+door_fn("SetRoomTypes", 0x726448, "void (*)(void *, int, int)", function(f, d, cur, target) f(d, cur or 0, target or 0) end)
