@@ -188,7 +188,7 @@ D = open(os.path.join(ROOT, 'work', 'isaac.arm64'), 'rb').read()
 md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM); md.detail = True
 
 
-def arg_regs(addr):
+def arg_regs(addr, first=1):
     """registers x1..x7 / s0..s7 read before being written, before the first call, in the first 80 instructions"""
     wr, rd = set(), set()
     n = 0
@@ -207,7 +207,7 @@ def arg_regs(addr):
                     if r:
                         nm = ins.reg_name(r)
                         if nm not in wr: rd.add(nm)
-    ints = sorted(int(r[1:]) for r in rd if r[0] in 'xw' and r[1:].isdigit() and 1 <= int(r[1:]) <= 7)
+    ints = sorted(int(r[1:]) for r in rd if r[0] in 'xw' and r[1:].isdigit() and first <= int(r[1:]) <= 7)
     flts = sorted(int(r[1:]) for r in rd if r[0] == 's' and r[1:].isdigit() and int(r[1:]) <= 7)
     return ints, flts
 
@@ -219,6 +219,9 @@ for x in api:
     ov = sig.get((c, n), [])
     if len(ov) != 1: skipped['fn'].append('%s:%s (overloads %d)' % (c, n, len(ov))); continue
     ret, args = ov[0]
+    if (c, n) in (('EntityLaser', 'ShootAngle'),): skipped['fn'].append('%s:%s (0x7dbd88 is the laser initialiser, it takes the object in x0)' % (c, n)); continue
+    static = ret.startswith('static ')
+    if static: ret = ret[len('static '):]
     rk, ak = kind(ret), [kind(a[0]) for a in args]
     # string arguments: only where the code was read and the string goes straight to Sprite::Play 0x89e82c, a const char *
     # (strcmp 0x900d58): PlayExtraAnimation 0x514fd4 passes x1 to it, AnimateCard/Pill/Trinket pass their name on to it
@@ -227,23 +230,35 @@ for x in api:
     if rk not in ('void', 'int', 'float', 'bool', 'vec', 'ent') or any(k not in ('int', 'float', 'bool', 'vec', 'ent', 'cstr', 'rng') for k in ak):
         skipped['fn'].append('%s:%s (types %s %s)' % (c, n, ret, [a[0] for a in args])); continue
     addr = int(x['ios_image_offset'], 16)
-    ni = sum(1 for k in ak if k in ('int', 'bool', 'ent', 'cstr', 'rng')); nf = sum(1 for k in ak if k == 'float') + 2 * sum(1 for k in ak if k == 'vec')
-    ints, flts = arg_regs(addr)
-    want_i = list(range(1, ni + 1)); want_f = list(range(0, nf))
-    # every argument register must be read, and no register past the expected ones
-    pad_i = pad_f = 0; vptr = False
-    if any(i not in ints for i in want_i) or any(i not in flts for i in want_f) or any(i > ni for i in ints) or any(i >= nf for i in flts):
-        nv = sum(1 for k in ak if k == 'vec')
-        if rk == 'vec': skipped['fn'].append('%s:%s (returns Vector, registers differ)' % (c, n)); continue
-        # the registers the code really reads decide the call; unknown extra native arguments are passed as 0
-        if nv and not flts and len(ints) >= (ni + nv): vptr = True; ni += nv; nf -= 2 * nv
+    ni0 = sum(1 for k in ak if k in ('int', 'bool', 'ent', 'cstr', 'rng')); nf0 = sum(1 for k in ak if k == 'float')
+    vidx = [i for i, k in enumerate(ak) if k == 'vec']
+    ints, flts = arg_regs(addr, 0 if static else 1)
+    base = 0 if static else 1
+    # each Vector argument is either two floats (s registers) or a pointer to a Vector (x register): take the assignment that
+    # accounts for exactly the registers the code reads at entry
+    import itertools
+    pflags = None
+    for combo in itertools.product([False, True], repeat=len(vidx)):
+        npz = sum(combo); ni = ni0 + npz; nf = nf0 + 2 * (len(vidx) - npz)
+        if ints == list(range(base, ni + base)) and flts == list(range(0, nf)): pflags = combo; break
+    pad_i = pad_f = 0
+    if pflags is None:
+        # no exact fit: the registers the code really reads decide the call; extra native arguments are passed as 0
+        pflags = tuple(False for _ in vidx)
+        nv = len(vidx); ni = ni0; nf = nf0 + 2 * nv
+        if nv and not flts and len(ints) >= (ni0 + nv): pflags = tuple(True for _ in vidx); ni = ni0 + nv; nf = nf0
+        want_i = list(range(1, ni + 1)); want_f = list(range(0, nf))
         pad_i = max(0, (max(ints) if ints else 0) - ni); pad_f = max(0, (max(flts) + 1 if flts else 0) - nf)
+    vp = dict(zip(vidx, pflags))
     CK = {'int': 'int', 'bool': 'int', 'float': 'float', 'ent': 'void *', 'cstr': 'const char *', 'rng': 'void *'}
-    ct = {'void': 'void', 'int': 'int', 'float': 'float', 'bool': 'int', 'vec': 'struct Vector', 'ent': 'void *'}[rk] + ' (*)(void *'
-    for k in ak: ct += ', ' + ('void *' if (k == 'vec' and vptr) else 'float, float' if k == 'vec' else CK[k])
+    ct = {'void': 'void', 'int': 'int', 'float': 'float', 'bool': 'int', 'vec': 'struct Vector', 'ent': 'void *'}[rk] + (' (*)(' if static else ' (*)(void *')
+    first_arg = [True]
+    for i, k in enumerate(ak): ct += (', ' if not (static and i == 0) else '') + ('void *' if (k == 'vec' and vp[i]) else 'float, float' if k == 'vec' else CK[k])
     ct += ', int' * pad_i + ', float' * pad_f + ')'
-    code = {'rng': 'r', 'cstr': 's', 'int': 'i', 'bool': 'b', 'float': 'f', 'vec': 'p' if vptr else 'v', 'ent': 'e'}
-    emit('F("%s", "%s", 0x%x, "%s", "%s", "%s", %s)' % (c, n, addr, ct, rk, ''.join(code[k] for k in ak) + 'z' * (pad_i + pad_f), x['callee_consistency'] and '"%s"' % x['callee_consistency'] or '""'))
+    if static and not ak: ct = ct.replace('(*)(', '(*)(void', 1)
+    code = {'rng': 'r', 'cstr': 's', 'int': 'i', 'bool': 'b', 'float': 'f', 'ent': 'e'}
+    argcode = ''.join(('p' if vp[i] else 'v') if k == 'vec' else code[k] for i, k in enumerate(ak))
+    emit('F("%s", "%s", 0x%x, "%s", "%s", "%s", %s, %s)' % (c, n, addr, ct, rk, argcode + 'z' * (pad_i + pad_f), x['callee_consistency'] and '"%s"' % x['callee_consistency'] or '""', 'true' if static else 'false'))
     stats['functions'] += 1
 
 hdr = '''-- ipport lua layer: generated by tools/pcmap/gen.py from the PC<->iOS map (tools/pcmap/*.tsv). DO NOT EDIT BY HAND.
@@ -321,7 +336,7 @@ local function A(c, name, off, t, how, conf)
     end
 end
 
-local function F(c, name, addr, ctype, ret, argk, consistency)
+local function F(c, name, addr, ctype, ret, argk, consistency, static)
     local k = cls(c); if k == nil then return end
     if rawget(k.methods, name) ~= nil then return end
     local fn
@@ -334,6 +349,7 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
             if self == nil then return nil end
         end
         local a, n = { ... }, 0
+        if static then a = { self, ... } end
         local o, keep, rngs = {}, {}, {}
         for i = 1, #argk do
             local kd, v = argk:sub(i, i), a[i]
@@ -346,7 +362,8 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
             elseif kd == "e" then n = n + 1; o[n] = v and ffi.cast("void *", v) or nil
             else n = n + 1; o[n] = v == nil and 0 or v end
         end
-        local r = fn(self, unpack(o, 1, n))
+        local r
+        if static then r = fn(unpack(o, 1, n)) else r = fn(self, unpack(o, 1, n)) end
         for _, p in ipairs(rngs) do P.rng_sync(p[1], p[2]) end
         if ret == "bool" then return r ~= 0 end
         if ret == "void" then return end
