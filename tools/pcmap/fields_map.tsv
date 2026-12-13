@@ -1,0 +1,636 @@
+cls	name	kind	pc_off	ios_off	confidence	votes	writable	doc	type
+ActiveItemDesc	Item	property	0x0		unknown	0	True		
+ActiveItemDesc	Charge	property	0x4		unknown	0	True		
+ActiveItemDesc	BatteryCharge	property	0x8		unknown	0	True		
+ActiveItemDesc	SubCharge	property	0xc		unknown	0	True		
+ActiveItemDesc	TimedRechargeCooldown	property	0x10		unknown	0	True		
+ActiveItemDesc	PartialCharge	property	0x14		unknown	0	True		
+ActiveItemDesc	VarData	property	0x18		unknown	0	True		
+Card	ID	property	0x0		unknown	0	True		
+Card	AchievementID	property	0x4		unknown	0	True		
+Card	Name	property	0x8		unknown	0	True		
+Card	Description	property	0x20		unknown	0	True		
+Card	HudAnim	property	0x38		unknown	0	True		
+Card	GreedModeAllowed	property	0x50		unknown	0	True		
+Card	PickupSubtype	property	0x54		unknown	0	True		
+Card	CardType	property	0x58		unknown	0	True		
+Card	AnnouncerVoice	property	0x5c		unknown	0	True		
+Card	AnnouncerDelay	property	0x60		unknown	0	True		
+Card	MimicCharge	property	0x64		unknown	0	True		
+Costume	Type	property	0x0		unknown	0	True		
+Costume	ID	property	0x0		unknown	0	True		
+Costume	ID	property	0x4		unknown	0	True		
+Costume	Anm2Path	property	0x4		unknown	0	True		
+Costume	Name	property	0x8		unknown	0	True		
+Costume	Priority	property	0x1c		unknown	0	True		
+Costume	Description	property	0x20		unknown	0	True		
+Costume	HasOverlay	property	0x20		unknown	0	True		
+Costume	IsFlying	property	0x21		unknown	0	True		
+Costume	HasSkinAlt	property	0x22		unknown	0	True		
+Costume	SkinColor	property	0x24		unknown	0	True		
+Costume	OverwriteColor	property	0x28		unknown	0	True		
+Costume	GfxFileName	property	0x38		unknown	0	True		
+Costume	AchievementID	property	0x50		unknown	0	True		
+Costume	CacheFlags	property	0x54		unknown	0	True		
+Costume	AddMaxHearts	property	0x58		unknown	0	True		
+Costume	AddHearts	property	0x5c		unknown	0	True		
+Costume	AddSoulHearts	property	0x60		unknown	0	True		
+Costume	AddBlackHearts	property	0x64		unknown	0	True		
+Costume	AddBombs	property	0x68		unknown	0	True		
+Costume	AddKeys	property	0x6c		unknown	0	True		
+Costume	AddCoins	property	0x70		unknown	0	True		
+Costume	MaxCharges	property	0x74		unknown	0	True		
+Costume	MaxCooldown	property	0x78		unknown	0	True		
+Costume	DevilPrice	property	0x7c		unknown	0	True		
+Costume	Special	property	0xb0		unknown	0	True		
+Entity	Type	property	0x0	0x0	exact	103	True		const EntityType
+Entity	Variant	property	0x4	0x4	interpolated	1.5	True		integer
+Entity	SpawnerType	property	0x8	0x8	exact	7	True		EntityType
+Entity	SpawnerVariant	property	0xc	0x10	exact	5	True		integer
+Entity	Position	property	0x10		unknown	0	True		Vector
+Entity	HasMortalDamage	accessor	0x14		unknown	0		( )	
+Entity	Index	accessor	0x20	0x30	exact	41			
+Entity	Type	accessor	0x28	0x38	exact	232			
+Entity	Variant	accessor	0x2c	0x3c	exact	166			
+Entity	SubType	accessor	0x30	0x40	exact	76			
+Entity	SpawnerType	accessor	0x34	0x44	exact	3			
+Entity	SpawnerVariant	accessor	0x38		unknown	0			
+Entity	GetSprite	accessor	0x3c		unknown	0		( )	
+Entity	SpriteOffset	accessor	0xd0		unknown	0			
+Entity	SpriteScale	accessor	0xd8	0x12c	exact	2			
+Entity	SpriteRotation	accessor	0xe0		unknown	0			
+Entity	GetColor	accessor	0xe4	0x138	exact	13		( )	
+Entity	FlipX	accessor	0x13c	0x190	exact	4			
+Entity	AddEntityFlags	accessor	0x160	0x1b8	exact	55		( integer Flags)	
+Entity	GetEntityFlags	accessor	0x160	0x1b8	exact	55		( )	
+Entity	IsVisible	accessor	0x169	0x1c1	exact	31.0		( )	
+Entity	Visible	accessor	0x169	0x1c1	exact	31.0			
+Entity	Exists	accessor	0x16a	0x1c2	exact	15.5		( )	
+Entity	Die	accessor	0x16b	0x1c3	exact	98		( )	
+Entity	GridCollisionClass	accessor	0x17c	0x1e0	exact	60			
+Entity	EntityCollisionClass	accessor	0x180	0x1e4	exact	38			
+Entity	CollidesWithGrid	accessor	0x188	0x1ec	exact	8.0		( )	
+Entity	SplatColor	accessor	0x1dc	0x24c	interpolated	0.5			
+Entity	SpawnGridIndex	accessor	0x284		unknown	0			
+Entity	GetBossID	accessor	0x288	0x300	exact	47		( )	
+Entity	TargetPosition	accessor	0x28c		unknown	0			
+Entity	Position	accessor	0x294	0x310	exact	5			
+Entity	PositionOffset	accessor	0x2a4	0x320	interpolated	1.0			
+Entity	RenderZOffset	accessor	0x2ac	0x328	exact	4			
+Entity	DepthOffset	accessor	0x2b0	0x32c	exact	4.0			
+Entity	Friction	property	0x2c4	0x340	exact	8.0	True		float
+Entity	MultiplyFriction	accessor	0x2c4	0x340	exact	8.0		( float Value)	
+Entity	SizeMulti	accessor	0x2cc	0x348	interpolated	2.5			
+Entity	Mass	accessor	0x2d4	0x350	exact	4.0			
+Entity	HasFullHealth	accessor	0x2d8	0x354	exact	4.0		( )	
+Entity	HitPoints	accessor	0x2d8	0x354	exact	4.0			
+Entity	MaxHitPoints	accessor	0x2dc	0x358	exact	4.0			
+Entity	CollisionDamage	accessor	0x2e0	0x35c	exact	14.5			
+Entity	IsInvincible	accessor	0x308	0x384	exact	13.0		( )	
+Entity	GetLastParent	accessor	0x314	0x390	exact	116		( )	
+Entity	Parent	accessor	0x314	0x390	exact	116			
+Entity	Child	accessor	0x318	0x398	exact	17			
+Entity	GetLastChild	accessor	0x318	0x398	exact	17		( )	
+Entity	Target	accessor	0x31c	0x3a0	exact	41			
+Entity	SpawnerEntity	accessor	0x320	0x3a8	exact	18			
+Entity	DropSeed	accessor	0x334	0x3d8	exact	2			
+Entity	GetDropRNG	accessor	0x334	0x3d8	exact	2		( )	
+Entity	InitSeed	accessor	0x344	0x3e8	exact	6			
+EntityBomb	SetExplosionCountdown	accessor	0x360		unknown	0		( integer Countdown)	
+EntityBomb	ExplosionDamage	accessor	0x368		unknown	0			
+EntityBomb	Flags	accessor	0x388		unknown	0			
+EntityBomb	IsFetus	accessor	0x398		unknown	0			
+EntityBomb	RadiusMultiplier	accessor	0x39c		unknown	0			
+EntityEffect	m_Height	property	0x360		unknown	0	True		float
+EntityEffect	FallingSpeed	accessor	0x364		unknown	0			
+EntityEffect	FallingAcceleration	accessor	0x368		unknown	0			
+EntityEffect	State	property	0x3a0		unknown	0	True		integer
+EntityEffect	MinRadius	property	0x3a4		unknown	0	True		float
+EntityEffect	MaxRadius	property	0x3a8		unknown	0	True		float
+EntityEffect	Timeout	property	0x3ac		unknown	0	True		integer
+EntityEffect	SetTimeout	accessor	0x3ac		unknown	0		( integer Timeout)	
+EntityEffect	LifeSpan	property	0x3b0		unknown	0	True		integer
+EntityEffect	IsFollowing	property	0x3b4	0x45c	exact	3	True		boolean
+EntityEffect	ParentOffset	property	0x3b8		unknown	0	True		Vector
+EntityEffect	DamageSource	property	0x3c0		unknown	0	True		integer
+EntityEffect	SetDamageSource	accessor	0x3c0		unknown	0		( EntityType DamageSource)	
+EntityEffect	Rotation	accessor	0x3c4		unknown	0			
+EntityEffect	Scale	accessor	0x3c8		unknown	0			
+EntityFamiliar	Player	accessor	0x360	0x400	exact	31			
+EntityFamiliar	FireCooldown	property	0xc9c	0xd60	exact	13	True		integer
+EntityFamiliar	HeadFrameDelay	property	0xca0	0xd64	exact	7	True		integer
+EntityFamiliar	MoveDirection	property	0xca4	0xd68	exact	2	True		Direction
+EntityFamiliar	ShootDirection	property	0xca8	0xd6c	exact	2	True		Direction
+EntityFamiliar	LastDirection	property	0xcac	0xd70	exact	3	True		Direction
+EntityFamiliar	OrbitAngleOffset	property	0xcb0	0xd74	interpolated	0.5	True		float
+EntityFamiliar	OrbitDistance	property	0xcb4	0xd78	interpolated	0.5	True		Vector
+EntityFamiliar	OrbitSpeed	property	0xcbc	0xd80	exact	4	True		
+EntityFamiliar	OrbitLayer	property	0xcc0	0xd84	exact	8	True		
+EntityFamiliar	IsFollower	property	0xcc4	0xd88	exact	4	True		
+EntityFamiliar	IsDelayed	property	0xcc5	0xd89	exact	3	True		
+EntityFamiliar	Coins	accessor	0xcc8	0xd8c	exact	4			
+EntityFamiliar	AddHearts	accessor	0xccc	0xd90	interpolated	0.5		( integer Hearts)	
+EntityFamiliar	Hearts	accessor	0xccc	0xd90	interpolated	0.5			
+EntityFamiliar	AddKeys	accessor	0xcd0	0xd94	exact	2		( integer Keys)	
+EntityFamiliar	Keys	accessor	0xcd0	0xd94	exact	2			
+EntityFamiliar	State	property	0xcd4	0xd98	exact	9	True		integer
+EntityFamiliar	RoomClearCount	property	0xcd8	0xd9c	interpolated	0.5	True		integer
+EntityKnife	TearFlags	accessor	0x360	0x400	exact	2			
+EntityKnife	Scale	property	0x380	0x420	exact	2	True		float
+EntityKnife	Rotation	accessor	0x388	0x428	exact	2			
+EntityKnife	RotationOffset	property	0x38c	0x42c	interpolated	0.5	True		float
+EntityKnife	RotationOffset	accessor	0x38c	0x42c	interpolated	0.5			
+EntityKnife	GetKnifeDistance	accessor	0x394	0x434	interpolated	0.5		( )	
+EntityKnife	GetKnifeVelocity	accessor	0x398	0x438	interpolated	0.5		( )	
+EntityKnife	MaxDistance	property	0x3ac	0x44c	interpolated	0.5	True		float
+EntityKnife	Charge	property	0x3b0	0x450	exact	2	True		float
+EntityKnife	IsFlying	accessor	0x3b4	0x454	exact	5		( )	
+EntityKnife	PathOffset	property	0x414		unknown	0	True		float
+EntityKnife	PathFollowSpeed	property	0x418		unknown	0	True		float
+EntityKnife	SetPathFollowSpeed	accessor	0x418		unknown	0		( float Speed)	
+EntityLaser	IsCircleLaser	accessor	0x30	0x40	exact	13		( )	
+EntityLaser	ParentOffset	property	0x360		unknown	0	True		Vector
+EntityLaser	StartAngleDegrees	property	0x368	0x408	adjacent	0	True		float
+EntityLaser	AngleDegrees	property	0x36c	0x40c	exact	4	True		float
+EntityLaser	LastAngleDegrees	property	0x370	0x410	interpolated	0.5	True		float
+EntityLaser	TearFlags	property	0x378	0x418	exact	4	True		integer
+EntityLaser	TearFlags	accessor	0x378	0x418	exact	4			
+EntityLaser	Timeout	property	0x3a8	0x448	exact	4	True		integer
+EntityLaser	SetTimeout	accessor	0x3a8	0x448	exact	4		( integer Value)	
+EntityLaser	FirstUpdate	property	0x3ac	0x44c	exact	8	True		boolean
+EntityLaser	SampleLaser	property	0x3ad	0x44d	exact	7	True		boolean
+EntityLaser	IsSampleLaser	accessor	0x3ad	0x44d	exact	7		( )	
+EntityLaser	Shrink	property	0x3ae	0x44e	interpolated	0.5	True		boolean
+EntityLaser	LaserLength	property	0x3b0	0x450	exact	2	True		float
+EntityLaser	HomingLaser	property	0x3b4		unknown	0	True		HomingLaser
+EntityLaser	GetSamples	accessor	0x3d0	0x478	exact	7		( )	
+EntityLaser	GetNonOptimizedSamples	accessor	0x3dc		unknown	0		( )	
+EntityLaser	CurveStrength	property	0x408		unknown	0	True		float
+EntityLaser	Radius	property	0x40c	0x4e4	adjacent	0	True		float
+EntityLaser	Radius	accessor	0x40c		unknown	0			
+EntityLaser	IsActiveRotating	property	0x410	0x4e8	exact	2	True		boolean
+EntityLaser	RotationDelay	property	0x414	0x4ec	interpolated	0.5	True		integer
+EntityLaser	RotationDegrees	property	0x418	0x4f0	interpolated	0.5	True		float
+EntityLaser	RotationSpd	property	0x41c	0x4f4	interpolated	0.5	True		float
+EntityLaser	MaxDistance	property	0x420	0x4f8	exact	5	True		float
+EntityLaser	SetMaxDistance	accessor	0x420	0x4f8	exact	5		( float Distance)	
+EntityLaser	HomingType	property	0x424	0x4fc	interpolated	0.5	True		LaserHomingType
+EntityLaser	SetHomingType	accessor	0x424	0x4fc	interpolated	0.5		( LaserHomingType Type)	
+EntityLaser	EndPoint	property	0x428	0x500	interpolated	0.5	True		Vector
+EntityLaser	GetEndPoint	accessor	0x428	0x500	interpolated	0.5		( )	
+EntityLaser	DisableFollowParent	property	0x434	0x50c	exact	4	True		boolean
+EntityLaser	BounceLaser	property	0x438	0x510	exact	4	True		Entity&
+EntityLaser	BlackHpDropChance	property	0x444	0x53c	adjacent	0	True		float
+EntityLaser	SetBlackHpDropChance	accessor	0x444		unknown	0		( float Chance)	
+EntityLaser	SetMultidimensionalTouched	accessor	0x450		unknown	0		( boolean Value)	
+EntityLaser	OneHit	property	0x465	0x561	exact	4	True		boolean
+EntityLaser	SetOneHit	accessor	0x465	0x561	exact	4		( boolean Value)	
+EntityLaser	GridHit	property	0x466	0x562	exact	4	True		boolean
+EntityNPC	StateFrame	property	0x360		unknown	0	True		integer
+EntityNPC	Pathfinder	property	0x364		unknown	0	True		PathFinder
+EntityNPC	State	property	0xab4	0xb70	exact	3	True		integer
+EntityNPC	ProjectileCooldown	property	0xaf0		unknown	0	True		integer
+EntityNPC	ProjectileDelay	property	0xaf4		unknown	0	True		integer
+EntityNPC	V1	property	0xb00	0xbe0	exact	2	True		Vector
+EntityNPC	V2	property	0xb08		unknown	0	True		Vector
+EntityNPC	I1	property	0xb10		unknown	0	True		integer
+EntityNPC	I2	property	0xb14		unknown	0	True		integer
+EntityNPC	EntityRef	accessor	0xb3c	0xc20	exact	3			
+EntityNPC	Scale	accessor	0xb88	0xcc4	exact	4			
+EntityNPC	IsChampion	accessor	0xbb3	0xd0f	exact	9		( )	
+EntityNPC	GetChampionColorIdx	accessor	0xbb4	0xd10	exact	10		( )	
+EntityNPC	GetBossColorIdx	accessor	0xbc8	0xd24	exact	4		( )	
+EntityNPC	GroupIdx	property	0xbcc		unknown	0	True		integer
+EntityPickup	GetCoinValue	accessor	0x2c	0x3c	exact	20		( )	
+EntityPickup	Charge	accessor	0x474	0x558	exact	3			
+EntityPickup	Touched	accessor	0x47c	0x560	exact	2			
+EntityPickup	IsShopItem	accessor	0x480	0x564	exact	6		( )	
+EntityPickup	Price	accessor	0x480	0x564	exact	6			
+EntityPickup	AutoUpdatePrice	accessor	0x484	0x568	exact	2			
+EntityPickup	ShopItemId	accessor	0x488	0x56c	exact	2			
+EntityPickup	Timeout	accessor	0x48c	0x570	exact	2			
+EntityPickup	Wait	accessor	0x490		unknown	0			
+EntityPickup	State	property	0x4d0	0x5b4	exact	3	True		integer
+EntityPlayer	IsP2Appearing	accessor	0x2c	0x3c	exact	37		( )	
+EntityPlayer	AnimatePitfallOut	accessor	0x354		unknown	0		( )	
+EntityPlayer	AreControlsEnabled	accessor	0x360	0x400	exact	8		( )	
+EntityPlayer	ControlsEnabled	accessor	0x360	0x400	exact	8			
+EntityPlayer	AddControlsCooldown	accessor	0x364	0x404	exact	5		( integer Cooldown)	
+EntityPlayer	ControlsCooldown	accessor	0x364	0x404	exact	5			
+EntityPlayer	SetShootingCooldown	accessor	0x368		unknown	0		( integer Cooldown)	
+EntityPlayer	HeadFrameDelay	property	0x1288	0x16b0	exact	2	True		integer
+EntityPlayer	CanTurnHead	accessor	0x128c	0x16b4	interpolated	0.5		( )	
+EntityPlayer	GetMaxHearts	accessor	0x1290	0x16b8	exact	7		( )	
+EntityPlayer	GetHearts	accessor	0x1294	0x16bc	exact	8		( )	
+EntityPlayer	GetEternalHearts	accessor	0x1298	0x16c0	exact	3		( )	
+EntityPlayer	GetSoulHearts	accessor	0x129c	0x16c4	exact	9		( )	
+EntityPlayer	HasFullHeartsAndSoulHearts	accessor	0x129c	0x16c4	exact	9		( )	
+EntityPlayer	GetBlackHearts	accessor	0x12a0	0x16c8	interpolated	0.5		( )	
+EntityPlayer	GetJarHearts	accessor	0x12a4	0x16cc	interpolated	0.5		( )	
+EntityPlayer	GetJarFlies	accessor	0x12a8	0x16d0	interpolated	0.5		( )	
+EntityPlayer	GetNumKeys	accessor	0x12ac	0x16d4	exact	4		( )	
+EntityPlayer	HasGoldenKey	accessor	0x12b0	0x16d8	interpolated	0.5		( )	
+EntityPlayer	HasGoldenBomb	accessor	0x12b1	0x16d9	exact	2		( )	
+EntityPlayer	GetNumBombs	accessor	0x12b4	0x16dc	exact	4		( )	
+EntityPlayer	GetNumCoins	accessor	0x12b8	0x16e0	exact	7		( )	
+EntityPlayer	GetNumBlueFlies	accessor	0x12bc	0x16e4	interpolated	0.5		( )	
+EntityPlayer	RemoveBlueFly	accessor	0x12bc	0x16e4	interpolated	0.5		( )	
+EntityPlayer	GetNumBlueSpiders	accessor	0x12c0	0x16e8	exact	3		( )	
+EntityPlayer	RemoveBlueSpider	accessor	0x12c0	0x16e8	exact	3		( )	
+EntityPlayer	ThrowBlueSpider	accessor	0x12c0	0x16e8	exact	3		( Vector Position, Vector Target )	
+EntityPlayer	GetLastActionTriggers	accessor	0x12c8	0x16f0	interpolated	0.5		( )	
+EntityPlayer	IsExtraAnimationFinished	accessor	0x12e8		unknown	0		( )	
+EntityPlayer	StopExtraAnimation	accessor	0x12e8		unknown	0		( )	
+EntityPlayer	GetDamageCooldown	accessor	0x1308	0x1734	exact	2		( )	
+EntityPlayer	ResetDamageCooldown	accessor	0x1308	0x1734	exact	2		( )	
+EntityPlayer	SetMinDamageCooldown	accessor	0x1308	0x1734	exact	2		( integer DamageCooldown)	
+EntityPlayer	GetPlayerType	accessor	0x130c	0x1738	exact	41		( )	
+EntityPlayer	GetName	accessor	0x1324		unknown	0		( )	
+EntityPlayer	GetTractorBeam	accessor	0x1378		unknown	0		( )	
+EntityPlayer	MaxFireDelay	property	0x13a8	0x1834	exact	2	True		integer
+EntityPlayer	ShotSpeed	property	0x13ac	0x1838	interpolated	0.5	True		float
+EntityPlayer	Damage	property	0x13b8	0x1844	exact	5	True		float
+EntityPlayer	TearHeight	property	0x13bc	0x1848	exact	2	True		float
+EntityPlayer	TearFallingSpeed	property	0x13c0	0x184c	exact	2	True		float
+EntityPlayer	TearFallingAcceleration	property	0x13c4	0x1850	interpolated	0.5	True		float
+EntityPlayer	TearRange	property	0x13c8	0x1854	exact	3	True		
+EntityPlayer	TearFlags	property	0x13d0		unknown	0	True		integer
+EntityPlayer	TearColor	property	0x13e0		unknown	0	True		KColor
+EntityPlayer	LaserColor	property	0x140c		unknown	0	True		KColor
+EntityPlayer	SpriteScale	accessor	0x1438	0x18c0	exact	2			
+EntityPlayer	GetEffects	accessor	0x1450	0x18d8	exact	2		( )	
+EntityPlayer	GetTearRangeModifier	accessor	0x1474		unknown	0		( )	
+EntityPlayer	DonateLuck	accessor	0x1480		unknown	0		( integer Luck)	
+EntityPlayer	MoveSpeed	property	0x14ac	0x194c	exact	2	True		float
+EntityPlayer	Luck	property	0x14b0	0x1950	exact	5	True		float
+EntityPlayer	CanFly	property	0x14b4	0x1954	exact	3	True		boolean
+EntityPlayer	AddCacheFlags	accessor	0x14b8	0x1958	exact	18		( integer Flags)	
+EntityPlayer	RespawnFamiliars	accessor	0x14b8	0x1958	exact	18		( )	
+EntityPlayer	GetTearPoisonDamage	accessor	0x14c0	0x1960	exact	4		( )	
+EntityPlayer	GetItemState	accessor	0x1534	0x19d4	interpolated	0.5		( )	
+EntityPlayer	ControllerIndex	accessor	0x154c	0x19ec	exact	2			
+EntityPlayer	IsSubPlayer	accessor	0x1550	0x19f0	exact	9		( )	
+EntityPlayer	GetMovementDirection	accessor	0x1558	0x19f8	interpolated	0.5		( )	
+EntityPlayer	GetHeadDirection	accessor	0x155c	0x19fc	interpolated	0.5		( )	
+EntityPlayer	GetFireDirection	accessor	0x1560	0x1a00	exact	5		( )	
+EntityPlayer	GetAimDirection	accessor	0x1564	0x1a04	interpolated	0.5		( )	
+EntityPlayer	AreOpposingShootDirectionsPressed	accessor	0x156c	0x1a0c	exact	3		( )	
+EntityPlayer	GetLastDirection	accessor	0x1570		unknown	0		( )	
+EntityPlayer	GetMovementVector	accessor	0x1578		unknown	0		( )	
+EntityPlayer	TearsOffset	accessor	0x1580		unknown	0			
+EntityPlayer	GetRecentMovementVector	accessor	0x1588		unknown	0		( )	
+EntityPlayer	GetVelocityBeforeUpdate	accessor	0x1594		unknown	0		( )	
+EntityPlayer	GetLastDamageSource	accessor	0x15b0		unknown	0		( )	
+EntityPlayer	GetLastDamageFlags	accessor	0x15d8		unknown	0		( )	
+EntityPlayer	GetTotalDamageTaken	accessor	0x15e4		unknown	0		( )	
+EntityPlayer	QueuedItem	property	0x16ec	0x1c38	exact	3	True		QueueItemData
+EntityPlayer	IsItemQueueEmpty	accessor	0x16ec	0x1c38	exact	3		( )	
+EntityPlayer	CanShoot	accessor	0x1745		unknown	0		( )	
+EntityPlayer	ItemHoldCooldown	property	0x17a4	0x1cfc	exact	4	True		integer
+EntityPlayer	FriendBallEnemy	accessor	0x1830	0x1d88	interpolated	0.5			
+EntityPlayer	GetGoldenHearts	accessor	0x186c		unknown	0		( )	
+EntityPlayer	GetSmoothBodyRotation	accessor	0x1a04	0x20e0	exact	2		( )	
+EntityPlayer	BabySkin	property	0x1a0c	0x20e8	exact	4	True		BabySubType
+EntityPlayer	GetBabySkin	accessor	0x1a0c	0x20e8	exact	4		( )	
+EntityPlayer	GetBoneHearts	accessor	0x1ca8	0x2450	exact	9		( )	
+EntityPlayer	GetSubPlayer	accessor	0x1cb8	0x2460	exact	4		( )	
+EntityPlayer	SamsonBerserkCharge	property	0x1f7c		unknown	0	True		
+EntityPlayer	IBSCharge	property	0x1f80		unknown	0	True		
+EntityProjectile	DepthOffset	accessor	0x2b0		unknown	0			
+EntityProjectile	AddHeight	accessor	0x360	0x400	exact	2		( float Value)	
+EntityProjectile	Height	accessor	0x360	0x400	exact	2			
+EntityProjectile	AddFallingSpeed	accessor	0x364	0x404	interpolated	0.5		( float Value)	
+EntityProjectile	FallingSpeed	accessor	0x364	0x404	interpolated	0.5			
+EntityProjectile	AddFallingAccel	accessor	0x368	0x408	exact	2		( float Value)	
+EntityProjectile	FallingAccel	accessor	0x368	0x408	exact	2			
+EntityProjectile	AddScale	accessor	0x370	0x410	interpolated	0.5		( float Value)	
+EntityProjectile	Scale	accessor	0x370	0x410	interpolated	0.5			
+EntityProjectile	HomingStrength	accessor	0x374	0x414	interpolated	0.5			
+EntityProjectile	CurvingStrength	accessor	0x378	0x418	interpolated	0.5			
+EntityProjectile	Acceleration	accessor	0x37c	0x41c	interpolated	0.5			
+EntityProjectile	AddProjectileFlags	accessor	0x388	0x428	exact	2		( integer Flags)	
+EntityProjectile	ProjectileFlags	accessor	0x388	0x428	exact	2			
+EntityProjectile	WiggleFrameOffset	accessor	0x394		unknown	0			
+EntityProjectile	AddChangeFlags	accessor	0x398		unknown	0		( integer Flags)	
+EntityProjectile	ChangeFlags	accessor	0x398		unknown	0			
+EntityProjectile	ChangeVelocity	accessor	0x3a0		unknown	0			
+EntityProjectile	ChangeTimeout	accessor	0x3a4		unknown	0			
+EntityRef	Entity	property	0x24		unknown	0	True		Entity&
+EntityTear	Height	accessor	0x360		unknown	0			
+EntityTear	FallingSpeed	accessor	0x364	0x404	exact	2			
+EntityTear	FallingAcceleration	accessor	0x368	0x408	interpolated	0.5			
+EntityTear	HomingFriction	property	0x36c	0x40c	interpolated	0.5	True		float
+EntityTear	Scale	accessor	0x370	0x410	exact	2			
+EntityTear	BaseScale	accessor	0x374	0x414	interpolated	0.5			
+EntityTear	TearFlags	accessor	0x378	0x418	interpolated	0.5			
+EntityTear	WaitFrames	property	0x388	0x428	exact	2	True		integer
+EntityTear	SetWaitFrames	accessor	0x388	0x428	exact	2		( integer Value)	
+EntityTear	ContinueVelocity	property	0x38c		unknown	0	True		Vector
+EntityTear	TearIndex	accessor	0x3a0		unknown	0			
+EntityTear	BaseDamage	accessor	0x3a4		unknown	0			
+EntityTear	Rotation	accessor	0x3a8		unknown	0			
+EntityTear	KnockbackMultiplier	property	0x3b0	0x460	adjacent	0	True		float
+EntityTear	SetKnockbackMultiplier	accessor	0x3b0		unknown	0		( float Multiplier)	
+EntityTear	StickTarget	property	0x3c8		unknown	0	True		Entity&
+EntityTear	StickDiff	property	0x3cc		unknown	0	True		Vector
+EntityTear	StickTimer	property	0x3d4		unknown	0	True		integer
+EntityTear	CanTriggerStreakEnd	property	0x738		unknown	0	True		boolean
+EntityTear	PosDisplacement	accessor	0x73c		unknown	0			
+EntityTear	ParentOffset	property	0x744		unknown	0	True		Vector
+Entry	Type	property	0x0		unknown	0	True		
+Entry	Variant	property	0x4		unknown	0	True		
+Entry	Subtype	property	0x6		unknown	0	True		
+Entry	Weight	property	0x8		unknown	0	True		
+Game	GetRoom	accessor	0x18190	0x21550	exact	631		( )	
+Game	GetItemPool	accessor	0x1a5cc		unknown	0		( )	
+Game	GetNumPlayers	accessor	0x1ba54		unknown	0		( )	
+Game	GetSeeds	accessor	0x1bb04		unknown	0		( )	
+Game	GetItemOverlay	accessor	0x1bcc0		unknown	0		( )	
+Game	GetFrameCount	accessor	0x1a30dc		unknown	0		( )	
+Game	BossRushParTime	accessor	0x1a30e4		unknown	0			
+Game	BlueWombParTime	accessor	0x1a30e8		unknown	0			
+Game	GetScreenShakeCountdown	accessor	0x1a30ec		unknown	0		( )	
+Game	ScreenShakeOffset	accessor	0x1a30f0		unknown	0			
+Game	GetDarknessModifier	accessor	0x1a30fc		unknown	0		( )	
+Game	GetTargetDarkness	accessor	0x1a3100		unknown	0		( )	
+Game	GetFont	accessor	0x1a3104		unknown	0		( )	
+Game	HasHallucination	accessor	0x1c3158		unknown	0		( )	
+Game	GetLastDevilRoomStage	accessor	0x1c3174		unknown	0		( )	
+Game	SetLastDevilRoomStage	accessor	0x1c3174		unknown	0		( LevelStage Stage)	
+Game	AddTreasureRoomsVisited	accessor	0x1c3178		unknown	0		( )	
+Game	GetTreasureRoomVisitCount	accessor	0x1c3178		unknown	0		( )	
+Game	AddStageWithoutHeartsPicked	accessor	0x1c3180		unknown	0		( )	
+Game	ClearStagesWithoutHeartsPicked	accessor	0x1c3180		unknown	0		( )	
+Game	GetStagesWithoutHeartsPicked	accessor	0x1c3180		unknown	0		( )	
+Game	AddStageWithoutDamage	accessor	0x1c3184		unknown	0		( )	
+Game	ClearStagesWithoutDamage	accessor	0x1c3184		unknown	0		( )	
+Game	GetStagesWithoutDamage	accessor	0x1c3184		unknown	0		( )	
+Game	AddDevilRoomDeal	accessor	0x1c3188		unknown	0		( )	
+Game	GetDevilRoomDeals	accessor	0x1c3188		unknown	0		( )	
+Game	ClearDonationModGreed	accessor	0x1c318c		unknown	0		( )	
+Game	DonateGreed	accessor	0x1c318c		unknown	0		( integer Donate)	
+Game	GetDonationModGreed	accessor	0x1c318c		unknown	0		( )	
+Game	ClearDonationModAngel	accessor	0x1c3190		unknown	0		( )	
+Game	DonateAngel	accessor	0x1c3190		unknown	0		( integer Donate)	
+Game	GetDonationModAngel	accessor	0x1c3190		unknown	0		( )	
+Game	Challenge	accessor	0x1c319c		unknown	0			
+Game	GetAmbush	accessor	0x1c31b8		unknown	0		( )	
+Game	GetVictoryLap	accessor	0x1c33f8		unknown	0		( )	
+Game	GetLastLevelWithoutHalfHp	accessor	0x24361c		unknown	0		( )	
+Game	SetLastLevelWithoutHalfHp	accessor	0x24361c		unknown	0		( LevelStage Stage)	
+Game	Difficulty	accessor	0x243624		unknown	0			
+Game	GetGreedBossWaveNum	accessor	0x243624		unknown	0		( )	
+Game	GetGreedWavesNum	accessor	0x243624		unknown	0		( )	
+Game	GetLastLevelWithDamage	accessor	0x243628		unknown	0		( )	
+Game	SetLastLevelWithDamage	accessor	0x243628		unknown	0		( LevelStage Stage)	
+Game	GetNumEncounteredBosses	accessor	0x243634		unknown	0		( )	
+GridEntity	Desc	property	0x4	0x8	exact	7	True		Desc
+GridEntity	GetSaveState	accessor	0x4	0x8	exact	7		( )	
+GridEntity	GetType	accessor	0x4	0x8	exact	7		( )	
+GridEntity	SetType	accessor	0x4	0x8	exact	7		( GridEntityType Type)	
+GridEntity	GetVariant	accessor	0x8	0xc	exact	23		( )	
+GridEntity	SetVariant	accessor	0x8	0xc	exact	23		( integer Variant)	
+GridEntity	State	accessor	0xc	0x10	exact	23			
+GridEntity	VarData	accessor	0x18	0x1c	exact	4.5			
+GridEntity	GetGridIndex	accessor	0x24	0x28	exact	21		( )	
+GridEntity	CollisionClass	property	0x3c		unknown	0	True		CollisionClass
+GridEntityDesc	Type	property	0x0		unknown	0	True		GridEntityType
+GridEntityDesc	Variant	property	0x4		unknown	0	True		integer
+GridEntityDesc	State	property	0x8		unknown	0	True		integer
+GridEntityDesc	SpawnCount	property	0xc		unknown	0	True		integer
+GridEntityDesc	SpawnSeed	property	0x10		unknown	0	True		integer
+GridEntityDesc	VarData	property	0x14		unknown	0	True		integer
+GridEntityDesc	Initialized	property	0x18		unknown	0	True		boolean
+GridEntityDesc	VariableSeed	property	0x1c		unknown	0	True		integer
+GridEntityDoor	IsKeyFamiliarTarget	accessor	0x8	0xc	exact	6		( )	
+GridEntityDoor	IsOpen	accessor	0xc	0x10	exact	6		( )	
+GridEntityDoor	GetSpriteOffset	accessor	0xd4		unknown	0		( )	
+GridEntityDoor	Slot	accessor	0x154		unknown	0			
+GridEntityDoor	CurrentRoomType	property	0x158	0x1a4	exact	4	True		RoomType
+GridEntityDoor	TargetRoomType	property	0x15c	0x1a8	exact	6	True		RoomType
+GridEntityDoor	Direction	property	0x160		unknown	0	True		Direction
+GridEntityDoor	Direction	accessor	0x160		unknown	0			
+GridEntityDoor	ExtraSprite	property	0x164		unknown	0	True		Sprite
+GridEntityDoor	ExtraVisible	property	0x278	0x308	exact	3	True		boolean
+GridEntityDoor	Busted	property	0x279	0x309	interpolated	0.5	True		boolean
+GridEntityDoor	IsBusted	accessor	0x279	0x309	interpolated	0.5		( )	
+GridEntityDoor	TargetRoomIndex	property	0x27c	0x30c	exact	5	True		integer
+GridEntityDoor	TargetRoomIndex	accessor	0x27c	0x30c	exact	5			
+GridEntityDoor	PreviousState	property	0x280	0x310	exact	2	True		State
+GridEntityDoor	PreviousVariant	property	0x284	0x314	exact	2	True		Variant
+GridEntityDoor	OpenAnimation	property	0x28c		unknown	0	True		string
+GridEntityDoor	CloseAnimation	property	0x2a4		unknown	0	True		string
+GridEntityDoor	LockedAnimation	property	0x2bc		unknown	0	True		string
+GridEntityDoor	OpenLockedAnimation	property	0x2d4		unknown	0	True		string
+GridEntityPit	HasLadder	property	0x154		unknown	0	True		boolean
+GridEntityPit	SetLadder	accessor	0x154		unknown	0		( boolean Value)	
+GridEntityPoop	ReduceSpawnRate	accessor	0x18	0x1c	interpolated	0.5		( )	
+GridEntityPoop	ReviveTimer	property	0x154	0x1a0	exact	2	True		integer
+GridEntityPoop	StateAnimation	property	0x158		unknown	0	True		string
+GridEntityPoop	UnderPlayer	property	0x170		unknown	0	True		boolean
+GridEntityPressurePlate	TimerPlate	property	0x154		unknown	0	True		Sprite
+GridEntityPressurePlate	NextGreedAnimation	property	0x268	0x2f8	exact	3	True		string
+GridEntityPressurePlate	GreedModeRNG	property	0x26c		unknown	0	True		RNG
+GridEntityRock	GetBigRockFrame	accessor	0x8	0xc	exact	3		( )	
+GridEntityRock	Anim	property	0x154		unknown	0	True		string
+GridEntityRock	RubbleAnim	property	0x16c		unknown	0	True		string
+GridEntityRock	GetRubbleAnim	accessor	0x180		unknown	0		( )	
+GridEntityRock	FrameCnt	property	0x190	0x1e8	exact	3	True		integer
+GridEntitySpikes	Timeout	property	0x154	0x1a0	exact	2	True		integer
+GridEntityTNT	FrameCnt	property	0x154		unknown	0	True		integer
+Item	ShopPrice	property	0x7e		unknown	0	True		
+Item	ChargeType	property	0xac		unknown	0	True		
+Item	PassiveCache	property	0xb1		unknown	0	True		
+Item	AddCostumeOnPickup	property	0xb2		unknown	0	True		
+Item	Hidden	property	0xb3		unknown	0	True		
+Item	PersistentEffect	property	0xb4		unknown	0	True		
+Item	ClearEffectsOnRemove	property	0xb5		unknown	0	True		
+Item	Tags	property	0xb8		unknown	0	True		
+Item	Quality	property	0xc0		unknown	0	True		
+Item	CraftingQuality	property	0xc4		unknown	0	True		
+Item	InitCharge	property	0xc8		unknown	0	True		
+ItemPool	GetLastPool	accessor	0x650		unknown	0		( )	
+KColor	Red	property	0x0		unknown	0	True		
+KColor	Green	property	0x4		unknown	0	True		
+KColor	Blue	property	0x8		unknown	0	True		
+KColor	Alpha	property	0xc		unknown	0	True		
+Level	GetStageType	accessor	0x4	0x4	exact	7		( )	
+Level	IsAltStage	accessor	0x4	0x4	exact	7		( )	
+Level	HasBossChallenge	accessor	0x8	0x8	interpolated	0.5		( )	
+Level	DisableDevilRoom	accessor	0x9	0x9	interpolated	0.5		( )	
+Level	IsDevilRoomDisabled	accessor	0x9	0x9	interpolated	0.5		( )	
+Level	GetHeartPicked	accessor	0x10		unknown	0		( )	
+Level	SetHeartPicked	accessor	0x10		unknown	0		( )	
+Level	GetCanSeeEverything	accessor	0x11		unknown	0		( )	
+Level	SetCanSeeEverything	accessor	0x11		unknown	0		( boolean Value)	
+Level	GetRoomCount	accessor	0x1815c		unknown	0		( )	
+Level	GetRooms	accessor	0x1815c		unknown	0		( )	
+Level	GetStartingRoomIndex	accessor	0x18160		unknown	0		( )	
+Level	GetDevilAngelRoomRNG	accessor	0x18174		unknown	0		( )	
+Level	AddAngelRoomChance	accessor	0x18184		unknown	0		( float Chance)	
+Level	GetAngelRoomChance	accessor	0x18184		unknown	0		( )	
+Level	GetCurrentRoom	accessor	0x18190	0x21550	exact	2		( )	
+Level	Update	accessor	0x18190	0x21550	exact	2		( )	
+Level	GetCurrentRoomIndex	accessor	0x18194		unknown	0		( )	
+Level	GetPreviousRoomIndex	accessor	0x18198		unknown	0		( )	
+Level	GetCurrentRoomDesc	accessor	0x1819c		unknown	0		( )	
+Level	GetLastRoomDesc	accessor	0x181a0		unknown	0		( )	
+Level	GetLastBossRoomListIndex	accessor	0x181a4		unknown	0		( )	
+Level	LeaveDoor	accessor	0x181a8		unknown	0			
+Level	EnterDoor	accessor	0x181ac		unknown	0			
+Level	DungeonReturnPosition	accessor	0x181b0		unknown	0			
+Level	DungeonReturnRoomIndex	accessor	0x181b8		unknown	0			
+Level	GetDungeonPlacementSeed	accessor	0x181bc		unknown	0		( )	
+Level	GreedModeWave	accessor	0x181c4		unknown	0			
+Level	SetRedHeartDamage	accessor	0x1822c		unknown	0		( )	
+MusicManager	GetCurrentMusicID	accessor	0x30c	0x3c8	exact	2		( )	
+MusicManager	GetQueuedMusicID	accessor	0x310	0x3cc	interpolated	0.5		( )	
+MusicManager	Queue	accessor	0x310	0x3cc	interpolated	0.5		( MusicManager ID)	
+MusicManager	PitchSlide	accessor	0x318	0x3d4	interpolated	0.5		( float TargetPitch)	
+MusicManager	Disable	accessor	0x328		unknown	0		( )	
+MusicManager	Enable	accessor	0x328		unknown	0		( )	
+MusicManager	IsEnabled	accessor	0x328		unknown	0		( )	
+PathFinder	GetGridIndex	accessor	0x20	0x24	exact	2		( )	
+PathFinder	HasDirectPath	accessor	0x72c	0x730	exact	2		( )	
+PathFinder	SetCanCrushRocks	accessor	0x738	0x73c	exact	3		( boolean value)	
+PathFinder	GetEvadeMovementCountdown	accessor	0x73c	0x740	exact	2		( )	
+PillEffect	ID	property	0x0		unknown	0	True		
+PillEffect	AchievementID	property	0x4		unknown	0	True		
+PillEffect	Name	property	0x8		unknown	0	True		
+PillEffect	GreedModeAllowed	property	0x38		unknown	0	True		
+PillEffect	AnnouncerVoice	property	0x3c		unknown	0	True		
+PillEffect	AnnouncerVoiceSuper	property	0x40		unknown	0	True		
+PillEffect	AnnouncerDelay	property	0x44		unknown	0	True		
+PillEffect	MimicCharge	property	0x48		unknown	0	True		
+PillEffect	EffectClass	property	0x4c		unknown	0	True		
+PillEffect	EffectSubClass	property	0x4d		unknown	0	True		
+PosVel	Position	property	0x0		unknown	0	True		
+PosVel	Velocity	property	0x8		unknown	0	True		
+ProjectileParams	GridCollision	property	0x0		unknown	0	True		boolean
+ProjectileParams	HeightModifier	property	0x4		unknown	0	True		float
+ProjectileParams	FallingSpeedModifier	property	0x8		unknown	0	True		float
+ProjectileParams	FallingAccelModifier	property	0xc		unknown	0	True		float
+ProjectileParams	VelocityMulti	property	0x10		unknown	0	True		float
+ProjectileParams	Scale	property	0x14		unknown	0	True		float
+ProjectileParams	CircleAngle	property	0x18		unknown	0	True		float
+ProjectileParams	HomingStrength	property	0x1c		unknown	0	True		float
+ProjectileParams	CurvingStrength	property	0x20		unknown	0	True		float
+ProjectileParams	Acceleration	property	0x24		unknown	0	True		float
+ProjectileParams	Spread	property	0x28		unknown	0	True		float
+ProjectileParams	Color	property	0x2c		unknown	0	True		
+ProjectileParams	BulletFlags	property	0x58		unknown	0	True		integer
+ProjectileParams	PositionOffset	property	0x60		unknown	0	True		Vector
+ProjectileParams	TargetPosition	property	0x68		unknown	0	True		Vector
+ProjectileParams	FireDirectionLimit	property	0x70		unknown	0	True		Vector
+ProjectileParams	DotProductLimit	property	0x78		unknown	0	True		float
+ProjectileParams	WiggleFrameOffset	property	0x7c		unknown	0	True		integer
+ProjectileParams	ChangeFlags	property	0x80		unknown	0	True		integer
+ProjectileParams	ChangeVelocity	property	0x88		unknown	0	True		float
+ProjectileParams	ChangeTimeout	property	0x8c		unknown	0	True		integer
+ProjectileParams	DepthOffset	property	0x90		unknown	0	True		float
+ProjectileParams	Variant	property	0x94		unknown	0	True		integer
+QueueItemData	Item	property	0x0		unknown	0	True		Config::Item&
+QueueItemData	Charge	property	0x4		unknown	0	True		integer
+QueueItemData	Touched	accessor	0x8		unknown	0			
+Room	StageID	property	0x0	0x0	exact	6	False		
+Room	IsFirstVisit	accessor	0x1	0x1	exact	6		( )	
+Room	Mode	property	0x4	0x8	exact	76	False		
+Room	GetAwardSeed	accessor	0x4	0x8	exact	76		( )	
+Room	GetDecorationSeed	accessor	0x4	0x8	exact	76		( )	
+Room	GetDeliriumDistance	accessor	0x4	0x8	exact	76		( )	
+Room	GetRoomShape	accessor	0x4	0x8	exact	76		( )	
+Room	GetSpawnSeed	accessor	0x4	0x8	exact	76		( )	
+Room	HasWaterPits	accessor	0x4	0x8	exact	76		( )	
+Room	IsAmbushDone	accessor	0x4	0x8	exact	76		( )	
+Room	IsClear	accessor	0x4	0x8	exact	76		( )	
+Room	IsLShapedRoom	accessor	0x4	0x8	exact	76		( )	
+Room	IsSacrificeDone	accessor	0x4	0x8	exact	76		( )	
+Room	SetAmbushDone	accessor	0x4	0x8	exact	76		( boolean Value)	
+Room	SetClear	accessor	0x4	0x8	exact	76		( boolean Clear)	
+Room	SetSacrificeDone	accessor	0x4	0x8	exact	76		( boolean Done)	
+Room	Type	property	0x8	0x10	exact	42	False		
+Room	GetType	accessor	0x8	0x10	exact	42		( )	
+Room	Variant	property	0xc	0x14	exact	47	False		
+Room	GetGridWidth	accessor	0xc	0x14	exact	47		( )	
+Room	Subtype	property	0x10	0x18	exact	31	False		
+Room	GetGridHeight	accessor	0x10	0x18	exact	31		( )	
+Room	GetGridSize	accessor	0x10	0x18	exact	31		( )	
+Room	Name	property	0x14	0x1c	exact	31	False		
+Room	GetTopLeftPos	accessor	0x14	0x1c	exact	31		( )	
+Room	GetBottomRightPos	accessor	0x1c	0x24	exact	31		( )	
+Room	Difficulty	property	0x2c		unknown	0	False		
+Room	InitialWeight	property	0x30		unknown	0	False		
+Room	Weight	property	0x34		unknown	0	False		
+Room	SpawnCount	property	0x44		unknown	0	False		
+Room	Width	property	0x46		unknown	0	False		
+Room	Height	property	0x47		unknown	0	False		
+Room	Shape	property	0x48		unknown	0	False		
+Room	OriginalVariant	property	0x58		unknown	0	False		
+Room	GetTintedRockIdx	accessor	0x764		unknown	0		( )	
+Room	KeepDoorsClosed	accessor	0x11ec	0x1918	exact	7		( )	
+Room	SetCardAgainstHumanity	accessor	0x11f4		unknown	0		( )	
+Room	GetRenderSurfaceTopLeft	accessor	0x11fc		unknown	0		( )	
+Room	GetRenderScrollOffset	accessor	0x1204		unknown	0		( )	
+Room	GetRedHeartDamage	accessor	0x120c		unknown	0		( )	
+Room	SetRedHeartDamage	accessor	0x120c		unknown	0		( )	
+Room	GetEntities	accessor	0x1258		unknown	0		( )	
+Room	GetAliveEnemiesCount	accessor	0x12c4	0x1a5c	exact	20		( )	
+Room	GetAliveBossesCount	accessor	0x12cc	0x1a64	exact	3		( )	
+Room	GetBossID	accessor	0x1d1c		unknown	0		( )	
+Room	GetSecondBossID	accessor	0x1d20		unknown	0		( )	
+Room	GetBackdropType	accessor	0x1e84		unknown	0		( )	
+Room	GetShopLevel	accessor	0x6f5c		unknown	0		( )	
+Room	EmitBloodFromWalls	accessor	0x7108		unknown	0		( integer Duration, integer Count )	
+Room	HasTriggerPressurePlates	accessor	0x711d	0x7b05	exact	4		( )	
+Room	HasSlowDown	accessor	0x7120	0x7b08	exact	2		( )	
+Room	SetSlowDown	accessor	0x7120	0x7b08	exact	2		( integer Duration)	
+Room	HasWater	accessor	0x7134	0x7b2c	exact	9		( )	
+Room	IsFirstEnemyDead	accessor	0x7184		unknown	0		( )	
+Room	SetFirstEnemyDead	accessor	0x7184		unknown	0		( boolean Value)	
+RoomDescriptor	GridIndex	property	0x0		unknown	0	True		integer
+RoomDescriptor	SafeGridIndex	property	0x4		unknown	0	True		integer
+RoomDescriptor	ListIndex	property	0x8		unknown	0	True		integer
+RoomDescriptor	Data	property	0x10		unknown	0	True		Room&
+RoomDescriptor	OverrideData	property	0x14		unknown	0	True		Room&
+RoomDescriptor	AllowedDoors	property	0x18		unknown	0	True		DoorSet
+RoomDescriptor	DisplayFlags	property	0x3c		unknown	0	True		integer
+RoomDescriptor	VisitedCount	property	0x40		unknown	0	True		integer
+RoomDescriptor	Flags	property	0x44		unknown	0	True		
+RoomDescriptor	ChallengeDone	accessor	0x44		unknown	0			
+RoomDescriptor	Clear	accessor	0x44		unknown	0			
+RoomDescriptor	HasWater	accessor	0x44		unknown	0			
+RoomDescriptor	NoReward	accessor	0x44		unknown	0			
+RoomDescriptor	PressurePlatesTriggered	accessor	0x44		unknown	0			
+RoomDescriptor	SacrificeDone	accessor	0x44		unknown	0			
+RoomDescriptor	SurpriseMiniboss	accessor	0x44		unknown	0			
+RoomDescriptor	ClearCount	property	0x4a		unknown	0	True		integer
+RoomDescriptor	PoopCount	property	0x50		unknown	0	True		integer
+RoomDescriptor	PitsCount	property	0x54		unknown	0	True		integer
+RoomDescriptor	DecorationSeed	property	0x58		unknown	0	True		integer
+RoomDescriptor	SpawnSeed	property	0x5c		unknown	0	True		integer
+RoomDescriptor	AwardSeed	property	0x60		unknown	0	True		integer
+RoomDescriptor	ShopItemIdx	property	0xac		unknown	0	True		integer
+RoomDescriptor	ShopItemDiscountIdx	property	0xae		unknown	0	True		integer
+RoomDescriptor	DeliriumDistance	property	0xb0		unknown	0	True		integer
+Seeds	ClearStartSeed	accessor	0x4		unknown	0		( )	
+Seeds	IsInitialized	accessor	0x4		unknown	0		( )	
+Seeds	CountSeedEffects	accessor	0x58		unknown	0		( )	
+Spawn	EntryCount	property	0x8		unknown	0	True		
+Spawn	SumWeights	property	0xc		unknown	0	True		
+Sprite	Offset	accessor	0x94		unknown	0			
+Sprite	Scale	accessor	0x9c		unknown	0			
+Sprite	Rotation	accessor	0xa4		unknown	0			
+Sprite	FlipX	accessor	0x100		unknown	0			
+Sprite	FlipY	accessor	0x101		unknown	0			
+Sprite	PlaybackSpeed	accessor	0x104		unknown	0			
+TearParams	TearVariant	property	0x0		unknown	0	True		integer
+TearParams	BombVariant	property	0x4		unknown	0	True		integer
+TearParams	TearColor	property	0x8		unknown	0	True		KColor
+TearParams	TearFlags	property	0x38		unknown	0	True		integer
+TearParams	TearDamage	property	0x48		unknown	0	True		float
+TearParams	TearScale	property	0x4c		unknown	0	True		float
+TearParams	TearHeight	property	0x50		unknown	0	True		float
+TemporaryEffect	Item	property	0x0		unknown	0	True		Config::Item&
+TemporaryEffect	Count	property	0x4		unknown	0	True		integer
+TemporaryEffect	Cooldown	property	0x8		unknown	0	True		integer
+TemporaryEffects	GetEffectsList	accessor	0x4	0x8	exact	2		( )	

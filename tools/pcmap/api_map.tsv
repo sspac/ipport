@@ -1,0 +1,1064 @@
+cls	name	status	pc	ios	ios_image_offset	note	callee_consistency	signature
+Card	IsAvailable	lua-glue	0x6ff1d0					
+Card	IsCard	lua-glue	0x59fd10					
+Card	IsRune	lua-glue	0x59fd30					
+Config	GetCard	matched	0x6fe6d0	0x10073f8b4	0x73f8b4	prop0	0/0	
+Config	GetCards	lua-glue	0x65db70					
+Config	GetCollectible	matched	0x6fe5e0	0x10073f7f4	0x73f7f4	manual	0/0	
+Config	GetCollectibles	lua-glue	0x420330					
+Config	GetNullItem	matched	0x6fe670	0x10073f864	0x73f864	prop0	0/0	
+Config	GetNullItems	lua-glue	0x4921f0					
+Config	GetPillEffect	lua-glue	0x6fe6a0					
+Config	GetPillEffects	lua-glue	0x419b40					
+Config	GetTrinket	matched	0x6fe640	0x10073f83c	0x73f83c	prop0	0/0	
+Config	GetTrinkets	lua-glue	0x65db60					
+Config	IsValidCollectible	matched	0x6fe700	0x10073f904	0x73f904	prop0	1/1	
+Config	ShouldAddCostumeOnPickup	lua-glue	0x7fa460					
+Entity	AddBurn	matched	0x685ca0	0x10082fde8	0x82fde8	prop0	4/4	( EntityRef Source, integer Duration, float Damage )
+Entity	AddCharmed	matched	0x685510	0x10082f5c4	0x82f5c4	prop0	6/7	( integer Duration)
+Entity	AddConfusion	matched	0x6857d0	0x10082f914	0x82f914	prop1	4/5	( EntityRef Source, integer Duration, boolean IgnoreBosses )
+Entity	AddEntityFlags	inline-accessor	0x4122a0			PC field +0x160		( integer Flags)
+Entity	AddFear	matched	0x685ae0	0x10082fc08	0x82fc08	prop0	4/5	( EntityRef Source, integer Duration )
+Entity	AddFreeze	matched	0x685080	0x10082f14c	0x82f14c	prop0	3/3	( EntityRef Source, integer Duration )
+Entity	AddHealth	lua-only (probably stripped on iOS)	0x682240			PC size 64		( float HitPoints)
+Entity	AddMidasFreeze	matched	0x685990	0x10082fad4	0x82fad4	prop1	3/3	( EntityRef Source, integer Duration )
+Entity	AddPoison	matched	0x6851c0	0x10082f294	0x82f294	prop0	4/4	( EntityRef Source, integer Duration, float Damage )
+Entity	AddShrink	unmatched	0x68cfb0					( EntityRef Source, integer Duration )
+Entity	AddSlowing	matched	0x685400	0x10082f4a0	0x82f4a0	prop0	3/3	( EntityRef Source, integer Duration, float SlowValue, KColor SlowColor )
+Entity	AddVelocity	matched	0x422b60	0x1004da238	0x4da238	prop0	0/0	( Vector Velocity)
+Entity	BloodExplode	matched	0x68b970	0x10082df94	0x82df94	prop0	6/6	( )
+Entity	CanShutDoors	virtual	0x860502			vtable slot PC 17 -> iOS 18		( )
+Entity	Child	inline-accessor	0x422c20			PC field +0x318		
+Entity	ClearEntityFlags	inline-accessor	0x4122c0					( integer Flags)
+Entity	CollidesWithGrid	inline-accessor	0x641420			PC field +0x188		( )
+Entity	CollisionDamage	inline-accessor	0x59fd40			PC field +0x2e0		
+Entity	Color	lua-glue	0x80e3f0					
+Entity	DepthOffset	inline-accessor	0x4273f0			PC field +0x2b0		
+Entity	Die	inline-accessor	0x436b60			PC field +0x16b		( )
+Entity	DropSeed	inline-accessor	0x59fd60			PC field +0x334		
+Entity	EntityCollisionClass	inline-accessor	0x412230			PC field +0x180		
+Entity	Exists	inline-accessor	0x412340			PC field +0x16a		( )
+Entity	FlipX	inline-accessor	0x7fa4c0			PC field +0x13c		
+Entity	FrameCount	matched	0x682200	0x10082c500	0x82c500	prop0	0/0	
+Entity	GetBossID	inline-accessor	0x7a7e60			PC field +0x288		( )
+Entity	GetColor	inline-accessor	0x4f3de0			PC field +0xe4		( )
+Entity	GetData	lua-only (probably stripped on iOS)	0x68d1a0			PC size 160		( )
+Entity	GetDropRNG	inline-accessor	0x412390			PC field +0x334		( )
+Entity	GetEntityFlags	inline-accessor	0x4122e0			PC field +0x160		( )
+Entity	GetLastChild	inline-accessor	0x681320			PC field +0x318		( )
+Entity	GetLastParent	inline-accessor	0x681300			PC field +0x314		( )
+Entity	GetSprite	inline-accessor	0x427440			PC field +0x3c		( )
+Entity	GridCollisionClass	inline-accessor	0x432f40			PC field +0x17c		
+Entity	HasCommonParentWithEntity	lua-only (probably stripped on iOS)	0x681550			PC size 112		( Entity Other)
+Entity	HasEntityFlags	unmatched	0x4122f0					( integer Flags)
+Entity	HasFullHealth	inline-accessor	0x682220			PC field +0x2d8		( )
+Entity	HasMortalDamage	inline-accessor	0x685010			PC field +0x14		( )
+Entity	HitPoints	inline-accessor	0x412220			PC field +0x2d8		
+Entity	Index	inline-accessor	0x447d40			PC field +0x20		
+Entity	InitSeed	inline-accessor	0x4f3df0			PC field +0x344		
+Entity	IsActiveEnemy	matched	0x68cf40	0x10082f888	0x82f888	prop0	0/0	( boolean includeDead)
+Entity	IsBoss	virtual	0x86051b			vtable slot PC 18 -> iOS 19		( )
+Entity	IsCharmed	lua-glue	0x4a9690					
+Entity	IsDead	matched	0x412350	0x1007f3368	0x7f3368	prop1	0/0	( )
+Entity	IsEnemy	matched	0x684620	0x10082bac8	0x82bac8	prop0	0/0	( )
+Entity	IsFlying	matched	0x684740	0x10082ddb8	0x82ddb8	prop0	0/0	( )
+Entity	IsFrame	matched	0x684790	0x10082ddec	0x82ddec	prop0	0/0	( integer Frame, integer Offset )
+Entity	IsFriendly	lua-glue	0x48efe0					
+Entity	IsInvincible	inline-accessor	0x59fd50			PC field +0x308		( )
+Entity	IsVisible	inline-accessor	0x412360			PC field +0x169		( )
+Entity	IsVulnerableEnemy	lua-only (probably stripped on iOS)	0x7fae70			PC size 160		( )
+Entity	Kill	virtual	0x8604fd			vtable slot PC 9 -> iOS 10		( )
+Entity	Mass	inline-accessor	0x422bd0			PC field +0x2d4		
+Entity	MaxHitPoints	inline-accessor	0x412210			PC field +0x2dc		
+Entity	MultiplyFriction	inline-accessor	0x5951d0			PC field +0x2c4		( float Value)
+Entity	Parent	inline-accessor	0x422c10			PC field +0x314		
+Entity	Position	inline-accessor	0x412130			PC field +0x294		
+Entity	PositionOffset	inline-accessor	0x4121b0			PC field +0x2a4		
+Entity	PostRender	virtual	0x860525			vtable slot PC 7 -> iOS 8		( )
+Entity	Remove	virtual	0x860511			vtable slot PC 10 -> iOS 11		( )
+Entity	RemoveStatusEffects	matched	0x685ef0	0x100830050	0x830050	prop0	0/1	( )
+Entity	Render	virtual	0x8604f8			vtable slot PC 5 -> iOS 6		( Vector Offset)
+Entity	RenderShadowLayer	virtual	0x86050c			vtable slot PC 6 -> iOS 7		( Vector Offset)
+Entity	RenderZOffset	inline-accessor	0x71fed0			PC field +0x2ac		
+Entity	SetColor	virtual	0x860516			vtable slot PC 14 -> iOS 15		( KColor KColor, integer Duration, integer Priority, boolean Fadeout, boolean Share )
+Entity	SetSize	matched	0x6843a0	0x10082c1bc	0x82c1bc	prop0	1/1	( float Size, Vector SizeMulti, integer NumGridCollisionPoints )
+Entity	SetSpriteFrame	lua-only (probably stripped on iOS)	0x7fa4d0			PC size 80		( string AnimationName, integer FrameNum )
+Entity	SetSpriteOverlayFrame	lua-only (probably stripped on iOS)	0x7fa520			PC size 64		( string AnimationName, integer FrameNum )
+Entity	Size	lua-glue	0x80e450					
+Entity	SizeMulti	inline-accessor	0x4121f0			PC field +0x2cc		
+Entity	SortingLayer	lua-glue	0x57f3d0					
+Entity	SpawnGridIndex	inline-accessor	0x6c40d0			PC field +0x284		
+Entity	SpawnerEntity	inline-accessor	0x412380			PC field +0x320		
+Entity	SpawnerType	inline-accessor	0x422ac0			PC field +0x34		
+Entity	SpawnerVariant	inline-accessor	0x422ad0			PC field +0x38		
+Entity	SplatColor	inline-accessor	0x4d1fb0			PC field +0x1dc		
+Entity	SpriteOffset	inline-accessor	0x489380			PC field +0xd0		
+Entity	SpriteRotation	inline-accessor	0x4121d0			PC field +0xe0		
+Entity	SpriteScale	inline-accessor	0x4121c0			PC field +0xd8		
+Entity	SubType	inline-accessor	0x412120			PC field +0x30		
+Entity	TakeDamage	virtual	0x8604e9			vtable slot PC 8 -> iOS 9		( float Damage, integer Flags, EntityRef Source, integer DamageCountdown )
+Entity	Target	inline-accessor	0x4a3f70			PC field +0x31c		
+Entity	TargetPosition	inline-accessor	0x497690			PC field +0x28c		
+Entity	Type	inline-accessor	0x412100			PC field +0x28		
+Entity	Update	virtual	0x860520			vtable slot PC 3 -> iOS 4		( )
+Entity	Variant	inline-accessor	0x412110			PC field +0x2c		
+Entity	Velocity	matched	0x412170	0x1008bede4	0x8bede4	prop0	0/0	
+Entity	Visible	inline-accessor	0x412360			PC field +0x169		
+EntityBomb	ExplosionDamage	inline-accessor	0x4274b0			PC field +0x368		
+EntityBomb	Flags	inline-accessor	0x5ef200			PC field +0x388		
+EntityBomb	IsFetus	inline-accessor	0x422d60			PC field +0x398		
+EntityBomb	RadiusMultiplier	inline-accessor	0x5ef230			PC field +0x39c		
+EntityBomb	SetExplosionCountdown	inline-accessor	0x444c50			PC field +0x360		( integer Countdown)
+EntityEffect	FallingAcceleration	inline-accessor	0x4274b0			PC field +0x368		
+EntityEffect	FallingSpeed	inline-accessor	0x447d70			PC field +0x364		
+EntityEffect	FollowParent	matched	0x447de0	0x10050fc1c	0x50fc1c	prop0	0/0	( Entity Parent)
+EntityEffect	IsPlayerCreep	unmatched	0x5ed040					( integer Variant)
+EntityEffect	Rotation	inline-accessor	0x566110			PC field +0x3c4		
+EntityEffect	Scale	inline-accessor	0x4c3f90			PC field +0x3c8		
+EntityEffect	SetDamageSource	inline-accessor	0x5ef290			PC field +0x3c0		( EntityType DamageSource)
+EntityEffect	SetRadii	unmatched	0x427550					( float min, float max )
+EntityEffect	SetTimeout	inline-accessor	0x4274f0			PC field +0x3ac		( integer Timeout)
+EntityFamiliar	AddCoins	unmatched	0x609de0					( integer Value)
+EntityFamiliar	AddHearts	inline-accessor	0x609f70			PC field +0xccc		( integer Hearts)
+EntityFamiliar	AddKeys	inline-accessor	0x60f760			PC field +0xcd0		( integer Keys)
+EntityFamiliar	AddToDelayed	unmatched	0x5f56c0					( )
+EntityFamiliar	AddToFollowers	matched	0x60d000	0x1007fd778	0x7fd778	string	4/7	( )
+EntityFamiliar	AddToOrbit	matched	0x5f3ea0	0x1007ff338	0x7ff338	prop1	1/1	( integer Layer)
+EntityFamiliar	Coins	inline-accessor	0x4f3f90			PC field +0xcc8		
+EntityFamiliar	FireProjectile	matched	0x618860	0x100800f44	0x800f44	prop0	11/13	( Direction Dir)
+EntityFamiliar	FollowParent	matched	0x5f4250	0x1007ff6d4	0x7ff6d4	prop0	11/12	( )
+EntityFamiliar	FollowPosition	matched	0x5f4eb0	0x100800604	0x800604	prop1	0/0	( Vector Pos)
+EntityFamiliar	GetOrbitDistance	unmatched	0x5f3f30					( integer Layer)
+EntityFamiliar	GetOrbitPosition	matched	0x5f4f60	0x1008006c0	0x8006c0	prop0	0/3	( Vector Pos)
+EntityFamiliar	Hearts	inline-accessor	0x5ef520			PC field +0xccc		
+EntityFamiliar	Keys	inline-accessor	0x5ef540			PC field +0xcd0		
+EntityFamiliar	MoveDelayed	unmatched	0x6101e0					( integer NumFrames)
+EntityFamiliar	MoveDiagonally	matched	0x6104a0	0x10080e424	0x80e424	prop4	4/4	( float Speed)
+EntityFamiliar	PickEnemyTarget	matched	0x5f6830	0x100802988	0x802988	prop0	4/5	( float MaxDistance, integer FrameInterval )
+EntityFamiliar	PlayChargeAnim	matched	0x5f5ab0	0x1008020f8	0x8020f8	prop1	0/1	( Direction Dir)
+EntityFamiliar	PlayFloatAnim	matched	0x5f54b0	0x100801ef0	0x801ef0	prop0	2/5	( Direction Dir)
+EntityFamiliar	PlayShootAnim	matched	0x5f5cc0	0x10080230c	0x80230c	string	3/3	( Direction Dir)
+EntityFamiliar	Player	inline-accessor	0x427890			PC field +0x360		
+EntityFamiliar	RecalculateOrbitOffset	matched	0x5f3a70	0x1007fdcdc	0x7fdcdc	prop0	2/4	( integer Layer, boolean Add )
+EntityFamiliar	RemoveFromDelayed	matched	0x5f59b0	0x1007fe4fc	0x7fe4fc	prop0	0/0	( )
+EntityFamiliar	RemoveFromFollowers	matched	0x60ccc0	0x1007fe388	0x7fe388	string	0/0	( )
+EntityFamiliar	RemoveFromOrbit	matched	0x5f3f00	0x1007fe354	0x7fe354	prop1	1/1	( )
+EntityFamiliar	Shoot	matched	0x5f6300	0x10080269c	0x80269c	prop2	10/15	( )
+EntityKnife	GetKnifeDistance	inline-accessor	0x7fa5d0			PC field +0x394		( )
+EntityKnife	GetKnifeVelocity	inline-accessor	0x4c3fc0			PC field +0x398		( )
+EntityKnife	GetRenderZ	virtual	0x8604ee			vtable slot PC 12 -> iOS 13		( )
+EntityKnife	IsFlying	inline-accessor	0x5ef380			PC field +0x3b4		( )
+EntityKnife	Reset	matched	0x8c0be0	0x1007220dc	0x7220dc	prop4	1/1	( )
+EntityKnife	Rotation	inline-accessor	0x4c3fb0			PC field +0x388		
+EntityKnife	RotationOffset	inline-accessor	0x7fa5e0			PC field +0x38c		
+EntityKnife	SetPathFollowSpeed	inline-accessor	0x5ef390			PC field +0x418		( float Speed)
+EntityKnife	Shoot	matched	0x8bfaa0	0x10072f0e8	0x72f0e8	prop1	0/2	( float Charge, float Range )
+EntityKnife	TearFlags	inline-accessor	0x7fa5b0			PC field +0x360		
+EntityLaser	Angle	matched	0x7fab60	0x1007dad30	0x7dad30	prop5	0/0	
+EntityLaser	CalculateEndPoint	matched	0x8c7f80	0x1007dc4f8	0x7dc4f8	prop1	1/1	( Vector Start, Vector Dir, Vector PositionOffset, Entity Parent, float Margin )
+EntityLaser	GetEndPoint	inline-accessor	0x7a7f50			PC field +0x428		( )
+EntityLaser	GetNonOptimizedSamples	inline-accessor	0x8d6890			PC field +0x3dc		( )
+EntityLaser	GetRenderZ	virtual	0x8604ee			vtable slot PC 12 -> iOS 13		( )
+EntityLaser	GetSamples	inline-accessor	0x8d65f0			PC field +0x3d0		( )
+EntityLaser	IsCircleLaser	inline-accessor	0x4275d0			PC field +0x30		( )
+EntityLaser	IsSampleLaser	inline-accessor	0x7a7f60			PC field +0x3ad		( )
+EntityLaser	Radius	inline-accessor	0x5ef310			PC field +0x40c		
+EntityLaser	SetActiveRotation	lua-only (probably stripped on iOS)	0x8c7660			PC size 80		( integer Delay, float AngleDegrees, float RotationSpd, boolean TimeoutComplete )
+EntityLaser	SetBlackHpDropChance	inline-accessor	0x5ef320			PC field +0x444		( float Chance)
+EntityLaser	SetHomingType	inline-accessor	0x448170			PC field +0x424		( LaserHomingType Type)
+EntityLaser	SetMaxDistance	inline-accessor	0x4275b0			PC field +0x420		( float Distance)
+EntityLaser	SetMultidimensionalTouched	inline-accessor	0x5b74f0			PC field +0x450		( boolean Value)
+EntityLaser	SetOneHit	inline-accessor	0x5b74e0			PC field +0x465		( boolean Value)
+EntityLaser	SetTimeout	inline-accessor	0x4275a0			PC field +0x3a8		( integer Value)
+EntityLaser	ShootAngle	matched	0x8c7550	0x1007dbd88	0x7dbd88	prop0	0/0	( integer Variant, Vector SourcePos, float AngleDegrees, integer Timeout, Vector PosOffset, Entity Source )
+EntityLaser	TearFlags	inline-accessor	0x412650			PC field +0x378		
+EntityList	Get	lua-glue	0x4124a0					
+EntityList	Size	lua-glue	0x4083d0					
+EntityList	__len	lua-glue	0x4083d0					
+EntityNPC	AnimWalkFrame	matched	0x6980a0	0x1006895cc	0x6895cc	prop0	1/2	( string HorizontalAnim, string VerticalAnim, float SpeedThreshold )
+EntityNPC	CalcTargetPosition	matched	0x695a30	0x100684cb0	0x684cb0	prop0	6/6	( float DistanceLimit)
+EntityNPC	CanBeDamagedFromVelocity	matched	0x6aa830	0x1006965e0	0x6965e0	prop0	4/4	( Vector Velocity)
+EntityNPC	CanReroll	matched	0x6aabe0	0x1006968a0	0x6968a0	prop0	0/0	( )
+EntityNPC	CanShutDoors	virtual	0x860502			vtable slot PC 17 -> iOS 18		
+EntityNPC	ChildNPC	matched	0x448120	0x100563470	0x563470	prop0	0/1	
+EntityNPC	EntityRef	inline-accessor	0x4d2060			PC field +0xb3c		
+EntityNPC	FireBossProjectiles	matched	0x6a3420	0x1006938c8	0x6938c8	prop0	3/3	( integer NumProjectiles, Vector TargetPos, float TrajectoryModifier, ProjectileParams Params )
+EntityNPC	FireProjectiles	matched	0x6a1a20	0x100685a10	0x685a10	string	2/3	( Vector Pos, Vector Velocity, ProjectilesMode Mode, ProjectileParams Params )
+EntityNPC	GetAliveEnemyCount	matched	0x6ad7a0	0x100698c24	0x698c24	prop0	0/0	( )
+EntityNPC	GetBossColorIdx	inline-accessor	0x7a7fd0			PC field +0xbc8		( )
+EntityNPC	GetChampionColorIdx	inline-accessor	0x680de0			PC field +0xbb4		( )
+EntityNPC	GetPlayerTarget	matched	0x695680	0x10068486c	0x68486c	prop0	6/7	( )
+EntityNPC	IsBoss	virtual	0x86051b			vtable slot PC 18 -> iOS 19		( )
+EntityNPC	IsChampion	inline-accessor	0x68f580			PC field +0xbb3		( )
+EntityNPC	KillUnique	inline-accessor	0x695600					( )
+EntityNPC	MakeChampion	matched	0x6a6570	0x1006825bc	0x6825bc	prop1	4/4	( integer Seed)
+EntityNPC	MakeSplat	matched	0x68d7b0	0x100834e44	0x834e44	prop0	1/1	( float Size)
+EntityNPC	Morph	matched	0x697c60	0x100689070	0x689070	prop0	3/3	( EntityType , integer Variant, integer SubType, integer ChampionColorIdx )
+EntityNPC	ParentNPC	matched	0x4395d0	0x10055e924	0x55e924	prop0	0/1	
+EntityNPC	PlaySound	matched	0x6ad720	0x1006918d0	0x6918d0	prop2	0/0	( SoundEffect ID, float Volume, integer FrameDelay, boolean Loop, float Pitch )
+EntityNPC	QueryNPCsGroup	matched	0x6a6f60	0x100696bc8	0x696bc8	prop1	0/2	( integer GroupIdx)
+EntityNPC	QueryNPCsSpawnerType	matched	0x6a6df0	0x100696a2c	0x696a2c	prop1	0/1	( EntityType SpawnerType, EntityType Type, boolean OnlyEnemies )
+EntityNPC	QueryNPCsType	matched	0x6a6db0	0x100684c80	0x684c80	prop0	0/1	( EntityType Type, integer Variant )
+EntityNPC	ResetPathFinderTarget	unmatched	0x680df0					( )
+EntityNPC	Scale	inline-accessor	0x4480f0			PC field +0xb88		
+EntityNPC	ThrowSpider	matched	0x6994f0	0x10068a34c	0x68a34c	prop0	3/4	( Vector Position, Entity Spawner, Vector TargetPos, boolean Big, float YOffset )
+EntityPickup	AppearFast	matched	0x6b9760	0x1007191dc	0x7191dc	prop1	1/2	( )
+EntityPickup	AutoUpdatePrice	inline-accessor	0x7a80b0			PC field +0x484		
+EntityPickup	CanReroll	matched	0x6c3290	0x1007180d8	0x7180d8	prop0	2/2	( )
+EntityPickup	Charge	inline-accessor	0x7a8090			PC field +0x474		
+EntityPickup	GetCoinValue	inline-accessor	0x6be800			PC field +0x2c		( )
+EntityPickup	IsShopItem	inline-accessor	0x5a0100			PC field +0x480		( )
+EntityPickup	Morph	matched	0x6b97f0	0x100718a08	0x718a08	prop0	8/10	( EntityType Type, integer Variant, integer SubType, boolean KeepPrice )
+EntityPickup	OptionsPickupIndex	lua-glue	0x5a0150					
+EntityPickup	PlayDropSound	matched	0x6be0a0	0x10071cc88	0x71cc88	prop2	1/1	( )
+EntityPickup	PlayPickupSound	matched	0x6be240	0x10071d548	0x71d548	prop1	5/5	( )
+EntityPickup	Price	inline-accessor	0x422e00			PC field +0x480		
+EntityPickup	ShopItemId	inline-accessor	0x7a80d0			PC field +0x488		
+EntityPickup	Timeout	inline-accessor	0x5a0120			PC field +0x48c		
+EntityPickup	Touched	inline-accessor	0x7a80c0			PC field +0x47c		
+EntityPickup	TryOpenChest	matched	0x6bd410	0x10071bdac	0x71bdac	prop0	17/20	( )
+EntityPickup	Wait	inline-accessor	0x7fac50			PC field +0x490		
+EntityPlayer	AddBlackHearts	matched	0x725380	0x1004ef078	0x4ef078	prop0	4/6	( integer BlackHearts)
+EntityPlayer	AddBloodCharge	matched	0x7946a0	0x1004f04c4	0x4f04c4	prop1	2/2	
+EntityPlayer	AddBlueFlies	matched	0x725cc0	0x1004f07bc	0x4f07bc	prop0	2/2	( integer Amount, Vector Position, Entity Target )
+EntityPlayer	AddBlueSpider	matched	0x7835b0	0x100551880	0x551880	prop2	0/0	( Vector Position)
+EntityPlayer	AddBombs	unmatched	0x725810					( integer Amount)
+EntityPlayer	AddBoneHearts	matched	0x78c870	0x1004ef5c4	0x4ef5c4	prop0	4/7	( integer Hearts)
+EntityPlayer	AddBrokenHearts	matched	0x794390	0x1005059ac	0x5059ac	prop0	3/4	
+EntityPlayer	AddCacheFlags	inline-accessor	0x427800			PC field +0x14b8		( integer Flags)
+EntityPlayer	AddCard	inline-accessor	0x768ec0					( Card Card)
+EntityPlayer	AddCoins	matched	0x725740	0x1004f0a14	0x4f0a14	prop0	4/4	( integer Amount)
+EntityPlayer	AddCollectible	matched	0x72b260	0x100500588	0x500588	manual	79/79	( CollectibleType Type, integer Charge, boolean AddConsumables )
+EntityPlayer	AddControlsCooldown	inline-accessor	0x7faa10			PC field +0x364		( integer Cooldown)
+EntityPlayer	AddCostume	matched	0x7296d0	0x1004ff060	0x4ff060	string	11/11	( Config::Item Item, boolean ItemStateOnly )
+EntityPlayer	AddCurseMistEffect	matched	0x79a250	0x10052778c	0x52778c	prop2	3/4	
+EntityPlayer	AddDeadEyeCharge	matched	0x78a6f0	0x1005522d0	0x5522d0	prop0	1/1	( )
+EntityPlayer	AddDollarBillEffect	unmatched	0x78b250					( )
+EntityPlayer	AddEternalHearts	matched	0x7250a0	0x1004f0590	0x4f0590	prop0	3/3	( integer EternalHearts)
+EntityPlayer	AddFriendlyDip	lua-glue	0x794350					
+EntityPlayer	AddGigaBombs	matched	0x794cf0	0x10051dda8	0x51dda8	prop1	1/1	
+EntityPlayer	AddGoldenBomb	unmatched	0x78b1d0					( )
+EntityPlayer	AddGoldenHearts	matched	0x78be00	0x100552ab8	0x552ab8	prop1	1/1	( integer Hearts)
+EntityPlayer	AddGoldenKey	unmatched	0x725930					( )
+EntityPlayer	AddHearts	matched	0x724f00	0x1004f0338	0x4f0338	prop0	4/5	( integer Hearts)
+EntityPlayer	AddItemWisp	matched	0x5b4a50	0x1005943cc	0x5943cc	prop0	2/2	
+EntityPlayer	AddJarFlies	lua-only (probably stripped on iOS)	0x78bca0			PC size 80		( integer Flies)
+EntityPlayer	AddJarHearts	unmatched	0x7256d0					( integer Hearts)
+EntityPlayer	AddKeys	unmatched	0x7258c0					( integer Amount)
+EntityPlayer	AddMaxHearts	matched	0x724d50	0x1004ee8a0	0x4ee8a0	prop0	9/13	( integer MaxHearts, boolean IgnoreKeeper )
+EntityPlayer	AddMinisaac	matched	0x793000	0x1005111ac	0x5111ac	prop4	2/3	
+EntityPlayer	AddNullCostume	unmatched	0x729ce0					( Config::NullItemID NullId)
+EntityPlayer	AddPill	inline-accessor	0x768ee0					( PillColor Pill)
+EntityPlayer	AddPlayerFormCostume	unmatched	0x72ab00					( PlayerForm Form)
+EntityPlayer	AddPoopMana	matched	0x7980b0	0x10051dd14	0x51dd14	prop0	2/2	
+EntityPlayer	AddPrettyFly	matched	0x770e20	0x10054e7d0	0x54e7d0	prop0	1/1	( )
+EntityPlayer	AddRottenHearts	matched	0x794930	0x100554794	0x554794	prop1	4/5	
+EntityPlayer	AddSoulCharge	matched	0x794420	0x1004f08d0	0x4f08d0	prop1	2/2	
+EntityPlayer	AddSoulHearts	matched	0x725130	0x1004ef2d0	0x4ef2d0	prop0	10/12	( integer SoulHearts)
+EntityPlayer	AddSwarmFlyOrbital	matched	0x725e30	0x1004fc698	0x4fc698	prop1	0/0	
+EntityPlayer	AddTrinket	matched	0x73bd30	0x1005039f8	0x5039f8	string	7/8	( TrinketType Type)
+EntityPlayer	AddWisp	matched	0x5b4730	0x100591e4c	0x591e4c	prop1	1/1	
+EntityPlayer	AnimateAppear	inline-accessor	0x770ce0					( )
+EntityPlayer	AnimateCard	matched	0x7706e0	0x10054e4a0	0x54e4a0	prop0	7/9	( Card Card, string AnimName )
+EntityPlayer	AnimateCollectible	matched	0x770300	0x100539b34	0x539b34	prop0	7/8	( CollectibleType Collectible, string AnimName, string SpriteAnimName )
+EntityPlayer	AnimateHappy	matched	0x770d60	0x10054e750	0x54e750	prop0	0/1	( )
+EntityPlayer	AnimateLightTravel	inline-accessor	0x770c40					( )
+EntityPlayer	AnimatePickup	matched	0x770230	0x10054e378	0x54e378	prop0	5/5	
+EntityPlayer	AnimatePill	matched	0x770b30	0x10053c048	0x53c048	prop0	4/6	( PillColor Pill, string AnimName )
+EntityPlayer	AnimatePitfallIn	matched	0x770c50	0x10054e68c	0x54e68c	prop1	2/2	( )
+EntityPlayer	AnimatePitfallOut	inline-accessor	0x770cc0			PC field +0x354		( )
+EntityPlayer	AnimateSad	unmatched	0x770dc0					( )
+EntityPlayer	AnimateTeleport	matched	0x770cf0	0x10054e6ec	0x54e6ec	prop1	1/1	( boolean Up)
+EntityPlayer	AnimateTrapdoor	inline-accessor	0x770c30					( )
+EntityPlayer	AnimateTrinket	matched	0x770560	0x100542980	0x542980	prop1	5/6	( TrinketType Trinket, string AnimName, string SpriteAnimName )
+EntityPlayer	AreControlsEnabled	inline-accessor	0x4f3f70			PC field +0x360		( )
+EntityPlayer	AreOpposingShootDirectionsPressed	inline-accessor	0x427820			PC field +0x156c		( )
+EntityPlayer	CanAddCollectible	unmatched	0x76f930					( )
+EntityPlayer	CanPickBlackHearts	matched	0x786e60	0x100551e50	0x551e50	prop2	1/1	( )
+EntityPlayer	CanPickBoneHearts	matched	0x78ca00	0x100552be4	0x552be4	prop2	2/2	( )
+EntityPlayer	CanPickGoldenHearts	unmatched	0x78bec0					( )
+EntityPlayer	CanPickRedHearts	matched	0x786d30	0x100551ca4	0x551ca4	prop2	1/1	( )
+EntityPlayer	CanPickRottenHearts	matched	0x794ac0	0x100554974	0x554974	prop3	1/1	
+EntityPlayer	CanPickSoulHearts	matched	0x786d80	0x100551d6c	0x551d6c	prop0	1/2	( )
+EntityPlayer	CanPickupItem	matched	0x7833d0	0x10053bfa4	0x53bfa4	prop0	1/1	( )
+EntityPlayer	CanShoot	inline-accessor	0x7201c0			PC field +0x1745		( )
+EntityPlayer	CanTurnHead	inline-accessor	0x74b850			PC field +0x128c		( )
+EntityPlayer	ChangePlayerType	matched	0x78ff70	0x100510268	0x510268	prop0	38/42	
+EntityPlayer	CheckFamiliar	matched	0x72eb50	0x100506008	0x506008	prop1	3/3	( integer FamiliarVariant, integer TargetCount, RNG rng )
+EntityPlayer	ClearCostumes	matched	0x72a480	0x1004ecba4	0x4ecba4	prop1	1/1	( )
+EntityPlayer	ClearDeadEyeCharge	matched	0x78a720	0x100552318	0x552318	prop1	0/0	( )
+EntityPlayer	ClearTemporaryEffects	matched	0x757360	0x10053986c	0x53986c	prop1	4/6	( )
+EntityPlayer	ControllerIndex	inline-accessor	0x5ef470			PC field +0x154c		
+EntityPlayer	ControlsCooldown	inline-accessor	0x7faa00			PC field +0x364		
+EntityPlayer	ControlsEnabled	inline-accessor	0x68f590			PC field +0x360		
+EntityPlayer	DischargeActiveItem	matched	0x771510	0x10051c894	0x51c894	prop0	30/30	( )
+EntityPlayer	DoZitEffect	matched	0x78b640	0x100511f20	0x511f20	prop1	2/4	( Vector Direction)
+EntityPlayer	DonateLuck	inline-accessor	0x776b60			PC field +0x1480		( integer Luck)
+EntityPlayer	DropPocketItem	matched	0x769a60	0x10054305c	0x54305c	prop2	0/1	
+EntityPlayer	DropTrinket	matched	0x73bb60	0x100508d90	0x508d90	prop0	3/4	( Vector DropPos, boolean ReplaceTick )
+EntityPlayer	EvaluateItems	matched	0x72ed20	0x1004f0ee4	0x4f0ee4	manual	57/62	( )
+EntityPlayer	FireBomb	matched	0x765aa0	0x10053f518	0x53f518	prop1	4/4	( Vector Position, Vector Velocity )
+EntityPlayer	FireBrimstone	matched	0x7660a0	0x10053f9b0	0x53f9b0	prop3	1/1	( Vector Direction)
+EntityPlayer	FireDelay	lua-only (probably stripped on iOS)	0x74b860			PC size 64		
+EntityPlayer	FireDelayedBrimstone	matched	0x7831a0	0x1005516d0	0x5516d0	prop1	5/5	( float Angle, Entity Parent )
+EntityPlayer	FireKnife	matched	0x7729e0	0x10054f0c4	0x54f0c4	prop2	1/1	( Entity Parent, float RotationOffset, boolean CantOverwrite, integer SubType )
+EntityPlayer	FireTear	matched	0x757690	0x10050f0a4	0x50f0a4	prop0	7/8	( Vector Position, Vector Velocity, boolean CanBeEye, boolean NoTractorBeam, boolean CanTriggerStreakEnd )
+EntityPlayer	FireTechLaser	matched	0x76fca0	0x10051c3b8	0x51c3b8	prop1	3/4	( Vector Position, LaserOffset OffsetID, Vector Direction, boolean LeftEye, boolean OneHit )
+EntityPlayer	FireTechXLaser	matched	0x78d010	0x100552ddc	0x552ddc	prop1	4/5	( Vector Position, Vector Direction, float Radius )
+EntityPlayer	FlushQueueItem	matched	0x72a650	0x100500264	0x500264	prop0	6/6	( )
+EntityPlayer	FriendBallEnemy	inline-accessor	0x5b7710			PC field +0x1830		
+EntityPlayer	FullCharge	matched	0x7871c0	0x100504f64	0x504f64	prop0	3/4	( )
+EntityPlayer	GetActiveCharge	inline-accessor	0x4f3f30					( )
+EntityPlayer	GetActiveItem	inline-accessor	0x4f3f10					( )
+EntityPlayer	GetActiveSubCharge	inline-accessor	0x7fa990					( )
+EntityPlayer	GetActiveWeaponEntity	inline-accessor	0x74b830					( )
+EntityPlayer	GetAimDirection	inline-accessor	0x422d90			PC field +0x1564		( )
+EntityPlayer	GetBabySkin	inline-accessor	0x6b1c90			PC field +0x1a0c		( )
+EntityPlayer	GetBatteryCharge	inline-accessor	0x6b1bb0					( )
+EntityPlayer	GetBlackHearts	inline-accessor	0x7fa9d0			PC field +0x12a0		( )
+EntityPlayer	GetBloodCharge	lua-glue	0x6b1ba0					
+EntityPlayer	GetBodyColor	lua-glue	0x7faa80					
+EntityPlayer	GetBombFlags	matched	0x749480	0x10051ae68	0x51ae68	prop0	2/2	( )
+EntityPlayer	GetBombVariant	inline-accessor	0x749da0					( integer TearFlags, boolean ForceSmallBomb )
+EntityPlayer	GetBoneHearts	inline-accessor	0x5ef420			PC field +0x1ca8		( )
+EntityPlayer	GetBrokenHearts	lua-glue	0x638fc0					
+EntityPlayer	GetCard	unmatched	0x768f00					( integer SlotId)
+EntityPlayer	GetCardRNG	unmatched	0x720220					( Card ID)
+EntityPlayer	GetCollectibleCount	lua-only (probably stripped on iOS)	0x72b180			PC size 48		( )
+EntityPlayer	GetCollectibleNum	matched	0x73b3b0	0x1004ff70c	0x4ff70c	prop0	7/9	( CollectibleType Type)
+EntityPlayer	GetCollectibleRNG	unmatched	0x59ffc0					( CollectibleType ID)
+EntityPlayer	GetCostumeNullPos	unmatched	0x7270b0					( string NullFrameName, boolean HeadScale, Vector Direction )
+EntityPlayer	GetDamageCooldown	inline-accessor	0x5ef4a0			PC field +0x1308		( )
+EntityPlayer	GetEffectiveBloodCharge	lua-glue	0x794730					
+EntityPlayer	GetEffectiveMaxHearts	matched	0x78ce40	0x1004ef9c4	0x4ef9c4	prop2	1/1	( )
+EntityPlayer	GetEffectiveSoulCharge	lua-glue	0x7944a0					
+EntityPlayer	GetEffects	inline-accessor	0x427860			PC field +0x1450		( )
+EntityPlayer	GetEternalHearts	inline-accessor	0x6b1bf0			PC field +0x1298		( )
+EntityPlayer	GetExtraLives	matched	0x783630	0x100551914	0x551914	prop1	0/0	( )
+EntityPlayer	GetFireDirection	inline-accessor	0x422d80			PC field +0x1560		( )
+EntityPlayer	GetFlyingOffset	matched	0x74b440	0x10051e63c	0x51e63c	prop1	0/0	( )
+EntityPlayer	GetGoldenHearts	inline-accessor	0x720150			PC field +0x186c		( )
+EntityPlayer	GetGreedDonationBreakChance	matched	0x78d8b0	0x1005530cc	0x5530cc	prop0	0/0	( )
+EntityPlayer	GetHeadColor	lua-glue	0x7faa90					
+EntityPlayer	GetHeadDirection	inline-accessor	0x427810			PC field +0x155c		( )
+EntityPlayer	GetHeartLimit	matched	0x78cc70	0x1004ef828	0x4ef828	prop0	3/3	( )
+EntityPlayer	GetHearts	inline-accessor	0x5ef440			PC field +0x1294		( )
+EntityPlayer	GetItemState	inline-accessor	0x427850			PC field +0x1534		( )
+EntityPlayer	GetJarFlies	inline-accessor	0x7fa980			PC field +0x12a8		( )
+EntityPlayer	GetJarHearts	inline-accessor	0x6b1b80			PC field +0x12a4		( )
+EntityPlayer	GetLaserOffset	matched	0x76f980	0x10051bba8	0x51bba8	prop0	2/2	( LaserOffset ID, Vector Direction )
+EntityPlayer	GetLastActionTriggers	inline-accessor	0x7faa70			PC field +0x12c8		( )
+EntityPlayer	GetLastDamageFlags	inline-accessor	0x7faa30			PC field +0x15d8		( )
+EntityPlayer	GetLastDamageSource	inline-accessor	0x7faa20			PC field +0x15b0		( )
+EntityPlayer	GetLastDirection	inline-accessor	0x5b7680			PC field +0x1570		( )
+EntityPlayer	GetMainTwin	lua-glue	0x412690					
+EntityPlayer	GetMaxHearts	inline-accessor	0x6b1be0			PC field +0x1290		( )
+EntityPlayer	GetMaxPocketItems	matched	0x772170	0x100515040	0x515040	prop1	1/1	
+EntityPlayer	GetMaxPoopMana	lua-glue	0x798080					
+EntityPlayer	GetMaxTrinkets	matched	0x73bb20	0x100508b9c	0x508b9c	prop0	1/1	( )
+EntityPlayer	GetModelingClayEffect	lua-glue	0x7faad0					
+EntityPlayer	GetMovementDirection	inline-accessor	0x4d2070			PC field +0x1558		( )
+EntityPlayer	GetMovementInput	matched	0x741880	0x100515294	0x515294	prop2	0/1	( )
+EntityPlayer	GetMovementJoystick	matched	0x741880	0x100515294	0x515294	prop2	0/1	( )
+EntityPlayer	GetMovementVector	inline-accessor	0x7fa9b0			PC field +0x1578		( )
+EntityPlayer	GetMultiShotParams	matched	0x74a910	0x10051ddf8	0x51ddf8	prop1	3/3	( )
+EntityPlayer	GetMultiShotPositionVelocity	unmatched	0x74aef0					( integer LoopIndex, WeaponType Weapon, Vector ShotDirection, float ShotSpeed, MultiShotParams params )
+EntityPlayer	GetNPCTarget	lua-only (probably stripped on iOS)	0x73ae60			PC size 48		( )
+EntityPlayer	GetName	inline-accessor	0x7a7fa0			PC field +0x1324		( )
+EntityPlayer	GetNumBlueFlies	inline-accessor	0x422db0			PC field +0x12bc		( )
+EntityPlayer	GetNumBlueSpiders	inline-accessor	0x5ef460			PC field +0x12c0		( )
+EntityPlayer	GetNumBombs	inline-accessor	0x638fd0			PC field +0x12b4		( )
+EntityPlayer	GetNumCoins	inline-accessor	0x4866f0			PC field +0x12b8		( )
+EntityPlayer	GetNumGigaBombs	lua-glue	0x7faaa0					
+EntityPlayer	GetNumKeys	inline-accessor	0x59ff70			PC field +0x12ac		( )
+EntityPlayer	GetOtherTwin	lua-glue	0x4126b0					
+EntityPlayer	GetPill	unmatched	0x768f30					( integer SlotId)
+EntityPlayer	GetPillRNG	unmatched	0x7201d0					( PillEffect ID)
+EntityPlayer	GetPlayerType	inline-accessor	0x422da0			PC field +0x130c		( )
+EntityPlayer	GetPocketItem	inline-accessor	0x7200e0					( integer SlotId)
+EntityPlayer	GetPoopMana	lua-glue	0x7203a0					
+EntityPlayer	GetPoopSpell	lua-glue	0x7faab0					
+EntityPlayer	GetRecentMovementVector	inline-accessor	0x7fa9c0			PC field +0x1588		( )
+EntityPlayer	GetRottenHearts	lua-glue	0x7200d0					
+EntityPlayer	GetShootingInput	matched	0x741b00	0x100515514	0x515514	prop1	1/2	( )
+EntityPlayer	GetShootingJoystick	matched	0x741b00	0x100515514	0x515514	prop1	1/2	( )
+EntityPlayer	GetSmoothBodyRotation	inline-accessor	0x7a7fc0			PC field +0x1a04		( )
+EntityPlayer	GetSoulCharge	lua-glue	0x6b1b90					
+EntityPlayer	GetSoulHearts	inline-accessor	0x5ef450			PC field +0x129c		( )
+EntityPlayer	GetSubPlayer	inline-accessor	0x6b1ca0			PC field +0x1cb8		( )
+EntityPlayer	GetTearHitParams	matched	0x7836a0	0x100512328	0x512328	prop0	9/10	( WeaponType WeaponType, float DamageScale, integer TearDisplacement )
+EntityPlayer	GetTearMovementInheritance	matched	0x76ff80	0x10051c24c	0x51c24c	prop0	2/2	( Vector ShotDirection)
+EntityPlayer	GetTearPoisonDamage	inline-accessor	0x427840			PC field +0x14c0		( )
+EntityPlayer	GetTearRangeModifier	inline-accessor	0x7fa9f0			PC field +0x1474		( )
+EntityPlayer	GetTotalDamageTaken	inline-accessor	0x7faa40			PC field +0x15e4		( )
+EntityPlayer	GetTractorBeam	inline-accessor	0x6415e0			PC field +0x1378		( )
+EntityPlayer	GetTrinket	inline-accessor	0x76b120					( integer TrinketIndex)
+EntityPlayer	GetTrinketMultiplier	matched	0x78d4c0	0x100506238	0x506238	prop0	4/6	( )
+EntityPlayer	GetTrinketRNG	unmatched	0x639000					( TrinketType ID)
+EntityPlayer	GetVelocityBeforeUpdate	inline-accessor	0x6b1bd0			PC field +0x1594		( )
+EntityPlayer	GetZodiacEffect	matched	0x78a7a0	0x100505c90	0x505c90	prop0	1/1	( )
+EntityPlayer	HasCollectible	matched	0x73af30	0x1004eeb74	0x4eeb74	manual	10/11	( CollectibleType Type)
+EntityPlayer	HasCurseMistEffect	lua-glue	0x7203b0					
+EntityPlayer	HasFullHearts	unmatched	0x6b1b40					( )
+EntityPlayer	HasFullHeartsAndSoulHearts	inline-accessor	0x7fa960			PC field +0x129c		( )
+EntityPlayer	HasGoldenBomb	inline-accessor	0x7fa9e0			PC field +0x12b1		( )
+EntityPlayer	HasGoldenKey	inline-accessor	0x6b1c00			PC field +0x12b0		( )
+EntityPlayer	HasInvincibility	matched	0x786a60	0x10050fa90	0x50fa90	prop0	4/4	( )
+EntityPlayer	HasPlayerForm	unmatched	0x76f900					( PlayerForm Form)
+EntityPlayer	HasTimedItem	lua-only (probably stripped on iOS)	0x75a100			PC size 48		( )
+EntityPlayer	HasTrinket	matched	0x73b950	0x1004fc598	0x4fc598	prop0	1/2	( TrinketType Type)
+EntityPlayer	HasWeaponType	inline-accessor	0x59ff80					( WeaponType WeaponType)
+EntityPlayer	InitBabySkin	matched	0x782fe0	0x1004ecfcc	0x4ecfcc	prop1	0/1	( )
+EntityPlayer	IsBlackHeart	unmatched	0x725580					( integer Heart)
+EntityPlayer	IsBoneHeart	unmatched	0x78ca80					( integer heart)
+EntityPlayer	IsCoopGhost	lua-glue	0x6c4af0					
+EntityPlayer	IsExtraAnimationFinished	inline-accessor	0x770210			PC field +0x12e8		( )
+EntityPlayer	IsFullSpriteRendering	matched	0x78d360	0x10051c1dc	0x51c1dc	prop0	2/2	( )
+EntityPlayer	IsHeldItemVisible	unmatched	0x783580					( )
+EntityPlayer	IsHoldingItem	matched	0x783490	0x1005004f4	0x5004f4	prop0	0/0	( )
+EntityPlayer	IsItemQueueEmpty	inline-accessor	0x55dc80			PC field +0x16ec		( )
+EntityPlayer	IsP2Appearing	inline-accessor	0x638fe0			PC field +0x2c		( )
+EntityPlayer	IsPosInSpotLight	unmatched	0x78bcf0					( Vector Position)
+EntityPlayer	IsSubPlayer	inline-accessor	0x720270			PC field +0x1550		( )
+EntityPlayer	NeedsCharge	matched	0x787100	0x100551f00	0x551f00	prop2	4/4	( )
+EntityPlayer	PlayExtraAnimation	matched	0x770e50	0x100514fd4	0x514fd4	prop0	1/2	( string Animation)
+EntityPlayer	QueueExtraAnimation	lua-only (probably stripped on iOS)	0x720190			PC size 48		( string Animation)
+EntityPlayer	QueueItem	matched	0x72a500	0x100500114	0x500114	prop1	2/2	( Config::Item Item, integer Charge, boolean Touched )
+EntityPlayer	RemoveBlackHeart	unmatched	0x725540					( integer BlackHeart)
+EntityPlayer	RemoveBlueFly	inline-accessor	0x725dc0			PC field +0x12bc		( )
+EntityPlayer	RemoveBlueSpider	inline-accessor	0x783620			PC field +0x12c0		( )
+EntityPlayer	RemoveCollectible	matched	0x756580	0x1005051e0	0x5051e0	string	15/15	( CollectibleType Type)
+EntityPlayer	RemoveCostume	matched	0x729d30	0x1004ff5c4	0x4ff5c4	prop0	3/3	( Config::Item Item)
+EntityPlayer	RemoveCurseMistEffect	matched	0x79a450	0x1005278b4	0x5278b4	prop0	6/7	
+EntityPlayer	RemoveGoldenBomb	matched	0x78b210	0x10055272c	0x55272c	prop2	1/1	( )
+EntityPlayer	RemoveGoldenKey	lua-only (probably stripped on iOS)	0x725970			PC size 64		( )
+EntityPlayer	RemoveSkinCostume	matched	0x786f10	0x100542918	0x542918	prop0	0/1	( )
+EntityPlayer	RenderBody	matched	0x754ee0	0x1005374d0	0x5374d0	prop1	4/4	( Vector position)
+EntityPlayer	RenderGlow	unmatched	0x754e80					( Vector position)
+EntityPlayer	RenderHead	matched	0x7551e0	0x1005376f8	0x5376f8	prop1	4/4	( Vector position)
+EntityPlayer	RenderTop	unmatched	0x755380					( Vector position)
+EntityPlayer	ReplaceCostumeSprite	matched	0x78a850	0x1005523ac	0x5523ac	prop1	1/1	( Config::Item Item, string SpritePath, integer SpriteId )
+EntityPlayer	ResetDamageCooldown	inline-accessor	0x5ef4b0			PC field +0x1308		( )
+EntityPlayer	ResetItemState	matched	0x786fa0	0x100504d28	0x504d28	prop0	5/5	( )
+EntityPlayer	RespawnFamiliars	inline-accessor	0x73ae50			PC field +0x14b8		( )
+EntityPlayer	Revive	matched	0x7671f0	0x100541154	0x541154	prop0	4/4	( )
+EntityPlayer	SetActiveCharge	matched	0x757f20	0x1004f0688	0x4f0688	prop0	5/5	( integer Charge)
+EntityPlayer	SetBloodCharge	lua-glue	0x6c4ae0					
+EntityPlayer	SetCard	lua-only (probably stripped on iOS)	0x768f60			PC size 64		( integer SlotId, Card Card )
+EntityPlayer	SetFullHearts	matched	0x741770	0x100515180	0x515180	prop0	3/4	( )
+EntityPlayer	SetMinDamageCooldown	inline-accessor	0x427870			PC field +0x1308		( integer DamageCooldown)
+EntityPlayer	SetPill	lua-only (probably stripped on iOS)	0x768fa0			PC size 64		( integer SlotId, PillColor Pill )
+EntityPlayer	SetPocketActiveItem	matched	0x795d50	0x100505b04	0x505b04	prop0	3/4	
+EntityPlayer	SetShootingCooldown	inline-accessor	0x7870e0			PC field +0x368		( integer Cooldown)
+EntityPlayer	SetSoulCharge	lua-glue	0x6c4ad0					
+EntityPlayer	ShootRedCandle	unmatched	0x78b380					( Vector Direction)
+EntityPlayer	SpawnMawOfVoid	matched	0x78b010	0x10051ba5c	0x51ba5c	prop1	1/1	( integer Timeout)
+EntityPlayer	SpriteScale	inline-accessor	0x5ef4c0			PC field +0x1438		
+EntityPlayer	StopExtraAnimation	inline-accessor	0x57b1d0			PC field +0x12e8		( )
+EntityPlayer	SwapActiveItems	matched	0x7698e0	0x1005390f8	0x5390f8	prop0	3/3	( )
+EntityPlayer	TearsOffset	inline-accessor	0x720100			PC field +0x1580		
+EntityPlayer	ThrowBlueSpider	inline-accessor	0x783600			PC field +0x12c0		( Vector Position, Vector Target )
+EntityPlayer	ThrowFriendlyDip	lua-glue	0x794370					
+EntityPlayer	ThrowHeldEntity	matched	0x793dc0	0x1004ee120	0x4ee120	prop0	4/5	
+EntityPlayer	TriggerBookOfVirtues	matched	0x5b5960	0x10059219c	0x59219c	prop0	3/3	
+EntityPlayer	TryHoldEntity	matched	0x793ad0	0x100538ea4	0x538ea4	prop0	6/6	
+EntityPlayer	TryHoldTrinket	unmatched	0x73ba60					( TrinketType Type)
+EntityPlayer	TryRemoveCollectibleCostume	matched	0x772060	0x100505e60	0x505e60	prop0	3/4	( CollectibleType Collectible, boolean KeepPersistent )
+EntityPlayer	TryRemoveNullCostume	lua-only (probably stripped on iOS)	0x772130			PC size 64		( Config::NullItemID NullId)
+EntityPlayer	TryRemoveTrinket	matched	0x73bf30	0x1005093ac	0x5093ac	string	4/8	( TrinketType Type)
+EntityPlayer	TryRemoveTrinketCostume	matched	0x7720d0	0x10050917c	0x50917c	prop0	1/2	( TrinketType Trinket)
+EntityPlayer	TryUseKey	matched	0x726070	0x1004fc844	0x4fc844	prop0	3/4	( )
+EntityPlayer	UpdateCanShoot	matched	0x78d7a0	0x1004ec9e0	0x4ec9e0	prop0	0/0	( )
+EntityPlayer	UseActiveItem	matched	0x5a1360	0x100580a28	0x580a28	manual	233/236	( CollectibleType Item, boolean ShowAnim, boolean KeepActiveItem, boolean AllowNonMainPlayer, boolean ToAddCostume )
+EntityPlayer	UseCard	matched	0x776b80	0x10054338c	0x54338c	prop0	128/132	( Card Card)
+EntityPlayer	UsePill	matched	0x7877a0	0x10053c15c	0x53c15c	string	60/65	( PillEffect PillEffect, PillColor PillColor )
+EntityPlayer	UsePoopSpell	matched	0x798d90	0x10051b65c	0x51b65c	prop0	7/8	
+EntityPlayer	WillPlayerRevive	inline-accessor	0x78d8a0					( )
+EntityProjectile	Acceleration	inline-accessor	0x7faae0			PC field +0x37c		
+EntityProjectile	AddChangeFlags	inline-accessor	0x68f4a0			PC field +0x398		( integer Flags)
+EntityProjectile	AddFallingAccel	inline-accessor	0x447da0			PC field +0x368		( float Value)
+EntityProjectile	AddFallingSpeed	inline-accessor	0x447d80			PC field +0x364		( float Value)
+EntityProjectile	AddHeight	inline-accessor	0x447d50			PC field +0x360		( float Value)
+EntityProjectile	AddProjectileFlags	inline-accessor	0x447dc0			PC field +0x388		( integer Flags)
+EntityProjectile	AddScale	inline-accessor	0x7fab20			PC field +0x370		( float Value)
+EntityProjectile	ChangeFlags	inline-accessor	0x7faaf0			PC field +0x398		
+EntityProjectile	ChangeTimeout	inline-accessor	0x7fab10			PC field +0x3a4		
+EntityProjectile	ChangeVelocity	inline-accessor	0x7fab00			PC field +0x3a0		
+EntityProjectile	CurvingStrength	inline-accessor	0x4c0250			PC field +0x378		
+EntityProjectile	Damage	matched	0x7fab60	0x1007dad30	0x7dad30	prop5	0/0	
+EntityProjectile	DepthOffset	inline-accessor	0x4273f0			PC field +0x2b0		
+EntityProjectile	FallingAccel	inline-accessor	0x4274b0			PC field +0x368		
+EntityProjectile	FallingSpeed	inline-accessor	0x447d70			PC field +0x364		
+EntityProjectile	Height	inline-accessor	0x422e10			PC field +0x360		
+EntityProjectile	HomingStrength	inline-accessor	0x5ef0e0			PC field +0x374		
+EntityProjectile	ProjectileFlags	inline-accessor	0x4126c0			PC field +0x388		
+EntityProjectile	Scale	inline-accessor	0x544b60			PC field +0x370		
+EntityProjectile	WiggleFrameOffset	inline-accessor	0x4c0260			PC field +0x394		
+EntityPtr	Ref	inline-accessor	0x4076f0					
+EntityTear	BaseDamage	inline-accessor	0x7fa560			PC field +0x3a4		
+EntityTear	BaseScale	inline-accessor	0x5ef0e0			PC field +0x374		
+EntityTear	ChangeVariant	matched	0x654270	0x100856adc	0x856adc	prop0	4/4	( integer NewVariant)
+EntityTear	FallingAcceleration	inline-accessor	0x4274b0			PC field +0x368		
+EntityTear	FallingSpeed	inline-accessor	0x447d70			PC field +0x364		
+EntityTear	Height	inline-accessor	0x422e10			PC field +0x360		
+EntityTear	PosDisplacement	inline-accessor	0x7fa590			PC field +0x73c		
+EntityTear	ResetSpriteScale	matched	0x651770	0x100853764	0x853764	string	4/4	( )
+EntityTear	Rotation	inline-accessor	0x5ef0f0			PC field +0x3a8		
+EntityTear	Scale	inline-accessor	0x544b60			PC field +0x370		
+EntityTear	SetDeadEyeIntensity	matched	0x653e00	0x100856cfc	0x856cfc	prop1	4/4	( float Intensity)
+EntityTear	SetKnockbackMultiplier	inline-accessor	0x5ef120			PC field +0x3b0		( float Multiplier)
+EntityTear	SetParentOffset	inline-accessor	0x7fa570					( Vector Offset)
+EntityTear	SetWaitFrames	inline-accessor	0x5ef150			PC field +0x388		( integer Value)
+EntityTear	TearFlags	inline-accessor	0x412650			PC field +0x378		
+EntityTear	TearIndex	inline-accessor	0x497750			PC field +0x3a0		
+Font	BO	lua-glue	0x402280					
+Font	GO	lua-glue	0x402270					
+Font	RO	lua-glue	0x402260					
+Game	AddDevilRoomDeal	inline-accessor	0x6d6c60			PC field +0x1c3188		( )
+Game	AddEncounteredBoss	unmatched	0x6d58d0					( EntityType Boss, integer Variant )
+Game	AddPixelation	unmatched	0x720430					( integer Duration)
+Game	AddStageWithoutDamage	inline-accessor	0x7fabb0			PC field +0x1c3184		( )
+Game	AddStageWithoutHeartsPicked	inline-accessor	0x7fab80			PC field +0x1c3180		( )
+Game	AddTreasureRoomsVisited	inline-accessor	0x7a8020			PC field +0x1c3178		( )
+Game	BlueWombParTime	inline-accessor	0x7a7ff0			PC field +0x1a30e8		
+Game	BombDamage	matched	0x6d1750	0x1008907d8	0x8907d8	prop0	16/18	( Vector Position, float Damage, float Radius, boolean LineCheck, Entity Source, integer TearFlags, integer DamageFlags, boolean DamageSource )
+Game	BombExplosionEffects	matched	0x6d26e0	0x100891380	0x891380	prop0	7/7	( Vector Position, float Damage, integer TearFlags, KColor KColor, Entity Source, float RadiusMult, boolean LineCheck, boolean DamageSource )
+Game	BombTearflagEffects	matched	0x6d2fb0	0x100891c3c	0x891c3c	prop1	17/22	( KAGE::Math::Vector Position, float Radius, integer TearFlags, Entity Source )
+Game	BossRushParTime	inline-accessor	0x7a7fe0			PC field +0x1a30e4		
+Game	ButterBeanFart	matched	0x6d6570	0x100893578	0x893578	prop0	9/9	( Vector Position, float Radius, Entity Source, boolean ShowEffect )
+Game	Challenge	inline-accessor	0x41c480			PC field +0x1c319c		
+Game	ChangeRoom	matched	0x6d0bc0	0x10088fbd0	0x88fbd0	prop0	2/3	( integer RoomIndex)
+Game	CharmFart	matched	0x6d6310	0x10089465c	0x89465c	prop0	8/8	( Vector Position, float Radius, Entity Source )
+Game	ClearDonationModAngel	inline-accessor	0x705ff0			PC field +0x1c3190		( )
+Game	ClearDonationModGreed	inline-accessor	0x705fe0			PC field +0x1c318c		( )
+Game	ClearStagesWithoutDamage	inline-accessor	0x7fabc0			PC field +0x1c3184		( )
+Game	ClearStagesWithoutHeartsPicked	inline-accessor	0x7fab90			PC field +0x1c3180		( )
+Game	Darken	unmatched	0x432f60					( float Darkness, integer Timeout )
+Game	Difficulty	inline-accessor	0x58c010			PC field +0x243624		
+Game	DonateAngel	inline-accessor	0x6d6c90			PC field +0x1c3190		( integer Donate)
+Game	DonateGreed	inline-accessor	0x6d6c80			PC field +0x1c318c		( integer Donate)
+Game	End	matched	0x6ccfa0	0x10088d310	0x88d310	prop0	4/9	( Ending Ending)
+Game	Fadein	unmatched	0x6c9750					( float Speed)
+Game	Fadeout	lua-only (probably stripped on iOS)	0x6c97b0			PC size 48		( float Speed, FadeoutTarget Target )
+Game	Fart	matched	0x6d60d0	0x100894398	0x894398	prop0	8/8	( Vector Position, float Radius, Entity Source, float FartScale, integer FartSubType )
+Game	FinishChallenge	matched	0x6d7090	0x100894d14	0x894d14	prop0	0/1	( )
+Game	GetAmbush	inline-accessor	0x5a0070			PC field +0x1c31b8		( )
+Game	GetDarknessModifier	inline-accessor	0x432670			PC field +0x1a30fc		( )
+Game	GetDevilRoomDeals	inline-accessor	0x5a0060			PC field +0x1c3188		( )
+Game	GetDonationModAngel	inline-accessor	0x7a8040			PC field +0x1c3190		( )
+Game	GetDonationModGreed	inline-accessor	0x639090			PC field +0x1c318c		( )
+Game	GetFont	inline-accessor	0x680ad0			PC field +0x1a3104		( )
+Game	GetFrameCount	inline-accessor	0x402400			PC field +0x1a30dc		( )
+Game	GetGreedBossWaveNum	inline-accessor	0x6d59d0			PC field +0x243624		( )
+Game	GetGreedWavesNum	inline-accessor	0x6d59c0			PC field +0x243624		( )
+Game	GetHUD	lua-glue	0x4127c0					
+Game	GetItemOverlay	inline-accessor	0x448180			PC field +0x1bcc0		( )
+Game	GetItemPool	inline-accessor	0x427900			PC field +0x1a5cc		( )
+Game	GetLastDevilRoomStage	inline-accessor	0x7a8010			PC field +0x1c3174		( )
+Game	GetLastLevelWithDamage	inline-accessor	0x7a8050			PC field +0x243628		( )
+Game	GetLastLevelWithoutHalfHp	inline-accessor	0x720420			PC field +0x24361c		( )
+Game	GetLevel	inline-accessor	0x420330					( )
+Game	GetNearestPlayer	matched	0x6d5e30	0x100894170	0x894170	prop0	0/0	( Vector Pos)
+Game	GetNumEncounteredBosses	inline-accessor	0x7fabd0			PC field +0x243634		( )
+Game	GetNumPlayers	inline-accessor	0x4127b0			PC field +0x1ba54		( )
+Game	GetPlayer	matched	0x412750	0x1004da574	0x4da574	prop0	0/0	( integer Index)
+Game	GetRandomPlayer	matched	0x6d5d40	0x100894054	0x894054	prop1	0/0	( Vector Pos, float Radius )
+Game	GetRoom	inline-accessor	0x4023f0			PC field +0x18190		( )
+Game	GetScreenShakeCountdown	inline-accessor	0x7fabe0			PC field +0x1a30ec		( )
+Game	GetSeeds	inline-accessor	0x427910			PC field +0x1bb04		( )
+Game	GetStagesWithoutDamage	inline-accessor	0x7a8030			PC field +0x1c3184		( )
+Game	GetStagesWithoutHeartsPicked	inline-accessor	0x7faba0			PC field +0x1c3180		( )
+Game	GetStateFlag	unmatched	0x41c430					( StateFlag StateFlag)
+Game	GetTargetDarkness	inline-accessor	0x432680			PC field +0x1a3100		( )
+Game	GetTreasureRoomVisitCount	inline-accessor	0x705fd0			PC field +0x1c3178		( )
+Game	GetVictoryLap	inline-accessor	0x68f5a0			PC field +0x1c33f8		( )
+Game	HasEncounteredBoss	lua-only (probably stripped on iOS)	0x6d5970			PC size 80		( EntityType Boss, integer Variant )
+Game	HasHallucination	inline-accessor	0x492200			PC field +0x1c3158		( )
+Game	IsGreedMode	matched	0x6cba40	0x10088c994	0x88c994	prop0	0/0	( )
+Game	IsPaused	unmatched	0x6d0380					( )
+Game	MakeShockwave	matched	0x6d5bb0	0x100893f20	0x893f20	prop0	0/0	
+Game	MoveToRandomRoom	matched	0x6d0c60	0x10088fc68	0x88fc68	prop0	1/2	( boolean IAmErrorRoom, integer Seed )
+Game	NextVictoryLap	matched	0x6cb5b0	0x10088c604	0x88c604	prop1	11/12	( )
+Game	Render	matched	0x6ce770	0x10088e54c	0x88e54c	prop1	24/30	( )
+Game	RerollEnemy	matched	0x6d71d0	0x100894df8	0x894df8	prop1	3/3	( Entity e)
+Game	RerollLevelCollectibles	matched	0x6d6ca0	0x1008949c4	0x8949c4	prop1	1/1	( )
+Game	RerollLevelPickups	unmatched	0x6d6d80					( integer Seed)
+Game	ScreenShakeOffset	inline-accessor	0x402410			PC field +0x1a30f0		
+Game	SetLastDevilRoomStage	inline-accessor	0x7a8000			PC field +0x1c3174		( LevelStage Stage)
+Game	SetLastLevelWithDamage	inline-accessor	0x720400			PC field +0x243628		( LevelStage Stage)
+Game	SetLastLevelWithoutHalfHp	inline-accessor	0x720410			PC field +0x24361c		( LevelStage Stage)
+Game	SetStateFlag	inline-accessor	0x4c0540					( StateFlag StateFlag, boolean Val )
+Game	ShakeScreen	matched	0x6d5ad0	0x1008912bc	0x8912bc	prop0	1/1	( integer Timeout)
+Game	ShowFortune	inline-accessor	0x5a0040					( )
+Game	ShowHallucination	unmatched	0x6d7b00					( integer FrameCount, Backdrop::Backdrop HallucinationBackdrop )
+Game	ShowRule	inline-accessor	0x7203e0					( )
+Game	Spawn	unmatched	0x422e20					( EntityType Type, integer Variant, Vector Position, Vector Velocity, Entity Spawner, integer SubType, integer Seed )
+Game	SpawnEntityDesc	matched	0x6d11c0	0x10089021c	0x89021c	prop1	1/2	( Entity::EntityDesc desc, Vector Position, Entity Spawner )
+Game	SpawnParticles	matched	0x6d57a0	0x100893bcc	0x893bcc	prop0	1/2	( Vector Pos, EntityEffect::Variant ParticleType, integer NumParticles, float Speed, KColor KColor, float Height )
+Game	StartRoomTransition	matched	0x6d07d0	0x10088f8cc	0x88f8cc	prop0	6/8	( integer RoomIndex, Direction Direction, RoomTransition::Animation Animation )
+Game	StartStageTransition	matched	0x6d0aa0	0x10088e42c	0x88e42c	prop1	3/3	( boolean SameStage, StageTransition::Animation Animation )
+Game	Update	matched	0x6cdcf0	0x10088dbd4	0x88dbd4	prop0	19/26	( )
+Game	UpdateStrangeAttractor	inline-accessor	0x7fac00					( Vector Position)
+GridEntity	Destroy	virtual	0x8604f8			vtable slot PC 5 -> iOS 6		( boolean Immediate)
+GridEntity	GetGridIndex	inline-accessor	0x4d2040			PC field +0x24		( )
+GridEntity	GetRNG	lua-glue	0x7fa5a0					
+GridEntity	GetSaveState	inline-accessor	0x71ff60			PC field +4		( )
+GridEntity	GetSprite	lua-glue	0x427680					
+GridEntity	GetType	inline-accessor	0x402360			PC field +4		( )
+GridEntity	GetVariant	inline-accessor	0x430d00			PC field +8		( )
+GridEntity	Hurt	virtual	0x8604e4			vtable slot PC 4 -> iOS 5		( integer Damage)
+GridEntity	Init	unmatched	0x6dae50					( integer Seed)
+GridEntity	Position	matched	0x6dae90	0x1006b742c	0x6b742c	prop0	0/0	
+GridEntity	PostInit	virtual	0x8604f3			vtable slot PC 1 -> iOS 2		( )
+GridEntity	Render	virtual	0x860520			vtable slot PC 3 -> iOS 4		( Vector Offset)
+GridEntity	SetType	inline-accessor	0x6dad50			PC field +4		( GridEntityType Type)
+GridEntity	SetVariant	inline-accessor	0x705cd0			PC field +8		( integer Variant)
+GridEntity	State	inline-accessor	0x4083d0			PC field +0xc		
+GridEntity	Update	virtual	0x860507			vtable slot PC 2 -> iOS 3		( )
+GridEntity	VarData	inline-accessor	0x6591e0			PC field +0x18		
+GridEntityDoor	Bar	matched	0x6e1410	0x100726268	0x726268	prop1	1/2	( )
+GridEntityDoor	CanBlowOpen	matched	0x6dfe30	0x1007257d0	0x7257d0	prop1	1/1	( )
+GridEntityDoor	Close	matched	0x6e13b0	0x100723328	0x723328	prop0	1/1	( boolean Force)
+GridEntityDoor	Direction	inline-accessor	0x5b7540			PC field +0x160		
+GridEntityDoor	GetSpriteOffset	inline-accessor	0x7fa7f0			PC field +0xd4		( )
+GridEntityDoor	IsBusted	inline-accessor	0x705d00			PC field +0x279		( )
+GridEntityDoor	IsKeyFamiliarTarget	inline-accessor	0x5ef3d0			PC field +8		( )
+GridEntityDoor	IsLocked	unmatched	0x427640					( )
+GridEntityDoor	IsOpen	inline-accessor	0x427630			PC field +0xc		( )
+GridEntityDoor	IsRoomType	unmatched	0x5b7550					( RoomType Type)
+GridEntityDoor	IsTargetRoomArcade	lua-only (probably stripped on iOS)	0x6e1c60			PC size 144		( )
+GridEntityDoor	Open	matched	0x6e1450	0x1007262ac	0x7262ac	prop0	1/3	( )
+GridEntityDoor	SetLocked	lua-only (probably stripped on iOS)	0x6e1c30			PC size 48		( boolean Locked)
+GridEntityDoor	SetRoomTypes	matched	0x6e15c0	0x100726448	0x726448	prop0	6/7	( RoomType CurrentRoomType, RoomType TargetRoomType )
+GridEntityDoor	Slot	inline-accessor	0x7fa7e0			PC field +0x154		
+GridEntityDoor	SpawnDust	matched	0x6dff70	0x100723490	0x723490	prop0	2/3	( )
+GridEntityDoor	TargetRoomIndex	inline-accessor	0x5ef3c0			PC field +0x27c		
+GridEntityDoor	TryBlowOpen	matched	0x6e02b0	0x10072515c	0x72515c	prop0	12/13	( boolean FromExplossion)
+GridEntityDoor	TryUnlock	matched	0x6e0bc0	0x1007259d4	0x7259d4	prop0	17/20	( boolean Force)
+GridEntityPit	MakeBridge	lua-only (probably stripped on iOS)	0x6e48f0			PC size 64		( )
+GridEntityPit	SetLadder	inline-accessor	0x6e48d0			PC field +0x154		( boolean Value)
+GridEntityPit	UpdateCollision	matched	0x6e4800	0x1005797b0	0x5797b0	prop2	0/0	( )
+GridEntityPoop	ReduceSpawnRate	inline-accessor	0x448190			PC field +0x18		( )
+GridEntityPoop	RespawnRedPoop	matched	0x6e69f0	0x10088964c	0x88964c	prop1	1/2	( )
+GridEntityPressurePlate	Reward	matched	0x8dc6e0	0x10055f190	0x55f190	prop1	18/22	( )
+GridEntityRock	GetBigRockFrame	inline-accessor	0x6ea770			PC field +8		( )
+GridEntityRock	GetRubbleAnim	inline-accessor	0x5b7760			PC field +0x180		( )
+GridEntityRock	SetBigRockFrame	matched	0x6ea650	0x10073383c	0x73383c	prop2	1/3	( integer Frame)
+GridEntityRock	UpdateAnimFrame	unmatched	0x6ea790					( )
+Input	AnnouncerVoiceMode	lua-glue	0x833030					
+Input	BulletVisibility	lua-glue	0x832f40					
+Input	CameraStyle	lua-glue	0x832c80					
+Input	ChargeBars	lua-glue	0x832f10					
+Input	ConsoleFont	lua-glue	0x833250					
+Input	DebugConsoleEnabled	lua-glue	0x833310					
+Input	DisplayPopups	lua-glue	0x832c50					
+Input	ExtraHUDStyle	lua-glue	0x832e00					
+Input	FadedConsoleDisplay	lua-glue	0x833280					
+Input	Filter	lua-glue	0x832bc0					
+Input	FoundHUD	lua-glue	0x832eb0					
+Input	Fullscreen	lua-glue	0x832a60					
+Input	Gamma	lua-glue	0x832bf0					
+Input	GetActionValue	inline-accessor	0x80c4e0					( integer action, integer controllerId )
+Input	GetButtonValue	lua-only (probably stripped on iOS)	0x80c3d0			PC size 208		( integer button, integer controllerId )
+Input	GetMousePosition	lua-only (probably stripped on iOS)	0x80c520			PC size 240		( boolean gameCoords)
+Input	HUDOffset	lua-glue	0x832e50					
+Input	IsActionPressed	inline-accessor	0x80c4c0					( integer action, integer controllerId )
+Input	IsActionTriggered	inline-accessor	0x80c4a0					( integer action, integer controllerId )
+Input	IsButtonPressed	inline-accessor	0x80c3b0					( integer button, integer controllerId )
+Input	IsButtonTriggered	inline-accessor	0x80c390					( integer button, integer controllerId )
+Input	IsMouseBtnPressed	inline-accessor	0x80c500					( integer button)
+Input	Language	lua-glue	0x7fb540					
+Input	MapOpacity	lua-glue	0x832a00					
+Input	MaxRenderScale	lua-glue	0x833200					
+Input	MaxScale	lua-glue	0x833080					
+Input	MouseControl	lua-glue	0x832fd0					
+Input	MusicVolume	lua-glue	0x8327c0					
+Input	PauseOnFocusLost	lua-glue	0x832fa0					
+Input	RumbleEnabled	lua-glue	0x832ee0					
+Input	SFXVolume	lua-glue	0x832990					
+Input	SaveCommandHistory	lua-glue	0x8332b0					
+Input	UseBorderlessFullscreen	lua-glue	0x8332e0					
+Input	VSync	lua-glue	0x832f70					
+Isaac	AddPillEffectToPool	inline-accessor	0x80c360					( integer pillEffect)
+Isaac	ConsoleOutput	lua-only (probably stripped on iOS)	0x80c730			PC size 48		( string text)
+Isaac	CountBosses	lua-only (probably stripped on iOS)	0x80d330			PC size 48		( )
+Isaac	CountEnemies	lua-only (probably stripped on iOS)	0x80d300			PC size 48		( )
+Isaac	CountEntities	lua-only (probably stripped on iOS)	0x80d0d0			PC size 560		( Entity Spawner, integer Type, integer Variant, integer Subtype )
+Isaac	DebugString	inline-accessor	0x80b790					( string str)
+Isaac	ExecuteCommand	lua-only (probably stripped on iOS)	0x80c620			PC size 272		( string command)
+Isaac	Explode	lua-only (probably stripped on iOS)	0x80bb60			PC size 176		( Vector pos, Entity source, float damage )
+Isaac	FindByType	lua-only (probably stripped on iOS)	0x80cd70			PC size 864		( integer Type, integer Variant, integer Subtype, boolean Cache, boolean IgnoreFriendly )
+Isaac	FindInRadius	lua-only (probably stripped on iOS)	0x80cae0			PC size 656		( Vector Position, float Radius, integer Partitions )
+Isaac	Game_0	lua-glue	0x80c380					
+Isaac	GetBuiltInCallbackState	lua-glue	0x80bc50					
+Isaac	GetCardIdByName	lua-only (probably stripped on iOS)	0x80bf50			PC size 112		( string cardName)
+Isaac	GetChallenge	inline-accessor	0x80c350					( )
+Isaac	GetChallengeIdByName	lua-only (probably stripped on iOS)	0x80c030			PC size 128		( string challengeName)
+Isaac	GetCostumeIdByPath	lua-only (probably stripped on iOS)	0x80c0b0			PC size 128		( string path)
+Isaac	GetCurseIdByName	lua-only (probably stripped on iOS)	0x80c130			PC size 96		( string curseName)
+Isaac	GetEntityTypeByName	lua-only (probably stripped on iOS)	0x80bc80			PC size 144		( string entityName)
+Isaac	GetEntityVariantByName	lua-only (probably stripped on iOS)	0x80bd10			PC size 144		( string entityName)
+Isaac	GetFrameCount	inline-accessor	0x80b8c0					( )
+Isaac	GetFreeNearPosition	lua-only (probably stripped on iOS)	0x80bb30			PC size 48		( Vector pos, float step )
+Isaac	GetItemConfig	inline-accessor	0x427930					( )
+Isaac	GetItemIdByName	lua-only (probably stripped on iOS)	0x80bda0			PC size 160		( string itemName)
+Isaac	GetMusicIdByName	lua-only (probably stripped on iOS)	0x80c190			PC size 96		( string musicName)
+Isaac	GetPillEffectByName	lua-only (probably stripped on iOS)	0x80bfc0			PC size 112		( string pillEffect)
+Isaac	GetPlayer	lua-only (probably stripped on iOS)	0x80b7b0			PC size 272		( integer playerId)
+Isaac	GetPlayerTypeByName	lua-only (probably stripped on iOS)	0x80beb0			PC size 160		( string playerName)
+Isaac	GetRandomPosition	lua-only (probably stripped on iOS)	0x80bb00			PC size 48		( )
+Isaac	GetRoomEntities	lua-only (probably stripped on iOS)	0x80c260			PC size 240		( )
+Isaac	GetScreenHeight	lua-glue	0x80d370					
+Isaac	GetScreenPointScale	lua-glue	0x80d380					
+Isaac	GetScreenWidth	lua-glue	0x80d360					
+Isaac	GetSoundIdByName	lua-only (probably stripped on iOS)	0x80c1f0			PC size 112		( string soundName)
+Isaac	GetTextWidth	lua-only (probably stripped on iOS)	0x80bad0			PC size 48		( string str)
+Isaac	GetTrinketIdByName	lua-only (probably stripped on iOS)	0x80be40			PC size 112		( string trinketName)
+Isaac	GridSpawn	lua-only (probably stripped on iOS)	0x80b900			PC size 208		( int gridEntityType, int Variant, Vector position, boolean forced )
+Isaac	HasModData	lua-only (probably stripped on iOS)	0x80dee0			PC size 624		( table ref)
+Isaac	LoadModData	lua-only (probably stripped on iOS)	0x80dad0			PC size 1040		( table ref)
+Isaac	MusicManager	lua-glue	0x427920					
+Isaac	Random	lua-glue	0x659280					
+Isaac	RandomVector	matched	0x659290	0x1007f1cd4	0x7f1cd4	prop0	0/1	
+Isaac	RegisterMod	lua-only (probably stripped on iOS)	0x80d4d0			PC size 688		( table ref, string modName, integer apiVersion )
+Isaac	RemoveModData	lua-only (probably stripped on iOS)	0x80e150			PC size 640		( table ref)
+Isaac	RenderScaledText	lua-only (probably stripped on iOS)	0x80ba50			PC size 128		( string str, float X, float Y, float ScaleX, float ScaleY, float R, float G, float B, float A )
+Isaac	RenderText	lua-only (probably stripped on iOS)	0x80b9d0			PC size 128		( string str, float X, float Y, float R, float G, float B, float A )
+Isaac	SFXManager	lua-glue	0x41b930					
+Isaac	SaveModData	lua-only (probably stripped on iOS)	0x80d780			PC size 848		( table ref, string data )
+Isaac	ScreenToWorld	lua-only (probably stripped on iOS)	0x80c760			PC size 192		( Vector pos)
+Isaac	ScreenToWorldDistance	lua-only (probably stripped on iOS)	0x80cab0			PC size 48		( Vector pos)
+Isaac	SetBuiltInCallbackState	lua-glue	0x80bc10					
+Isaac	Spawn	lua-only (probably stripped on iOS)	0x80b8d0			PC size 48		( int entityType, int entityVariant, int entitySubtype, Vector position, Vector velocity, Entity Spawner )
+Isaac	WorldToRenderPosition	lua-only (probably stripped on iOS)	0x80c9b0			PC size 256		( Vector pos)
+Isaac	WorldToScreen	lua-only (probably stripped on iOS)	0x80c820			PC size 352		( Vector pos)
+Isaac	WorldToScreenDistance	lua-only (probably stripped on iOS)	0x80c980			PC size 48		( Vector pos)
+Item	Costume	lua-glue	0x7fa450					
+Item	HasTags	lua-glue	0x59fce0					
+Item	IsAvailable	lua-glue	0x700a20					
+Item	IsCollectible	lua-glue	0x59fcc0					
+Item	IsNull	lua-glue	0x6f1650					
+Item	IsTrinket	lua-glue	0x5ef0b0					
+ItemPool	AddBibleUpgrade	lua-only (probably stripped on iOS)	0x704a90			PC size 64		( integer Add, ItemPoolType PoolType )
+ItemPool	AddRoomBlacklist	unmatched	0x59fee0					( CollectibleType Item)
+ItemPool	AssignPlayerHUDs	matched	0x906f10	0x1006f0440	0x6f0440	prop3	1/1	
+ItemPool	FlashChargeBar	matched	0x902ab0	0x1006ebcdc	0x6ebcdc	prop3	0/0	
+ItemPool	ForceAddPillEffect	matched	0x7046b0	0x10087b440	0x87b440	prop1	0/0	( PillEffect PillEffect)
+ItemPool	GetCard	unmatched	0x702500					( integer Seed, boolean Playing, boolean Rune, boolean OnlyRunes )
+ItemPool	GetCollectible	matched	0x701230	0x100877ea8	0x877ea8	string	12/12	( ItemPoolType PoolType, boolean Decrease, integer Seed )
+ItemPool	GetLastPool	inline-accessor	0x71ffd0			PC field +0x650		( )
+ItemPool	GetPill	matched	0x702590	0x100879b20	0x879b20	prop1	0/0	( integer Seed)
+ItemPool	GetPillEffect	matched	0x702710	0x100879bf0	0x879bf0	prop0	3/3	( PillColor PillColor)
+ItemPool	GetPoolForRoom	matched	0x700b90	0x100877a3c	0x877a3c	prop0	0/0	( RoomType RoomType, integer Seed )
+ItemPool	GetTrinket	matched	0x701880	0x100878c04	0x878c04	prop1	3/3	( )
+ItemPool	IdentifyPill	inline-accessor	0x6e8ba0					( PillColor PillColor)
+ItemPool	InvalidateActiveItem	matched	0x902af0	0x1006ebd10	0x6ebd10	prop2	0/0	
+ItemPool	InvalidateCraftingItem	matched	0x902b60	0x1006ebd60	0x6ebd60	prop1	0/0	
+ItemPool	IsPillIdentified	inline-accessor	0x7fa880					( PillColor PillColor)
+ItemPool	IsVisible	lua-glue	0x7fa920					
+ItemPool	PostUpdate	matched	0x902a20	0x1006ebac0	0x6ebac0	prop1	1/2	
+ItemPool	RemoveCollectible	matched	0x701bd0	0x100877dcc	0x877dcc	prop0	3/3	( CollectibleType Collectible)
+ItemPool	RemoveTrinket	matched	0x701d40	0x100879108	0x879108	prop0	0/0	( TrinketType Trinket)
+ItemPool	Render	matched	0x904610	0x1006ed3b0	0x6ed3b0	string	26/32	
+ItemPool	ResetRoomBlacklist	matched	0x704a50	0x10087b738	0x87b738	prop1	0/0	( )
+ItemPool	ResetTrinkets	matched	0x7045a0	0x100878f00	0x878f00	prop1	1/1	( )
+ItemPool	SetVisible	lua-glue	0x497850					
+ItemPool	ShowFortuneText	lua-glue	0x7fb300					
+ItemPool	ShowItemText	lua-glue	0x7faf10					
+ItemPool	Update	matched	0x9027e0	0x1006eb994	0x6eb994	string	0/2	
+Level	AddAngelRoomChance	inline-accessor	0x638fa0			PC field +0x18184		( float Chance)
+Level	AddCurse	unmatched	0x717320					( LevelCurse Curse, boolean ShowName )
+Level	ApplyBlueMapEffect	matched	0x715a50	0x1006dcbd0	0x6dcbd0	prop1	1/1	( )
+Level	ApplyCompassEffect	unmatched	0x715ac0					( boolean Persistent)
+Level	ApplyMapEffect	unmatched	0x7159e0					( )
+Level	CanOpenChallengeRoom	matched	0x7158e0	0x1006dc9cc	0x6dc9cc	prop0	3/3	( integer RoomIndex)
+Level	CanSpawnDevilRoom	matched	0x716990	0x1006dd34c	0x6dd34c	prop3	1/1	( )
+Level	CanStageHaveCurseOfLabyrinth	unmatched	0x706250					( LevelStage Stage)
+Level	ChangeRoom	matched	0x70cfd0	0x1006d30c0	0x6d30c0	string	14/15	( integer RoomIndex)
+Level	DisableDevilRoom	inline-accessor	0x7a7f80			PC field +9		( )
+Level	DungeonReturnPosition	inline-accessor	0x7fa840			PC field +0x181b0		
+Level	DungeonReturnRoomIndex	inline-accessor	0x5b75c0			PC field +0x181b8		
+Level	EnterDoor	inline-accessor	0x4a3fa0			PC field +0x181ac		
+Level	ForceHorsemanBoss	matched	0x715340	0x1006dc018	0x6dc018	prop2	1/1	( integer Seed)
+Level	GetAbsoluteStage	lua-only (probably stripped on iOS)	0x718990			PC size 64		( )
+Level	GetAngelRoomChance	inline-accessor	0x7a7f90			PC field +0x18184		( )
+Level	GetCanSeeEverything	inline-accessor	0x7fa870			PC field +0x11		( )
+Level	GetCurrentRoom	inline-accessor	0x4023f0			PC field +0x18190		( )
+Level	GetCurrentRoomDesc	inline-accessor	0x70e2d0			PC field +0x1819c		( )
+Level	GetCurrentRoomIndex	inline-accessor	0x427770			PC field +0x18194		( )
+Level	GetCurseName	unmatched	0x713540					( )
+Level	GetCurses	matched	0x715600	0x1006d02c4	0x6d02c4	prop1	0/0	( )
+Level	GetDevilAngelRoomRNG	inline-accessor	0x71ffb0			PC field +0x18174		( )
+Level	GetDungeonPlacementSeed	inline-accessor	0x5ef3e0			PC field +0x181bc		( )
+Level	GetEnterPosition	matched	0x717100	0x1006dbbf0	0x6dbbf0	prop1	1/1	( )
+Level	GetHeartPicked	inline-accessor	0x71ff40			PC field +0x10		( )
+Level	GetLastBossRoomListIndex	inline-accessor	0x4c0530			PC field +0x181a4		( )
+Level	GetLastRoomDesc	inline-accessor	0x70e2f0			PC field +0x181a0		( )
+Level	GetName	unmatched	0x713390					( LevelStage Stage, StageType Type, integer Curses, int InfiniteLevel, boolean Dyslexia )
+Level	GetNonCompleteRoomIndex	unmatched	0x70dd50					( )
+Level	GetPlanetariumChance	matched	0x71a850	0x1006d03a4	0x6d03a4	prop1	2/2	
+Level	GetPreviousRoomIndex	inline-accessor	0x59fec0			PC field +0x18198		( )
+Level	GetRandomRoomIndex	matched	0x70db50	0x1006d4438	0x6d4438	prop1	2/2	( boolean IAmErrorRoom, integer Seed )
+Level	GetRoomByIdx	matched	0x70e2c0	0x1006cfee0	0x6cfee0	prop4	0/0	( integer RoomIdx)
+Level	GetRoomCount	inline-accessor	0x55dc70			PC field +0x1815c		( )
+Level	GetRooms	inline-accessor	0x70e310			PC field +0x1815c		( )
+Level	GetStage	inline-accessor	0x4076f0					( )
+Level	GetStageType	inline-accessor	0x402360			PC field +4		( )
+Level	GetStartingRoomIndex	inline-accessor	0x4f3ef0			PC field +0x18160		( )
+Level	GetStateFlag	unmatched	0x4e61d0					( Level::StateFlag StateFlag)
+Level	GreedModeWave	inline-accessor	0x6dce50			PC field +0x181c4		
+Level	HasBossChallenge	inline-accessor	0x7fa860			PC field +8		( )
+Level	InitializeDevilAngelRoom	matched	0x716b00	0x1006dc660	0x6dc660	prop1	7/7	( boolean ForceAngel, boolean ForceDevil )
+Level	IsAltStage	inline-accessor	0x4277d0			PC field +4		( )
+Level	IsAscent	matched	0x71bcf0	0x1006d8c34	0x6d8c34	prop0	0/0	
+Level	IsDevilRoomDisabled	inline-accessor	0x7a7f70			PC field +9		( )
+Level	IsNextStageAvailable	matched	0x718780	0x1006d47a0	0x6d47a0	prop1	3/4	( )
+Level	IsPreAscent	matched	0x71b6a0	0x1006dd4f8	0x6dd4f8	prop2	0/0	
+Level	LeaveDoor	inline-accessor	0x6c4550			PC field +0x181a8		
+Level	MakeRedRoomDoor	matched	0x719da0	0x1006d23d0	0x6d23d0	string	13/13	
+Level	QueryRoomTypeIndex	matched	0x715630	0x1006dc2b0	0x6dc2b0	prop1	3/3	( RoomType RoomType, boolean Visited, RNG rng )
+Level	RemoveCompassEffect	matched	0x715c60	0x1006dcf5c	0x6dcf5c	prop1	3/4	( )
+Level	RemoveCurses	matched	0x715d50	0x1006d2a2c	0x6d2a2c	prop0	3/3	( )
+Level	SetCanSeeEverything	inline-accessor	0x59fed0			PC field +0x11		( boolean Value)
+Level	SetHeartPicked	inline-accessor	0x427620			PC field +0x10		( )
+Level	SetNextStage	matched	0x713a20	0x1006dab28	0x6dab28	prop0	0/3	( )
+Level	SetRedHeartDamage	inline-accessor	0x718600			PC field +0x1822c		( )
+Level	SetStage	matched	0x713960	0x1006daa44	0x6daa44	prop0	2/2	( LevelStage Stage, StageType StageType )
+Level	SetStateFlag	unmatched	0x55dc20					( Level::StateFlag StateFlag, boolean Val )
+Level	ShowMap	matched	0x715b40	0x1006dcd7c	0x6dcd7c	prop0	1/1	( )
+Level	ShowName	matched	0x713840	0x1006da958	0x6da958	prop1	1/1	( boolean Sticky)
+Level	UncoverHiddenDoor	matched	0x717220	0x1006dd6ec	0x6dd6ec	prop0	3/3	( integer CurrentRoomIdx, DoorSlot Slot )
+Level	Update	inline-accessor	0x7062a0			PC field +0x18190		( )
+Level	UpdateVisibility	matched	0x70cdf0	0x1006d2efc	0x6d2efc	prop0	3/4	( )
+MusicManager	Crossfade	matched	0x7a2170	0x10076150c	0x76150c	string	1/1	( MusicManager ID)
+MusicManager	Disable	inline-accessor	0x7fac30			PC field +0x328		( )
+MusicManager	DisableLayer	lua-only (probably stripped on iOS)	0x7a2680			PC size 48		( )
+MusicManager	Enable	inline-accessor	0x7fac20			PC field +0x328		( )
+MusicManager	EnableLayer	matched	0x7a2500	0x10076175c	0x76175c	prop0	0/0	( )
+MusicManager	Fadein	lua-only (probably stripped on iOS)	0x7a2350			PC size 96		( MusicManager ID, float Volume )
+MusicManager	Fadeout	unmatched	0x7a23b0					( )
+MusicManager	GetCurrentMusicID	inline-accessor	0x7a1ad0			PC field +0x30c		( )
+MusicManager	GetQueuedMusicID	inline-accessor	0x7a1ae0			PC field +0x310		( )
+MusicManager	IsEnabled	inline-accessor	0x7fac40			PC field +0x328		( )
+MusicManager	IsLayerEnabled	lua-only (probably stripped on iOS)	0x7a26b0			PC size 48		( )
+MusicManager	Pause	lua-only (probably stripped on iOS)	0x7a23f0			PC size 144		( )
+MusicManager	PitchSlide	inline-accessor	0x7a26f0			PC field +0x318		( float TargetPitch)
+MusicManager	Play	matched	0x7a2070	0x1007613dc	0x7613dc	prop1	1/1	( MusicManager ID, float Volume )
+MusicManager	Queue	inline-accessor	0x7a26e0			PC field +0x310		( MusicManager ID)
+MusicManager	ResetPitch	lua-only (probably stripped on iOS)	0x7a2710			PC size 48		( )
+MusicManager	Resume	lua-only (probably stripped on iOS)	0x7a2480			PC size 128		( )
+MusicManager	UpdateVolume	lua-only (probably stripped on iOS)	0x7a2780			PC size 48		( )
+MusicManager	VolumeSlide	unmatched	0x7a2740					( float TargetVolume)
+PathFinder	EvadeTarget	matched	0x7a4830	0x10077fcf4	0x77fcf4	prop0	8/9	( Vector TargetPos)
+PathFinder	FindGridPath	matched	0x7a3650	0x10077e4c4	0x77e4c4	prop0	11/11	( Vector Pos, float Speed, integer PathMarker, boolean UseDirectPath )
+PathFinder	GetEvadeMovementCountdown	inline-accessor	0x4480a0			PC field +0x73c		( )
+PathFinder	GetGridIndex	inline-accessor	0x447d40			PC field +0x20		( )
+PathFinder	HasDirectPath	inline-accessor	0x4abc50			PC field +0x72c		( )
+PathFinder	HasPathToPos	matched	0x7a6ea0	0x10078159c	0x78159c	prop0	1/1	( Vector Pos, boolean IgnorePoop )
+PathFinder	MoveRandomly	matched	0x7a6180	0x10077f954	0x77f954	prop1	8/8	( boolean IgnoreStatusEffects)
+PathFinder	MoveRandomlyAxisAligned	matched	0x7a51e0	0x100780398	0x780398	prop0	8/9	( float Speed, boolean IgnoreStatusEffects )
+PathFinder	MoveRandomlyBoss	matched	0x7a64b0	0x100780f04	0x780f04	prop0	11/12	( boolean IgnoreStatusEffects)
+PathFinder	Reset	matched	0x7a34f0	0x10077e380	0x77e380	prop0	1/1	( )
+PathFinder	ResetMovementTarget	matched	0x7a6de0	0x100781508	0x781508	prop2	0/0	( )
+PathFinder	SetCanCrushRocks	inline-accessor	0x4866e0			PC field +0x738		( boolean value)
+PathFinder	UpdateGridIndex	matched	0x7a6e20	0x100781540	0x781540	prop0	0/0	( )
+PillEffect	IsAvailable	lua-glue	0x6ff230					
+ProjectileParams	Get	lua-glue	0x7fad50					
+ProjectileParams	Set	lua-glue	0x7fadb0					
+ProjectileParams	__band	lua-glue	0x7facc0					
+ProjectileParams	__bnot	lua-glue	0x57f3a0					
+ProjectileParams	__bor	lua-glue	0x7face0					
+ProjectileParams	__bxor	lua-glue	0x7fad00					
+ProjectileParams	__eq	lua-glue	0x7fad20					
+ProjectileParams	__tostring	lua-glue	0x7fac80					
+QueueItemData	Touched	inline-accessor	0x720080			PC field +8		
+RNG	GetSeed	inline-accessor	0x4076f0					( )
+RNG	Next	matched	0x7a7e20	0x10076f970	0x76f970	prop0	0/0	( )
+RNG	RandomFloat	matched	0x7a7db0	0x10076f9cc	0x76f9cc	prop1	0/0	( )
+RNG	RandomInt	matched	0x7a7d50	0x10076f934	0x76f934	prop1	0/0	( integer Max)
+RNG	SetSeed	unmatched	0x7a7d20					( integer Seed, integer ShiftIdx )
+Room	CheckLine	matched	0x7af4b0	0x1005a1cd0	0x5a1cd0	prop0	3/3	( Vector Pos1, Vector Pos2, LinecheckMode Mode, integer GridPathThreshold, boolean IgnoreWalls, boolean IgnoreCrushable )
+Room	DamageGrid	matched	0x7cf6e0	0x1005c67d8	0x5c67d8	prop0	0/0	( integer Index, integer Damage )
+Room	DestroyGrid	matched	0x7cf710	0x10059d190	0x59d190	prop1	0/0	( integer Index, boolean Immediate )
+Room	Doors	lua-glue	0x80e500					
+Room	EmitBloodFromWalls	inline-accessor	0x448050			PC field +0x7108		( integer Duration, integer Count )
+Room	FindFreePickupSpawnPosition	matched	0x7cf240	0x10059de50	0x59de50	prop0	3/3	( Vector Pos, float InitialStep, boolean AvoidActiveEntities )
+Room	FindFreeTilePosition	matched	0x7d96d0	0x1005c8f68	0x5c8f68	prop0	1/1	( Vector Pos, float DistanceThreshold )
+Room	GetAliveBossesCount	inline-accessor	0x448020			PC field +0x12cc		( )
+Room	GetAliveEnemiesCount	inline-accessor	0x448000			PC field +0x12c4		( )
+Room	GetAwardSeed	inline-accessor	0x7fa810			PC field +4		( )
+Room	GetBackdropType	inline-accessor	0x4baea0			PC field +0x1e84		( )
+Room	GetBossID	inline-accessor	0x430d60			PC field +0x1d1c		( )
+Room	GetBottomRightPos	inline-accessor	0x432650			PC field +0x1c		( )
+Room	GetBrokenWatchState	inline-accessor	0x7d9f00					( )
+Room	GetCenterPos	matched	0x7ce9c0	0x10059e2ac	0x59e2ac	prop0	0/0	( )
+Room	GetClampedGridIndex	matched	0x7ceaa0	0x1005c60d4	0x5c60d4	prop2	0/0	( Vector Position)
+Room	GetClampedPosition	unmatched	0x427710					( Vector Pos, float Margin )
+Room	GetDecorationSeed	inline-accessor	0x4977f0			PC field +4		( )
+Room	GetDeliriumDistance	inline-accessor	0x71ffa0			PC field +4		( )
+Room	GetDevilRoomChance	matched	0x7b7040	0x1005aaa20	0x5aaa20	prop1	5/6	( )
+Room	GetDoor	inline-accessor	0x4276a0					( DoorSlot Slot)
+Room	GetDoorSlotPosition	lua-only (probably stripped on iOS)	0x7b5a10			PC size 128		( DoorSlot Slot)
+Room	GetDungeonRockIdx	inline-accessor	0x7dbaa0					( )
+Room	GetEnemyDamageInflicted	lua-glue	0x7fa830					
+Room	GetEntities	inline-accessor	0x427740			PC field +0x1258		( )
+Room	GetFrameCount	matched	0x7cf750	0x1005b3520	0x5b3520	prop0	0/0	( )
+Room	GetGridCollision	matched	0x7aeec0	0x10059aca0	0x59aca0	prop4	0/0	( integer GridIndex)
+Room	GetGridCollisionAtPos	matched	0x7aee40	0x1005a1874	0x5a1874	prop0	0/1	( Vector Pos)
+Room	GetGridEntity	inline-accessor	0x4276e0					( integer Index)
+Room	GetGridEntityFromPos	unmatched	0x447f80					( integer Index)
+Room	GetGridHeight	inline-accessor	0x407920			PC field +0x10		( )
+Room	GetGridIndex	matched	0x7ce950	0x1005a18ac	0x5a18ac	prop0	0/0	( Vector Position)
+Room	GetGridPath	inline-accessor	0x447ef0					( integer Index)
+Room	GetGridPathFromPos	matched	0x7ce8d0	0x1005c60a0	0x5c60a0	prop3	0/0	( integer Index)
+Room	GetGridPosition	matched	0x7cebc0	0x10059d1d4	0x59d1d4	prop1	0/0	( integer GridIndex)
+Room	GetGridSize	inline-accessor	0x447ff0			PC field +0x10		( )
+Room	GetGridWidth	inline-accessor	0x4083d0			PC field +0xc		( )
+Room	GetLRoomAreaDesc	matched	0x7da8e0	0x1005c6388	0x5c6388	prop1	0/0	( )
+Room	GetLRoomTileDesc	unmatched	0x7dab50					( )
+Room	GetLaserTarget	matched	0x7af200	0x1005a1c44	0x5a1c44	prop3	0/1	( Vector Pos, Vector Dir )
+Room	GetLavaIntensity	lua-glue	0x6e2590					
+Room	GetLightingAlpha	matched	0x7d9400	0x1005ba078	0x5ba078	prop1	4/4	( )
+Room	GetRandomPosition	matched	0x7d9b50	0x10059e1e0	0x59e1e0	prop0	2/2	( float Margin)
+Room	GetRandomTileIndex	unmatched	0x7d9dc0					( integer Seed)
+Room	GetRedHeartDamage	inline-accessor	0x7a7ec0			PC field +0x120c		( )
+Room	GetRenderMode	lua-glue	0x422db0					
+Room	GetRenderScrollOffset	inline-accessor	0x420700			PC field +0x1204		( )
+Room	GetRenderSurfaceTopLeft	inline-accessor	0x68f4e0			PC field +0x11fc		( )
+Room	GetRoomConfigStage	matched	0x7ad640	0x10059d488	0x59d488	prop1	0/0	( )
+Room	GetRoomShape	inline-accessor	0x444c30			PC field +4		( )
+Room	GetSecondBossID	inline-accessor	0x7e9380			PC field +0x1d20		( )
+Room	GetSeededCollectible	matched	0x7aab40	0x10059addc	0x59addc	prop0	1/2	( integer Seed)
+Room	GetShopLevel	inline-accessor	0x7fa820			PC field +0x6f5c		( )
+Room	GetSpawnSeed	inline-accessor	0x4276d0			PC field +4		( )
+Room	GetTintedRockIdx	inline-accessor	0x427750			PC field +0x764		( )
+Room	GetTopLeftPos	inline-accessor	0x432630			PC field +0x14		( )
+Room	GetType	inline-accessor	0x430d00			PC field +8		( )
+Room	GetWaterCurrent	lua-glue	0x4f3ed0					
+Room	HasCurseMist	lua-glue	0x7e27a0					
+Room	HasLava	matched	0x7df1a0	0x1005a7a34	0x5a7a34	prop0	0/0	
+Room	HasSlowDown	inline-accessor	0x448070			PC field +0x7120		( )
+Room	HasTriggerPressurePlates	inline-accessor	0x4c3fa0			PC field +0x711d		( )
+Room	HasWater	inline-accessor	0x7db890			PC field +0x7134		( )
+Room	HasWaterPits	inline-accessor	0x4f3ec0			PC field +4		( )
+Room	InvalidatePickupVision	lua-glue	0x59feb0					
+Room	IsAmbushActive	inline-accessor	0x7d93f0					( )
+Room	IsAmbushDone	inline-accessor	0x6dce00			PC field +4		( )
+Room	IsClear	inline-accessor	0x427700			PC field +4		( )
+Room	IsCurrentRoomLastBoss	unmatched	0x7db8b0					( )
+Room	IsDoorSlotAllowed	lua-only (probably stripped on iOS)	0x58bfd0			PC size 64		( DoorSlot Slot)
+Room	IsFirstEnemyDead	inline-accessor	0x68f4f0			PC field +0x7184		( )
+Room	IsFirstVisit	inline-accessor	0x638f90			PC field +1		( )
+Room	IsInitialized	inline-accessor	0x68f4d0					( )
+Room	IsLShapedRoom	inline-accessor	0x7da8c0			PC field +4		( )
+Room	IsMirrorWorld	matched	0x7e2760	0x1005c4fcc	0x5c4fcc	prop2	1/1	
+Room	IsPositionInRoom	matched	0x7cf0a0	0x1005a9274	0x5a9274	prop0	1/1	( Vector Pos, float Margin )
+Room	IsSacrificeDone	inline-accessor	0x5b7590			PC field +4		( )
+Room	KeepDoorsClosed	inline-accessor	0x7fa800			PC field +0x11ec		( )
+Room	MamaMegaExplosion	matched	0x7db8e0	0x1005b4248	0x5b4248	prop6	1/1	
+Room	PlayMusic	matched	0x7a9f20	0x10059a070	0x59a070	prop0	7/8	( )
+Room	RemoveDoor	matched	0x7d1ab0	0x1005a918c	0x5a918c	string	0/1	( DoorSlot Slot)
+Room	RemoveGridEntity	matched	0x7d9ab0	0x1005ab6f8	0x5ab6f8	prop1	1/1	( integer GridIndex, integer PathTrail, boolean KeepDecoration )
+Room	Render	matched	0x7cad40	0x1005c2630	0x5c2630	prop0	39/41	( )
+Room	RespawnEnemies	matched	0x7dad90	0x1005c94cc	0x5c94cc	prop0	4/6	( )
+Room	ScreenWrapPosition	unmatched	0x62f0d0					( Vector Pos, float Margin )
+Room	SetAmbushDone	inline-accessor	0x7ed570			PC field +4		( boolean Value)
+Room	SetBrokenWatchState	unmatched	0x7d9f20					( integer State)
+Room	SetCardAgainstHumanity	inline-accessor	0x71ff90			PC field +0x11f4		( )
+Room	SetClear	inline-accessor	0x497800			PC field +4		( boolean Clear)
+Room	SetFirstEnemyDead	inline-accessor	0x68f500			PC field +0x7184		( boolean Value)
+Room	SetFloorColor	lua-only (probably stripped on iOS)	0x7a7ed0			PC size 64		( KColor FloorColor)
+Room	SetGridPath	unmatched	0x447f10					( integer Index, integer Value )
+Room	SetRedHeartDamage	inline-accessor	0x71ff80			PC field +0x120c		( )
+Room	SetSacrificeDone	inline-accessor	0x497820			PC field +4		( boolean Done)
+Room	SetSlowDown	inline-accessor	0x448080			PC field +0x7120		( integer Duration)
+Room	SetWallColor	lua-only (probably stripped on iOS)	0x7a7f10			PC size 64		( KColor WallColor)
+Room	ShopReshuffle	matched	0x7d1500	0x1006d48a4	0x6d48a4	prop2	0/1	( boolean KeepCollectibleIdx, boolean ReselectSaleItem )
+Room	ShopRestockFull	matched	0x7d1090	0x1005c875c	0x5c875c	prop0	7/8	( )
+Room	ShopRestockPartial	matched	0x7d0ea0	0x1005b00c8	0x5b00c8	prop1	0/0	( )
+Room	SpawnClearAward	matched	0x7b8b10	0x10059e6fc	0x59e6fc	prop0	49/52	( )
+Room	SpawnGridEntity	matched	0x7aa9b0	0x10059abc4	0x59abc4	prop0	2/2	( integer GridIndex, GridEntityType Type, integer Variant, integer Seed, integer VarData )
+Room	Spawns	lua-glue	0x80e4e0					
+Room	StopRain	lua-glue	0x566120					
+Room	TriggerClear	matched	0x7c2f50	0x1005b3584	0x5b3584	prop1	10/12	
+Room	TryMakeBridge	matched	0x7d9890	0x1005ab4f8	0x5ab4f8	prop1	1/2	( GridEntity pit)
+Room	TrySpawnBlueWombDoor	matched	0x7db1a0	0x1005b45a4	0x5b45a4	prop1	5/6	( boolean FirstTime, boolean IgnoreTime )
+Room	TrySpawnBossRushDoor	matched	0x7b76b0	0x1005ab064	0x5ab064	prop0	7/8	( boolean IgnoreTime)
+Room	TrySpawnDevilRoomDoor	matched	0x7b62d0	0x1005a9ff8	0x5a9ff8	prop1	12/14	( boolean Animate)
+Room	TrySpawnMegaSatanRoomDoor	matched	0x7b7af0	0x1005a7db0	0x5a7db0	prop1	2/2	( )
+Room	TrySpawnSecretExit	matched	0x7b5a90	0x1005a98a4	0x5a98a4	prop1	14/15	
+Room	TrySpawnSecretShop	matched	0x7b61b0	0x1005a9e84	0x5a9e84	prop0	2/2	
+Room	TrySpawnSpecialQuestDoor	matched	0x7e25c0	0x1005a7ed4	0x5a7ed4	prop2	2/2	
+Room	TrySpawnTheVoidDoor	matched	0x7db500	0x1005b4870	0x5b4870	prop1	3/4	( )
+Room	TurnGold	matched	0x7dbac0	0x1005a96e0	0x5a96e0	prop1	1/1	( )
+Room	Update	matched	0x7bf630	0x1005b08dc	0x5b08dc	prop1	48/55	( )
+Room	WorldToScreenPosition	unmatched	0x7dbc00					( Vector WorldPos)
+RoomDescriptor	ChallengeDone	inline-accessor	0x6dcdf0			PC field +0x44		
+RoomDescriptor	Clear	inline-accessor	0x427690			PC field +0x44		
+RoomDescriptor	HasWater	inline-accessor	0x4f3eb0			PC field +0x44		
+RoomDescriptor	NoReward	inline-accessor	0x7a7eb0			PC field +0x44		
+RoomDescriptor	PressurePlatesTriggered	inline-accessor	0x447e90			PC field +0x44		
+RoomDescriptor	SacrificeDone	inline-accessor	0x5b7580			PC field +0x44		
+RoomDescriptor	SurpriseMiniboss	inline-accessor	0x705e30			PC field +0x44		
+SFXManager	AdjustPitch	unmatched	0x8891f0					( SoundEffect ID, float Pitch )
+SFXManager	AdjustVolume	matched	0x8890e0	0x1007f0998	0x7f0998	prop1	0/0	( SoundEffect ID, float Volume )
+SFXManager	GetAmbientSoundVolume	matched	0x889770	0x1007f1098	0x7f1098	prop0	1/1	( SoundEffect ID)
+SFXManager	IsPlaying	matched	0x8895f0	0x1007f0f24	0x7f0f24	prop0	0/0	( SoundEffect ID)
+SFXManager	Play	unmatched	0x888de0					( SoundEffect ID, float Volume, integer FrameDelay, boolean Loop, float Pitch )
+SFXManager	Preload	matched	0x888020	0x1007efd0c	0x7efd0c	prop1	1/1	( SoundEffect ID)
+SFXManager	SetAmbientSound	matched	0x8896b0	0x1007f0fd8	0x7f0fd8	prop0	2/3	( SoundEffect ID, float Volume, float Pitch )
+SFXManager	Stop	matched	0x8892c0	0x1007f0c5c	0x7f0c5c	prop0	0/0	( SoundEffect ID)
+SFXManager	StopLoopingSounds	matched	0x889390	0x1007f0d34	0x7f0d34	prop2	0/0	( )
+Seeds	AddSeedEffect	matched	0x6c45e0	0x100572628	0x572628	prop0	0/1	( SeedEffect Value)
+Seeds	CanAddSeedEffect	unmatched	0x93c5c0					( SeedEffect Value)
+Seeds	ClearSeedEffects	unmatched	0x65dd00					( )
+Seeds	ClearStartSeed	inline-accessor	0x7fa8a0			PC field +4		( )
+Seeds	CountSeedEffects	inline-accessor	0x7fa8d0			PC field +0x58		( )
+Seeds	CountUnlockedSeedEffects	matched	0x93c470	0x1005704a4	0x5704a4	prop1	0/0	( )
+Seeds	ForgetStageSeed	matched	0x93e320	0x1005724a4	0x5724a4	prop1	0/0	( LevelStage Stage)
+Seeds	GetNextSeed	matched	0x6c4560	0x10088b578	0x88b578	prop2	0/0	( )
+Seeds	GetPlayerInitSeed	inline-accessor	0x6c45c0					( )
+Seeds	GetSeedEffect	unmatched	0x93c7a0					( string str)
+Seeds	GetStageSeed	unmatched	0x705f30					( LevelStage Stage)
+Seeds	GetStartSeed	inline-accessor	0x4277e0					( )
+Seeds	GetStartSeedString	unmatched	0x65dc60					( )
+Seeds	HasSeedEffect	unmatched	0x4480b0					( SeedEffect Value)
+Seeds	InitSeedInfo	unmatched	0x93bea0					( )
+Seeds	IsCustomRun	inline-accessor	0x68f4d0					( )
+Seeds	IsInitialized	inline-accessor	0x4277d0			PC field +4		( )
+Seeds	IsSeedComboBanned	lua-only (probably stripped on iOS)	0x7fa8e0			PC size 64		( SeedEffect Seed1, SeedEffect Seed2 )
+Seeds	IsSpecialSeed	unmatched	0x65dd30					( string str)
+Seeds	IsStringValidSeed	inline-accessor	0x93df60					( string str)
+Seeds	RemoveBlockingSeedEffects	unmatched	0x93c740					( SeedEffect Value)
+Seeds	RemoveSeedEffect	inline-accessor	0x7fa8b0					( SeedEffect Value)
+Seeds	Reset	lua-only (probably stripped on iOS)	0x93c540			PC size 48		( )
+Seeds	Restart	lua-only (probably stripped on iOS)	0x93e2f0			PC size 48		( Challenge CurrentChallenge)
+Seeds	Seed2String	unmatched	0x93df80					( integer seed)
+Seeds	SetStartSeed	unmatched	0x93e1c0					( string StartSeed)
+Seeds	String2Seed	matched	0x93e080	0x100572110	0x572110	prop0	0/0	( string str)
+Spawn	Entries	lua-glue	0x80e4c0					
+Spawn	PickEntry	matched	0x7e7c20	0x1007539a8	0x7539a8	string	0/0	
+Sprite	Color	lua-glue	0x4023b0					
+Sprite	FlipX	inline-accessor	0x4023c0			PC field +0x100		
+Sprite	FlipY	inline-accessor	0x4023d0			PC field +0x101		
+Sprite	Offset	inline-accessor	0x489370			PC field +0x94		
+Sprite	PlaybackSpeed	inline-accessor	0x447cb0			PC field +0x104		
+Sprite	Rotation	inline-accessor	0x4120f0			PC field +0xa4		
+Sprite	Scale	inline-accessor	0x4120e0			PC field +0x9c		
+TemporaryEffects	AddCollectibleEffect	matched	0x88b270	0x1006fd900	0x6fd900	prop0	2/2	( CollectibleType CollectibleType, boolean AddCostume )
+TemporaryEffects	AddNullEffect	matched	0x88b320	0x1006fd9d8	0x6fd9d8	prop0	1/1	( Config::NullItemID NullId, boolean AddCostume )
+TemporaryEffects	AddTrinketEffect	matched	0x88b2c0	0x1006fd96c	0x6fd96c	prop1	1/1	( TrinketType TrinketType, boolean AddCostume )
+TemporaryEffects	ClearEffects	matched	0x88b640	0x1006fdd80	0x6fdd80	prop1	2/2	( )
+TemporaryEffects	GetCollectibleEffect	matched	0x88b7c0	0x1006fdf50	0x6fdf50	prop0	0/0	( CollectibleType CollectibleType)
+TemporaryEffects	GetCollectibleEffectNum	matched	0x88b8b0	0x1006fe078	0x6fe078	prop0	0/1	( CollectibleType CollectibleType)
+TemporaryEffects	GetEffectsList	inline-accessor	0x71ff60			PC field +4		( )
+TemporaryEffects	GetNullEffect	matched	0x88b870	0x1006fe034	0x6fe034	prop0	0/0	( Config::NullItemID NullId)
+TemporaryEffects	GetNullEffectNum	matched	0x88b920	0x1006fe124	0x6fe124	prop0	0/0	( Config::NullItemID NullId)
+TemporaryEffects	GetTrinketEffect	matched	0x88b800	0x1006fdfb4	0x6fdfb4	prop0	0/0	( TrinketType TrinketType)
+TemporaryEffects	GetTrinketEffectNum	matched	0x88b8e0	0x1006fe0dc	0x6fe0dc	prop1	0/0	( TrinketType TrinketType)
+TemporaryEffects	HasCollectibleEffect	matched	0x88b570	0x1006fdc90	0x6fdc90	prop0	0/0	( CollectibleType CollectibleType)
+TemporaryEffects	HasNullEffect	matched	0x88b600	0x1006fdd3c	0x6fdd3c	prop0	0/0	( Config::NullItemID NullId)
+TemporaryEffects	HasTrinketEffect	matched	0x88b5c0	0x1006fdcf4	0x6fdcf4	prop1	0/0	( TrinketType TrinketType)
+TemporaryEffects	RemoveCollectibleEffect	matched	0x88b430	0x1006fdb40	0x6fdb40	prop0	1/1	( CollectibleType CollectibleType)
+TemporaryEffects	RemoveNullEffect	matched	0x88b4e0	0x1006fdbf8	0x6fdbf8	prop0	0/0	( Config::NullItemID NullId)
+TemporaryEffects	RemoveTrinketEffect	matched	0x88b480	0x1006fdb9c	0x6fdb9c	prop2	0/0	( TrinketType TrinketType)

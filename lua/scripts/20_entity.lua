@@ -132,23 +132,26 @@ local BOMB_FIELDS = {
     { "uint64_t", "_flags_lo", 0x428 },
     { "uint64_t", "_flags_hi", 0x430 },
 }
--- Laser: 0x7dad38 stores the angle in degrees to 0x408 (and the sprite rotation, angle - 90, to 0x134) after
--- shifting the previous value into 0x410; 0x418/0x420 are loaded as x pairs by Update (0x7e3e00) and cleared with
--- bic (0x7e3e74); 0x5b0 is the frame counter Update decrements (0x7e4220..0x7e4228) and re-arms to 2 on a restart.
+-- Laser: 0x7dad38 stores the angle in degrees to 0x408 and 0x40c (the sprite rotation, angle - 90, to 0x134) after
+-- shifting the previous 0x40c into 0x410: 0x408 = StartAngleDegrees, 0x40c = AngleDegrees, 0x410 = LastAngleDegrees
+-- (PC<->iOS map: AngleDegrees exact on 0x40c). Timeout is the int at 0x448 (the init stores its argument there,
+-- 0x7dbe14, Update compares it at 0x7e3e5c; PC<->iOS map: exact); the counter at 0x5b0 that Update decrements is something else.
+-- 0x418/0x420 are loaded as x pairs by Update (0x7e3e00) and cleared with bic (0x7e3e74): TearFlags.
+-- Init 0x7dbf84: the Vector at 0x400 starts zero, Update 0x7dd8f4..0x7dd91c adds it to the parent's position
+-- (+0x310) unless the byte at 0x50c is set: ParentOffset / DisableFollowParent. The byte at 0x44c starts 1
+-- (0x7dc010) and Update clears it at 0x7e4378 after its first pass: FirstUpdate. MaxDistance is the float at 0x4f8
+-- (zeroed by the init at 0x7dc034 together with HomingType at 0x4fc; PC<->iOS map: exact). The +inf at 0x5b4 is not it.
 local LASER_FIELDS = {
-    -- Init 0x7dbf84: the Vector at 0x400 starts zero, Update 0x7dd8f4..0x7dd91c adds it to the parent's position
-    -- (+0x310) unless the byte at 0x50c is set: ParentOffset / DisableFollowParent. The byte at 0x44c starts 1
-    -- (0x7dc010) and Update clears it at 0x7e4378 after its first pass: FirstUpdate. 0x5b4 starts +inf (0x7dc07c)
-    -- and is tested with fabs against inf at 0x7ddda0: MaxDistance (inf = unlimited; PC shows 0 for that).
     { "struct Vector", "ParentOffset", 0x400 },
     { "uint8_t", "_disable_follow", 0x50c },
     { "uint8_t", "_first_update", 0x44c },
-    { "float", "_max_distance", 0x5b4 },
-    { "float", "AngleDegrees", 0x408 },
+    { "float", "MaxDistance", 0x4f8 },
+    { "float", "StartAngleDegrees", 0x408 },
+    { "float", "AngleDegrees", 0x40c },
     { "float", "LastAngleDegrees", 0x410 },
     { "uint64_t", "_flags_lo", 0x418 },
     { "uint64_t", "_flags_hi", 0x420 },
-    { "int", "Timeout", 0x5b0 },
+    { "int", "Timeout", 0x448 },
 }
 -- Knife ctor 0x726be8 zeroes 16 bytes at 0x400 (0x726d0c) which Update loads as x pairs: the flags; 0x420 = 1.0 is
 -- the scale, 0x428 the rotation (rangefix.c).

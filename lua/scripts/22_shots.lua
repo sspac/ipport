@@ -73,15 +73,12 @@ Proj.get.ProjectileFlags = function(self) return tonumber(pflags(self)[0]) end
 -- (State, LifeSpan and Timeout are plain fields; see EFFECT_FIELDS)
 function Effect.methods.SetTimeout(self, n) self.Timeout = n end
 
--- Laser booleans and MaxDistance (offsets in 20_entity.lua)
+-- Laser booleans (offsets in 20_entity.lua)
 Laser.get.DisableFollowParent = function(self) return self._disable_follow ~= 0 end
 Laser.set.DisableFollowParent = function(self, v) self._disable_follow = v and 1 or 0 end
 Laser.get.FirstUpdate = function(self) return self._first_update ~= 0 end
 Laser.set.FirstUpdate = function(self, v) self._first_update = v and 1 or 0 end
-Laser.get.MaxDistance = function(self) local d = self._max_distance; if d == math.huge then return 0 end return d end
-Laser.set.MaxDistance = function(self, v) self._max_distance = (v == 0) and math.huge or v end
 function Laser.methods.SetMaxDistance(self, d) self.MaxDistance = d end
-Laser.get.RotationDegrees = nil
 local function vec_setter(cls, name, off)
     cls.set[name] = function(self, v)
         local f = ffi.cast("float *", ffi.cast("uint8_t *", self) + off)

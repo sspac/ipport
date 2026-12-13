@@ -1,0 +1,258 @@
+# -*- coding: utf-8 -*-
+"""Generate lua/scripts/23_pcmap.lua from the PC<->iOS map (tools/pcmap/*.tsv, supplied by a third party and checked
+against 14 functions this project had measured on its own: all 14 agree).
+
+    python3 -P tools/pcmap/gen.py DOCS_DIR MISSING_JSON STRUCTS_MD OUT_LUA
+
+ * fields: every field of the entity classes whose iOS offset the map gives (exact / interpolated), as get/set;
+ * inline accessors (Get/Is/Has/Set/Add/Clear/Reset on one field) of the functions the Lua layer lacks;
+ * matched functions the layer lacks, called through their iOS address when a check of the function's argument
+   registers agrees with the documented signature.
+"""
+import csv, collections, glob, json, os, re, sys, struct
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+docs_dir, miss_json, structs_md, out_lua = sys.argv[1:5]
+ROOT = os.path.dirname(os.path.dirname(HERE))
+miss = json.load(open(miss_json))
+api = list(csv.DictReader(open(os.path.join(HERE, 'api_map.tsv')), delimiter='\t'))
+fld = list(csv.DictReader(open(os.path.join(HERE, 'fields_map.tsv')), delimiter='\t'))
+
+ENTITY = {'Entity', 'EntityPlayer', 'EntityNPC', 'EntityPickup', 'EntityFamiliar', 'EntityTear', 'EntityBomb', 'EntityLaser',
+          'EntityKnife', 'EntityProjectile', 'EntityEffect'}
+
+# ---- anchors: PC offset -> iOS offset per class ----
+anch = collections.defaultdict(dict)
+for x in fld:
+    if x['ios_off'] and x['confidence'] in ('exact', 'interpolated'):
+        anch[x['cls']][int(x['pc_off'], 16)] = (int(x['ios_off'], 16), x['confidence'])
+
+
+def ios_of(cls, pc):
+    a = anch.get(cls, {})
+    if pc in a: return a[pc][0], a[pc][1]
+    if cls != 'Entity' and cls in ENTITY and pc < 0x360 and pc in anch['Entity']: return anch['Entity'][pc][0], anch['Entity'][pc][1]
+    ks = sorted(a)
+    lo = [k for k in ks if k < pc]; hi = [k for k in ks if k > pc]
+    if lo and hi:
+        l, h = lo[-1], hi[0]
+        dl, dh = a[l][0] - l, a[h][0] - h
+        if dl == dh and pc - l <= 0x300 and h - pc <= 0x300: return pc + dl, 'bracketed'
+    return None, None
+
+
+# ---- what the code does with each iOS offset (from IMAGE-STRUCTS.md) ----
+widths = collections.defaultdict(dict)
+cur = None
+for ln in open(structs_md):
+    m = re.match(r'## (?:IsaacRepentance::)?(?:Entity_|GridEntity_)?(\w+)\s', ln)
+    if ln.startswith('## '):
+        cur = 'Entity' + m.group(1) if m else None
+        if cur and 'GridEntity' in ln: cur = 'GridEntity' + m.group(1)
+        continue
+    m = re.match(r'\| (0x[0-9a-f]+) \| ([^|]+) \| (\d+) \| (\d+) \|', ln)
+    if m and cur: widths[cur][int(m.group(1), 16)] = m.group(2).strip()
+
+# ---- documented signatures ----
+sig = {}
+for f in glob.glob(os.path.join(docs_dir, '*.md')):
+    c = os.path.basename(f)[:-3]
+    for ln in open(f, encoding='utf8'):
+        m = re.match(r'#### (.*?) (\w+) \((.*?)\)\s*\{', ln)
+        if not m: continue
+        ret = re.sub(r'\[(\w+)\]\([^)]*\)', r'\1', m.group(1)).strip()
+        args = []
+        for a in re.sub(r'\[(\w+)\]\([^)]*\)', r'\1', m.group(3)).split(','):
+            a = a.strip()
+            if not a: continue
+            d = a.split('=')[1].strip() if '=' in a else None
+            a = a.split('=')[0].strip().split()
+            args.append((a[0], a[-1], d))
+        sig.setdefault((c, m.group(2)), []).append((ret, args))
+
+INTL = {'int', 'integer'}
+ENUM_HINT = re.compile(r'^(?:[A-Z]\w+(?:Type|Variant|Flags|Slot|Color|Direction|Source|Stage|Layer|Animation|Effect|Pool|Mode|State|Behavior|Config))$')
+
+
+def kind(t):
+    if t in INTL: return 'int'
+    if t == 'float': return 'float'
+    if t in ('boolean', 'bool'): return 'bool'
+    if t == 'void': return 'void'
+    if t == 'Vector': return 'vec'
+    if t == 'string': return 'str'
+    if ENUM_HINT.match(t) and t not in ('Entity', 'Vector'): return 'int'
+    return None
+
+
+lines = []
+emit = lines.append
+stats = collections.Counter()
+skipped = collections.defaultdict(list)
+
+# ---- fields as variables (property rows) ----
+FKIND = {'float': ('float', 'f32'), 'integer': ('int', 'i32'), 'boolean': ('bool', 'u8'), 'int': ('int', 'i32')}
+done_var = set()
+for x in fld:
+    c, n = x['cls'], x['name']
+    if c not in ENTITY or x['kind'] != 'property' or not x['ios_off'] or x['confidence'] not in ('exact', 'interpolated'): continue
+    t = FKIND.get(x['type'])
+    if not t: skipped['var'].append('%s.%s (%s)' % (c, n, x['type'])); continue
+    off = int(x['ios_off'], 16)
+    w = widths.get(c, {}).get(off, '')
+    if (t[1] == 'f32' and w and 'f32' not in w and 'i32' not in w) or (t[1] == 'u8' and w and 'u8' not in w and 'i32' not in w):
+        skipped['var'].append('%s.%s (code width %s)' % (c, n, w)); continue
+    done_var.add((c, n))
+    emit('V("%s", "%s", 0x%x, "%s", %s, "%s")' % (c, n, off, t[1], 'true' if x['writable'] == 'True' else 'false', x['confidence']))
+    stats['variables'] += 1
+
+# ---- inline accessors ----
+for x in api:
+    c, n = x['cls'], x['name']
+    if x['status'] != 'inline-accessor' or n not in miss.get(c, []) or c not in ENTITY: continue
+    m = re.search(r'PC field \+(0x[0-9a-f]+|\d+)', x['note'])
+    if not m: skipped['acc'].append('%s:%s (no field)' % (c, n)); continue
+    ov = sig.get((c, n), [])
+    if len(ov) != 1: skipped['acc'].append('%s:%s (overloads %d)' % (c, n, len(ov))); continue
+    ret, args = ov[0]
+    pc = int(m.group(1), 0)
+    off, conf = ios_of(c, pc)
+    if off is None: skipped['acc'].append('%s:%s (no ios offset for pc +0x%x)' % (c, n, pc)); continue
+    rk = kind(ret)
+    ak = [kind(a[0]) for a in args]
+    pat = None
+    if re.match(r'(Get|Is|Has|Can|Are|Will)', n) and not args and rk in ('int', 'float', 'bool'): pat = 'get:' + rk
+    elif re.match(r'Set', n) and len(args) == 1 and rk == 'void' and ak[0] in ('int', 'float', 'bool'): pat = 'set:' + ak[0]
+    elif re.match(r'Add', n) and len(args) == 1 and rk == 'void' and ak[0] in ('int', 'float'): pat = 'add:' + ak[0]
+    elif re.match(r'(Clear|Reset)', n) and not args and rk == 'void': pat = 'zero'
+    if not pat: skipped['acc'].append('%s:%s (shape %s %s)' % (c, n, ret, [a[0] for a in args])); continue
+    w = widths.get(c, {}).get(off, '')
+    typ = {'int': 'i32', 'float': 'f32', 'bool': 'u8'}[pat.split(':')[1]] if ':' in pat else 'i32'
+    if w and ((typ == 'f32') != ('f32' in w)) and not (typ == 'u8' and 'u8' in w):
+        skipped['acc'].append('%s:%s (code width %s vs %s)' % (c, n, w, typ)); continue
+    if typ == 'u8' and w and 'i32' in w and 'u8' not in w: typ = 'i32'
+    emit('A("%s", "%s", 0x%x, "%s", "%s", "%s")' % (c, n, off, typ, pat.split(':')[0], conf))
+    stats['accessors'] += 1
+
+# ---- functions ----
+import capstone
+from capstone import arm64 as A
+D = open(os.path.join(ROOT, 'work', 'isaac.arm64'), 'rb').read()
+md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM); md.detail = True
+
+
+def arg_regs(addr):
+    """registers x1..x7 / s0..s7 read before being written, before the first call, in the first 80 instructions"""
+    wr, rd = set(), set()
+    n = 0
+    for ins in md.disasm(D[addr:addr + 400], addr):
+        n += 1
+        if n > 80 or ins.mnemonic in ('bl', 'blr', 'ret') or (ins.mnemonic == 'b' and n > 1) : break
+        for o in ins.operands:
+            if o.type == A.ARM64_OP_REG:
+                nm = ins.reg_name(o.reg)
+                isw = (o.access & 2) != 0 and (o.access & 1) == 0
+                rr = (o.access & 1) != 0
+                if rr and nm not in wr: rd.add(nm)
+                if isw: wr.add(nm)
+            elif o.type == A.ARM64_OP_MEM:
+                for r in (o.mem.base, o.mem.index):
+                    if r:
+                        nm = ins.reg_name(r)
+                        if nm not in wr: rd.add(nm)
+    ints = sorted(int(r[1:]) for r in rd if r[0] in 'xw' and r[1:].isdigit() and 1 <= int(r[1:]) <= 7)
+    flts = sorted(int(r[1:]) for r in rd if r[0] == 's' and r[1:].isdigit() and int(r[1:]) <= 7)
+    return ints, flts
+
+
+FUNCOK = ENTITY | {'Room'}
+for x in api:
+    c, n = x['cls'], x['name']
+    if x['status'] != 'matched' or n not in miss.get(c, []) or c not in FUNCOK or not x['ios_image_offset']: continue
+    ov = sig.get((c, n), [])
+    if len(ov) != 1: skipped['fn'].append('%s:%s (overloads %d)' % (c, n, len(ov))); continue
+    ret, args = ov[0]
+    rk, ak = kind(ret), [kind(a[0]) for a in args]
+    if rk not in ('void', 'int', 'float', 'bool') or any(k not in ('int', 'float', 'bool') for k in ak):
+        skipped['fn'].append('%s:%s (types %s %s)' % (c, n, ret, [a[0] for a in args])); continue
+    addr = int(x['ios_image_offset'], 16)
+    ni = sum(1 for k in ak if k in ('int', 'bool')); nf = sum(1 for k in ak if k == 'float')
+    ints, flts = arg_regs(addr)
+    want_i = list(range(1, ni + 1)); want_f = list(range(0, nf))
+    # every argument register must be read, and no register past the expected ones
+    if any(i not in ints for i in want_i) or any(i not in flts for i in want_f) or any(i > ni for i in ints) or any(i >= nf for i in flts):
+        skipped['fn'].append('%s:%s (registers x%s s%s vs %d int %d float)' % (c, n, ints, flts, ni, nf)); continue
+    ct = {'void': 'void', 'int': 'int', 'float': 'float', 'bool': 'int'}[rk] + ' (*)(void *' + ''.join(', ' + {'int': 'int', 'bool': 'int', 'float': 'float'}[k] for k in ak) + ')'
+    emit('F("%s", "%s", 0x%x, "%s", "%s", "%s", %s)' % (c, n, addr, ct, rk, ''.join({'int': 'i', 'bool': 'b', 'float': 'f'}[k] for k in ak), x['callee_consistency'] and '"%s"' % x['callee_consistency'] or '""'))
+    stats['functions'] += 1
+
+hdr = '''-- ipport lua layer: generated by tools/pcmap/gen.py from the PC<->iOS map (tools/pcmap/*.tsv). DO NOT EDIT BY HAND.
+-- V = variable at an iOS offset, A = accessor method on one field, F = a game function called by its iOS address.
+-- Offsets of kind exact/interpolated come from the map; `bracketed` are interpolated between two anchors with the same delta.
+-- Functions were accepted only when the registers the function reads at entry match the documented arguments.
+
+local ffi = require("ffi")
+local P = __PORT
+
+local CT = { f32 = "float *", i32 = "int *", u8 = "uint8_t *" }
+local function at(self, off, t) return ffi.cast(CT[t], ffi.cast("uint8_t *", self) + off) end
+
+local function cls(name)
+    local c = P.classes[name]
+    return c
+end
+
+local function V(c, name, off, t, writable, conf)
+    local k = cls(c); if k == nil then return end
+    if k.get[name] ~= nil then return end             -- a measured definition wins
+    k.get[name] = function(self)
+        local v = at(self, off, t)[0]
+        if t == "u8" then return v ~= 0 end
+        return v
+    end
+    if writable then
+        k.set[name] = function(self, v)
+            if t == "u8" then v = (v and v ~= 0) and 1 or 0 end
+            at(self, off, t)[0] = v
+        end
+    end
+end
+
+local function A(c, name, off, t, how, conf)
+    local k = cls(c); if k == nil then return end
+    if k.methods[name] ~= nil then return end
+    local m = k.methods
+    if how == "get" then
+        m[name] = function(self) local v = at(self, off, t)[0]; if t == "u8" then return v ~= 0 end return v end
+    elseif how == "set" then
+        m[name] = function(self, v) if t == "u8" then v = (v and v ~= 0) and 1 or 0 end at(self, off, t)[0] = v end
+    elseif how == "add" then
+        m[name] = function(self, v) local p = at(self, off, t); p[0] = p[0] + v end
+    else
+        m[name] = function(self) at(self, off, t)[0] = 0 end
+    end
+end
+
+local function F(c, name, addr, ctype, ret, argk, consistency)
+    local k = cls(c); if k == nil then return end
+    if k.methods[name] ~= nil then return end
+    local fn
+    k.methods[name] = function(self, ...)
+        fn = fn or P.fn(addr, ctype)
+        local a = { ... }
+        for i = 1, #argk do
+            local kd = argk:sub(i, i)
+            if kd == "b" then a[i] = (a[i] and a[i] ~= 0) and 1 or 0 elseif a[i] == nil then a[i] = 0 end
+        end
+        local r = fn(self, unpack(a, 1, #argk))
+        if ret == "bool" then return r ~= 0 end
+        if ret == "void" then return end
+        return r
+    end
+end
+
+'''
+open(out_lua, 'w').write(hdr + '\n'.join(lines) + '\n')
+print(dict(stats))
+for k, v in skipped.items(): print(k, len(v))
+json.dump(skipped, open(os.path.join(os.path.dirname(out_lua), '..', '..', 'tools', 'pcmap', 'skipped.json'), 'w'), indent=1)
