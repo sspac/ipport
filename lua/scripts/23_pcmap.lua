@@ -94,6 +94,7 @@ local function F(c, name, addr, ctype, ret, argk, consistency, static)
             elseif kd == "v" then o[n + 1] = v and v.X or 0; o[n + 2] = v and v.Y or 0; n = n + 2
             elseif kd == "p" then n = n + 1; local t = ffi.new("struct Vector[1]"); t[0].X = v and v.X or 0; t[0].Y = v and v.Y or 0; keep[#keep + 1] = t; o[n] = t
             elseif kd == "r" then n = n + 1; local c = P.rng_native(v); rngs[#rngs + 1] = { v, c }; o[n] = c
+            elseif kd == "c" then n = n + 1; local t = ffi.new("float[11]"); P.color_to_mem(t, v or Color()); keep[#keep + 1] = t; o[n] = t
             elseif kd == "s" then n = n + 1; o[n] = tostring(v or "")
             elseif kd == "z" then n = n + 1; o[n] = 0
             elseif kd == "e" then n = n + 1; o[n] = v and ffi.cast("void *", v) or nil

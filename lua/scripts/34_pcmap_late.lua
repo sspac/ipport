@@ -94,6 +94,7 @@ local function F(c, name, addr, ctype, ret, argk, consistency, static)
             elseif kd == "v" then o[n + 1] = v and v.X or 0; o[n + 2] = v and v.Y or 0; n = n + 2
             elseif kd == "p" then n = n + 1; local t = ffi.new("struct Vector[1]"); t[0].X = v and v.X or 0; t[0].Y = v and v.Y or 0; keep[#keep + 1] = t; o[n] = t
             elseif kd == "r" then n = n + 1; local c = P.rng_native(v); rngs[#rngs + 1] = { v, c }; o[n] = c
+            elseif kd == "c" then n = n + 1; local t = ffi.new("float[11]"); P.color_to_mem(t, v or Color()); keep[#keep + 1] = t; o[n] = t
             elseif kd == "s" then n = n + 1; o[n] = tostring(v or "")
             elseif kd == "z" then n = n + 1; o[n] = 0
             elseif kd == "e" then n = n + 1; o[n] = v and ffi.cast("void *", v) or nil
@@ -159,10 +160,12 @@ A("Room", "HasWater", 0x7b2c, "u8", "get", "exact")
 A("Room", "IsFirstEnemyDead", 0x7b7c, "u8", "get", "guessed")
 A("Room", "SetFirstEnemyDead", 0x7b7c, "u8", "set", "guessed")
 A("Room", "SetSlowDown", 0x7b08, "u8", "set", "exact")
-F("Game", "BombDamage", 0x8907d8, "void (*)(void *, float, float, float, float, int, void *, int, int, int, int, int)", "void", "vffbeiibzz", "16/18", false)
-F("Game", "BombTearflagEffects", 0x891c3c, "void (*)(void *, float, float, float, int, void *, float, int, int)", "void", "vfiefzz", "17/22", false)
+F("Game", "BombDamage", 0x8907d8, "void (*)(void *, float, float, float, float, int, void *, int64_t, int, int, int, int)", "void", "vffbelibzz", "16/18", false)
+F("Game", "BombExplosionEffects", 0x891380, "void (*)(void *, void *, float, int64_t, void *, void *, float, int, int, int)", "void", "pflcefbbi", "7/7", false)
+F("Game", "BombTearflagEffects", 0x891c3c, "void (*)(void *, float, float, float, int64_t, void *, float, int, int)", "void", "vflefzz", "17/22", false)
 F("Game", "ButterBeanFart", 0x893578, "void (*)(void *, void *, float, void *, int, int)", "void", "pfebb", "9/9", false)
 F("Game", "CharmFart", 0x89465c, "void (*)(void *, void *, float, void *)", "void", "pfe", "8/8", false)
+F("Game", "Fart", 0x894398, "void (*)(void *, void *, float, void *, float, int, void *)", "void", "pfefic", "8/8", false)
 F("Game", "FinishChallenge", 0x894d14, "void (*)(void *)", "void", "", "0/1", false)
 F("Game", "MakeShockwave", 0x893f20, "void (*)(void *, void *, float, float, int)", "void", "pffi", "0/0", false)
 F("Game", "MoveToRandomRoom", 0x88fc68, "void (*)(void *, int, int, void *)", "void", "bie", "1/2", false)
@@ -171,6 +174,7 @@ F("Game", "Render", 0x88e54c, "void (*)(void *)", "void", "", "24/30", false)
 F("Game", "RerollEnemy", 0x894df8, "int (*)(void *, void *, int)", "bool", "ez", "3/3", false)
 F("Game", "RerollLevelCollectibles", 0x8949c4, "void (*)(void *)", "void", "", "1/1", false)
 F("Game", "ShakeScreen", 0x8912bc, "void (*)(void *, int)", "void", "i", "1/1", false)
+F("Game", "SpawnParticles", 0x893bcc, "void (*)(void *, void *, int, int, float, void *, float, int)", "void", "piifcfi", "1/2", false)
 F("Game", "StartStageTransition", 0x88e42c, "void (*)(void *, int, int, void *)", "void", "bie", "3/3", false)
 F("Game", "Update", 0x88dbd4, "void (*)(void *)", "void", "", "19/26", false)
 F("Level", "ApplyBlueMapEffect", 0x6dcbd0, "void (*)(void *)", "void", "", "1/1", false)

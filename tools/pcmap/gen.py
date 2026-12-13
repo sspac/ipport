@@ -99,6 +99,8 @@ def kind(t):
     if t == 'Vector': return 'vec'
     if t == 'string': return 'str'
     if t == 'RNG': return 'rng'
+    if t == 'Color': return 'color'
+    if t == 'TearFlags': return 'long'
     if t in ('DamageFlag', 'LaserOffset', 'WeaponType', 'ProjectilesMode', 'LinecheckMode', 'FamiliarVariant', 'EffectVariant'): return 'int'
     if t in ('Direction', 'Card', 'BabySubType', 'Entity', 'EntityPlayer', 'EntityNPC', 'EntityPickup', 'EntityFamiliar', 'EntityTear',
              'EntityBomb', 'EntityLaser', 'EntityKnife', 'EntityProjectile', 'EntityEffect'):
@@ -227,10 +229,10 @@ for x in api:
     # (strcmp 0x900d58): PlayExtraAnimation 0x514fd4 passes x1 to it, AnimateCard/Pill/Trinket pass their name on to it
     STR_OK = {'PlayExtraAnimation', 'AnimateCard', 'AnimatePill', 'AnimateTrinket'}
     if n in STR_OK and c == 'EntityPlayer': ak = ['cstr' if k == 'str' else k for k in ak]
-    if rk not in ('void', 'int', 'float', 'bool', 'vec', 'ent') or any(k not in ('int', 'float', 'bool', 'vec', 'ent', 'cstr', 'rng') for k in ak):
+    if rk not in ('void', 'int', 'float', 'bool', 'vec', 'ent') or any(k not in ('int', 'float', 'bool', 'vec', 'ent', 'cstr', 'rng', 'color', 'long') for k in ak):
         skipped['fn'].append('%s:%s (types %s %s)' % (c, n, ret, [a[0] for a in args])); continue
     addr = int(x['ios_image_offset'], 16)
-    ni0 = sum(1 for k in ak if k in ('int', 'bool', 'ent', 'cstr', 'rng')); nf0 = sum(1 for k in ak if k == 'float')
+    ni0 = sum(1 for k in ak if k in ('int', 'bool', 'ent', 'cstr', 'rng', 'color', 'long')); nf0 = sum(1 for k in ak if k == 'float')
     vidx = [i for i, k in enumerate(ak) if k == 'vec']
     ints, flts = arg_regs(addr, 0 if static else 1)
     base = 0 if static else 1
@@ -250,13 +252,13 @@ for x in api:
         want_i = list(range(1, ni + 1)); want_f = list(range(0, nf))
         pad_i = max(0, (max(ints) if ints else 0) - ni); pad_f = max(0, (max(flts) + 1 if flts else 0) - nf)
     vp = dict(zip(vidx, pflags))
-    CK = {'int': 'int', 'bool': 'int', 'float': 'float', 'ent': 'void *', 'cstr': 'const char *', 'rng': 'void *'}
+    CK = {'int': 'int', 'bool': 'int', 'float': 'float', 'ent': 'void *', 'cstr': 'const char *', 'rng': 'void *', 'color': 'void *', 'long': 'int64_t'}
     ct = {'void': 'void', 'int': 'int', 'float': 'float', 'bool': 'int', 'vec': 'struct Vector', 'ent': 'void *'}[rk] + (' (*)(' if static else ' (*)(void *')
     first_arg = [True]
     for i, k in enumerate(ak): ct += (', ' if not (static and i == 0) else '') + ('void *' if (k == 'vec' and vp[i]) else 'float, float' if k == 'vec' else CK[k])
     ct += ', int' * pad_i + ', float' * pad_f + ')'
     if static and not ak: ct = ct.replace('(*)(', '(*)(void', 1)
-    code = {'rng': 'r', 'cstr': 's', 'int': 'i', 'bool': 'b', 'float': 'f', 'ent': 'e'}
+    code = {'color': 'c', 'long': 'l', 'rng': 'r', 'cstr': 's', 'int': 'i', 'bool': 'b', 'float': 'f', 'ent': 'e'}
     argcode = ''.join(('p' if vp[i] else 'v') if k == 'vec' else code[k] for i, k in enumerate(ak))
     emit('F("%s", "%s", 0x%x, "%s", "%s", "%s", %s, %s)' % (c, n, addr, ct, rk, argcode + 'z' * (pad_i + pad_f), x['callee_consistency'] and '"%s"' % x['callee_consistency'] or '""', 'true' if static else 'false'))
     stats['functions'] += 1
@@ -357,6 +359,7 @@ local function F(c, name, addr, ctype, ret, argk, consistency, static)
             elseif kd == "v" then o[n + 1] = v and v.X or 0; o[n + 2] = v and v.Y or 0; n = n + 2
             elseif kd == "p" then n = n + 1; local t = ffi.new("struct Vector[1]"); t[0].X = v and v.X or 0; t[0].Y = v and v.Y or 0; keep[#keep + 1] = t; o[n] = t
             elseif kd == "r" then n = n + 1; local c = P.rng_native(v); rngs[#rngs + 1] = { v, c }; o[n] = c
+            elseif kd == "c" then n = n + 1; local t = ffi.new("float[11]"); P.color_to_mem(t, v or Color()); keep[#keep + 1] = t; o[n] = t
             elseif kd == "s" then n = n + 1; o[n] = tostring(v or "")
             elseif kd == "z" then n = n + 1; o[n] = 0
             elseif kd == "e" then n = n + 1; o[n] = v and ffi.cast("void *", v) or nil
