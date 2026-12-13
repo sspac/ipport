@@ -168,7 +168,7 @@ def arg_regs(addr):
     return ints, flts
 
 
-FUNCOK = ENTITY | {'Room'}
+FUNCOK = ENTITY | {'Room', 'Level', 'Game'}
 for x in api:
     c, n = x['cls'], x['name']
     if x['status'] != 'matched' or n not in miss.get(c, []) or c not in FUNCOK or not x['ios_image_offset']: continue
@@ -209,9 +209,15 @@ local P = __PORT
 local CT = { f32 = "float *", i32 = "int *", u8 = "uint8_t *" }
 local function at(self, off, t) return ffi.cast(CT[t], ffi.cast("uint8_t *", self) + off) end
 
+-- singletons (Level, Game, Room) keep their methods in P.api_objs; the game's `this` is the Game / the current room
+local SINGLE = { Level = "game", Game = "game", Room = "room" }
 local function cls(name)
-    local c = P.classes[name]
-    return c
+    if SINGLE[name] then
+        local m = P.api_objs[name]
+        if m == nil then return nil end
+        return { methods = rawget(m, "__methods") or m, get = {}, set = {}, single = SINGLE[name] }
+    end
+    return P.classes[name]
 end
 
 local function V(c, name, off, t, writable, conf)
@@ -249,8 +255,13 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
     local k = cls(c); if k == nil then return end
     if k.methods[name] ~= nil then return end
     local fn
+    local single = k.single
     k.methods[name] = function(self, ...)
         fn = fn or P.fn(addr, ctype)
+        if single then
+            self = single == "game" and P.api.game() or P.api.room()
+            if self == nil then return nil end
+        end
         local a, n = { ... }, 0
         local o, keep = {}, {}
         for i = 1, #argk do

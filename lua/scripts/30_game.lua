@@ -1208,6 +1208,7 @@ local SEED_ALPHABET = "ABCDEFGHJKLMNPQRSTWXYZ01234V6789"   -- 0xa5abf2
 Seeds = Seeds or {}
 local seeds = api_object("Seeds", {})
 local function seeds_ptr() local g = api.game(); return g ~= nil and ffi.cast("uint8_t *", g) + GAME_SEEDS or nil end
+P.seeds_ptr = seeds_ptr
 function seeds:GetStartSeed() local s = seeds_ptr(); return s ~= nil and ffi.cast("uint32_t *", s + SEEDS_START)[0] or 0 end
 function seeds:GetStageSeed(stage)
     local s = seeds_ptr()

@@ -9,9 +9,15 @@ local P = __PORT
 local CT = { f32 = "float *", i32 = "int *", u8 = "uint8_t *" }
 local function at(self, off, t) return ffi.cast(CT[t], ffi.cast("uint8_t *", self) + off) end
 
+-- singletons (Level, Game, Room) keep their methods in P.api_objs; the game's `this` is the Game / the current room
+local SINGLE = { Level = "game", Game = "game", Room = "room" }
 local function cls(name)
-    local c = P.classes[name]
-    return c
+    if SINGLE[name] then
+        local m = P.api_objs[name]
+        if m == nil then return nil end
+        return { methods = rawget(m, "__methods") or m, get = {}, set = {}, single = SINGLE[name] }
+    end
+    return P.classes[name]
 end
 
 local function V(c, name, off, t, writable, conf)
@@ -49,8 +55,13 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
     local k = cls(c); if k == nil then return end
     if k.methods[name] ~= nil then return end
     local fn
+    local single = k.single
     k.methods[name] = function(self, ...)
         fn = fn or P.fn(addr, ctype)
+        if single then
+            self = single == "game" and P.api.game() or P.api.room()
+            if self == nil then return nil end
+        end
         local a, n = { ... }, 0
         local o, keep = {}, {}
         for i = 1, #argk do
@@ -263,6 +274,35 @@ F("EntityPlayer", "UsePoopSpell", 0x51b65c, "void (*)(void *, int)", "void", "i"
 F("EntityTear", "ChangeVariant", 0x856adc, "void (*)(void *, int)", "void", "i", "4/4")
 F("EntityTear", "ResetSpriteScale", 0x853764, "void (*)(void *)", "void", "", "4/4")
 F("EntityTear", "SetDeadEyeIntensity", 0x856cfc, "void (*)(void *, float)", "void", "f", "4/4")
+F("Game", "BombDamage", 0x8907d8, "void (*)(void *, float, float, float, float, int, void *, int, int, int, int, int)", "void", "vffbeiibzz", "16/18")
+F("Game", "BombTearflagEffects", 0x891c3c, "void (*)(void *, float, float, float, int, void *, float, int, int)", "void", "vfiefzz", "17/22")
+F("Game", "ButterBeanFart", 0x893578, "void (*)(void *, float, float, float, void *, int, int, int)", "void", "vfebbz", "9/9")
+F("Game", "CharmFart", 0x89465c, "void (*)(void *, float, float, float, void *, int)", "void", "vfez", "8/8")
+F("Game", "FinishChallenge", 0x894d14, "void (*)(void *)", "void", "", "0/1")
+F("Game", "MakeShockwave", 0x893f20, "void (*)(void *, float, float, float, float, int, int)", "void", "vffiz", "0/0")
+F("Game", "MoveToRandomRoom", 0x88fc68, "void (*)(void *, int, int, void *)", "void", "bie", "1/2")
+F("Game", "NextVictoryLap", 0x88c604, "void (*)(void *)", "void", "", "11/12")
+F("Game", "Render", 0x88e54c, "void (*)(void *)", "void", "", "24/30")
+F("Game", "RerollEnemy", 0x894df8, "int (*)(void *, void *, int)", "bool", "ez", "3/3")
+F("Game", "RerollLevelCollectibles", 0x8949c4, "void (*)(void *)", "void", "", "1/1")
+F("Game", "ShakeScreen", 0x8912bc, "void (*)(void *, int)", "void", "i", "1/1")
+F("Game", "StartStageTransition", 0x88e42c, "void (*)(void *, int, int, void *)", "void", "bie", "3/3")
+F("Game", "Update", 0x88dbd4, "void (*)(void *)", "void", "", "19/26")
+F("Level", "ApplyBlueMapEffect", 0x6dcbd0, "void (*)(void *)", "void", "", "1/1")
+F("Level", "CanOpenChallengeRoom", 0x6dc9cc, "int (*)(void *, int)", "bool", "i", "3/3")
+F("Level", "CanSpawnDevilRoom", 0x6dd34c, "int (*)(void *)", "bool", "", "1/1")
+F("Level", "ForceHorsemanBoss", 0x6dc018, "int (*)(void *, int)", "bool", "i", "1/1")
+F("Level", "GetEnterPosition", 0x6dbbf0, "struct Vector (*)(void *)", "vec", "", "1/1")
+F("Level", "InitializeDevilAngelRoom", 0x6dc660, "void (*)(void *, int, int)", "void", "bb", "7/7")
+F("Level", "IsNextStageAvailable", 0x6d47a0, "int (*)(void *)", "bool", "", "3/4")
+F("Level", "IsPreAscent", 0x6dd4f8, "int (*)(void *)", "bool", "", "0/0")
+F("Level", "MakeRedRoomDoor", 0x6d23d0, "int (*)(void *, int, int)", "bool", "ii", "13/13")
+F("Level", "RemoveCompassEffect", 0x6dcf5c, "void (*)(void *)", "void", "", "3/4")
+F("Level", "SetNextStage", 0x6dab28, "void (*)(void *)", "void", "", "0/3")
+F("Level", "ShowMap", 0x6dcd7c, "void (*)(void *)", "void", "", "1/1")
+F("Level", "ShowName", 0x6da958, "void (*)(void *, int)", "void", "b", "1/1")
+F("Level", "UncoverHiddenDoor", 0x6dd6ec, "void (*)(void *, int, int)", "void", "ii", "3/3")
+F("Level", "UpdateVisibility", 0x6d2efc, "void (*)(void *)", "void", "", "3/4")
 F("Room", "GetDevilRoomChance", 0x5aaa20, "float (*)(void *)", "float", "", "5/6")
 F("Room", "GetGridPathFromPos", 0x5c60a0, "int (*)(void *, float, float)", "int", "v", "0/0")
 F("Room", "GetLightingAlpha", 0x5ba078, "float (*)(void *)", "float", "", "4/4")
