@@ -7,11 +7,15 @@ local ffi = require("ffi")
 local P = __PORT
 
 local CT = { f32 = "float *", i32 = "int *", u8 = "uint8_t *" }
-local function at(self, off, t) return ffi.cast(CT[t], ffi.cast("uint8_t *", self) + off) end
+local function at(self, off, t)
+    if type(self) == "table" then self = self._p end         -- a PathFinder wrapper
+    return ffi.cast(CT[t], ffi.cast("uint8_t *", self) + off) end
 
 -- singletons (Level, Game, Room) keep their methods in P.api_objs; the game's `this` is the Game / the current room
-local SINGLE = { Level = "game", Game = "game", Room = "room" }
+local PFM = {}                                          -- PathFinder methods (an object embedded in an NPC)
+local SINGLE = { Level = "game", Game = "game", Room = "room", PathFinder = "pf" }
 local function cls(name)
+    if name == "PathFinder" then return { methods = PFM, get = {}, set = {}, single = "pf" } end
     if SINGLE[name] then
         local m = P.api_objs[name]
         if m == nil then return nil end
@@ -58,7 +62,8 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
     local single = k.single
     k.methods[name] = function(self, ...)
         fn = fn or P.fn(addr, ctype)
-        if single then
+        if single == "pf" then self = self._p
+        elseif single then
             self = single == "game" and P.api.game() or P.api.room()
             if self == nil then return nil end
         end
@@ -176,6 +181,10 @@ A("EntityProjectile", "AddHeight", 0x400, "f32", "add", "exact")
 A("EntityProjectile", "AddProjectileFlags", 0x428, "i32", "add", "exact")
 A("EntityProjectile", "AddScale", 0x410, "f32", "add", "interpolated")
 A("EntityTear", "SetKnockbackMultiplier", 0x460, "f32", "set", "adjacent")
+A("PathFinder", "GetEvadeMovementCountdown", 0x740, "i32", "get", "exact")
+A("PathFinder", "GetGridIndex", 0x24, "i32", "get", "exact")
+A("PathFinder", "HasDirectPath", 0x730, "u8", "get", "exact")
+A("PathFinder", "SetCanCrushRocks", 0x73c, "u8", "set", "exact")
 F("Entity", "BloodExplode", 0x82df94, "void (*)(void *)", "void", "", "6/6")
 F("Entity", "IsFlying", 0x82ddb8, "int (*)(void *)", "bool", "", "0/0")
 F("Entity", "RemoveStatusEffects", 0x830050, "void (*)(void *)", "void", "", "0/1")
@@ -306,6 +315,15 @@ F("Level", "ShowMap", 0x6dcd7c, "void (*)(void *)", "void", "", "1/1")
 F("Level", "ShowName", 0x6da958, "void (*)(void *, int)", "void", "b", "1/1")
 F("Level", "UncoverHiddenDoor", 0x6dd6ec, "void (*)(void *, int, int)", "void", "ii", "3/3")
 F("Level", "UpdateVisibility", 0x6d2efc, "void (*)(void *)", "void", "", "3/4")
+F("PathFinder", "EvadeTarget", 0x77fcf4, "void (*)(void *, void *, int)", "void", "pz", "8/9")
+F("PathFinder", "FindGridPath", 0x77e4c4, "void (*)(void *, float, float, float, int, int, int)", "void", "vfibz", "11/11")
+F("PathFinder", "HasPathToPos", 0x78159c, "int (*)(void *, void *, int)", "bool", "pb", "1/1")
+F("PathFinder", "MoveRandomly", 0x77f954, "int (*)(void *, int)", "bool", "b", "8/8")
+F("PathFinder", "MoveRandomlyAxisAligned", 0x780398, "void (*)(void *, float, int)", "void", "fb", "8/9")
+F("PathFinder", "MoveRandomlyBoss", 0x780f04, "void (*)(void *, int)", "void", "b", "11/12")
+F("PathFinder", "Reset", 0x77e380, "void (*)(void *)", "void", "", "1/1")
+F("PathFinder", "ResetMovementTarget", 0x781508, "void (*)(void *)", "void", "", "0/0")
+F("PathFinder", "UpdateGridIndex", 0x781540, "void (*)(void *)", "void", "", "0/0")
 F("Room", "GetDevilRoomChance", 0x5aaa20, "float (*)(void *)", "float", "", "5/6")
 F("Room", "GetGridPathFromPos", 0x5c60a0, "int (*)(void *, float, float)", "int", "v", "0/0")
 F("Room", "GetLightingAlpha", 0x5ba078, "float (*)(void *)", "float", "", "4/4")
@@ -331,3 +349,13 @@ F("Room", "TrySpawnSpecialQuestDoor", 0x5a7ed4, "int (*)(void *)", "bool", "", "
 F("Room", "TrySpawnTheVoidDoor", 0x5b4870, "int (*)(void *, int)", "bool", "b", "3/4")
 F("Room", "TurnGold", 0x5a96e0, "void (*)(void *)", "void", "", "1/1")
 F("Room", "Update", 0x5b08dc, "void (*)(void *)", "void", "", "48/55")
+
+-- NPC:GetPathfinder: Entity_NPC::Init 0x67feb8 resets the object at NPC + 0x408 with PathFinder::Reset 0x77e380
+local pf_mt = { __index = PFM }
+P.pc_class("PathFinder", pf_mt)
+local npc = P.classes.EntityNPC
+if npc ~= nil then
+    local function get_pf(self) return setmetatable({ _p = ffi.cast("uint8_t *", self) + 0x408 }, pf_mt) end
+    npc.methods.GetPathfinder = get_pf
+    npc.methods.GetPathFinder = get_pf
+end

@@ -19,7 +19,7 @@ api = list(csv.DictReader(open(os.path.join(HERE, 'api_map.tsv')), delimiter='\t
 fld = list(csv.DictReader(open(os.path.join(HERE, 'fields_map.tsv')), delimiter='\t'))
 
 ENTITY = {'Entity', 'EntityPlayer', 'EntityNPC', 'EntityPickup', 'EntityFamiliar', 'EntityTear', 'EntityBomb', 'EntityLaser',
-          'EntityKnife', 'EntityProjectile', 'EntityEffect'}
+          'EntityKnife', 'EntityProjectile', 'EntityEffect', 'PathFinder'}
 
 # ---- anchors: PC offset -> iOS offset per class ----
 anch = collections.defaultdict(dict)
@@ -31,7 +31,7 @@ for x in fld:
 def ios_of(cls, pc):
     a = anch.get(cls, {})
     if pc in a: return a[pc][0], a[pc][1]
-    if cls != 'Entity' and cls in ENTITY and pc < 0x360 and pc in anch['Entity']: return anch['Entity'][pc][0], anch['Entity'][pc][1]
+    if cls != 'Entity' and cls.startswith('Entity') and pc < 0x360 and pc in anch['Entity']: return anch['Entity'][pc][0], anch['Entity'][pc][1]
     ks = sorted(a)
     lo = [k for k in ks if k < pc]; hi = [k for k in ks if k > pc]
     if lo and hi:
@@ -214,11 +214,15 @@ local ffi = require("ffi")
 local P = __PORT
 
 local CT = { f32 = "float *", i32 = "int *", u8 = "uint8_t *" }
-local function at(self, off, t) return ffi.cast(CT[t], ffi.cast("uint8_t *", self) + off) end
+local function at(self, off, t)
+    if type(self) == "table" then self = self._p end         -- a PathFinder wrapper
+    return ffi.cast(CT[t], ffi.cast("uint8_t *", self) + off) end
 
 -- singletons (Level, Game, Room) keep their methods in P.api_objs; the game's `this` is the Game / the current room
-local SINGLE = { Level = "game", Game = "game", Room = "room" }
+local PFM = {}                                          -- PathFinder methods (an object embedded in an NPC)
+local SINGLE = { Level = "game", Game = "game", Room = "room", PathFinder = "pf" }
 local function cls(name)
+    if name == "PathFinder" then return { methods = PFM, get = {}, set = {}, single = "pf" } end
     if SINGLE[name] then
         local m = P.api_objs[name]
         if m == nil then return nil end
@@ -265,7 +269,8 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
     local single = k.single
     k.methods[name] = function(self, ...)
         fn = fn or P.fn(addr, ctype)
-        if single then
+        if single == "pf" then self = self._p
+        elseif single then
             self = single == "game" and P.api.game() or P.api.room()
             if self == nil then return nil end
         end
@@ -290,7 +295,18 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
 end
 
 '''
-open(out_lua, 'w').write(hdr + '\n'.join(lines) + '\n')
+TAIL = '''
+-- NPC:GetPathfinder: Entity_NPC::Init 0x67feb8 resets the object at NPC + 0x408 with PathFinder::Reset 0x77e380
+local pf_mt = { __index = PFM }
+P.pc_class("PathFinder", pf_mt)
+local npc = P.classes.EntityNPC
+if npc ~= nil then
+    local function get_pf(self) return setmetatable({ _p = ffi.cast("uint8_t *", self) + 0x408 }, pf_mt) end
+    npc.methods.GetPathfinder = get_pf
+    npc.methods.GetPathFinder = get_pf
+end
+'''
+open(out_lua, 'w').write(hdr + '\n'.join(lines) + '\n' + TAIL)
 print(dict(stats))
 for k, v in skipped.items(): print(k, len(v))
 json.dump(skipped, open(os.path.join(os.path.dirname(out_lua), '..', '..', 'tools', 'pcmap', 'skipped.json'), 'w'), indent=1)
