@@ -10,6 +10,7 @@
   "EntityFamiliar.OrbitLayer ()",
   "EntityFamiliar.IsFollower ()",
   "EntityFamiliar.IsDelayed ()",
+  "EntityLaser.StartAngleDegrees (code width f64)",
   "EntityLaser.HomingType (LaserHomingType)",
   "EntityLaser.EndPoint (Vector)",
   "EntityLaser.BounceLaser (Entity&)",
@@ -31,7 +32,6 @@
   "EntityLaser:GetEndPoint (shape const Vector [])",
   "EntityLaser:GetNonOptimizedSamples (no ios offset for pc +0x3dc)",
   "EntityLaser:GetSamples (shape const VectorList [])",
-  "EntityLaser:SetBlackHpDropChance (no ios offset for pc +0x444)",
   "EntityLaser:SetMultidimensionalTouched (no ios offset for pc +0x450)",
   "EntityNPC:KillUnique (no field)",
   "EntityPlayer:AddPill (no field)",
@@ -67,7 +67,6 @@
   "EntityPlayer:ThrowBlueSpider (shape Entity ['Vector', 'Vector'])",
   "EntityPlayer:WillPlayerRevive (no field)",
   "EntityProjectile:AddChangeFlags (no ios offset for pc +0x398)",
-  "EntityTear:SetKnockbackMultiplier (no ios offset for pc +0x3b0)",
   "EntityTear:SetParentOffset (no field)",
   "EntityTear:SetWaitFrames (code width i32/f32 vs i32)"
  ],

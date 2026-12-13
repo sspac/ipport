@@ -24,7 +24,7 @@ ENTITY = {'Entity', 'EntityPlayer', 'EntityNPC', 'EntityPickup', 'EntityFamiliar
 # ---- anchors: PC offset -> iOS offset per class ----
 anch = collections.defaultdict(dict)
 for x in fld:
-    if x['ios_off'] and x['confidence'] in ('exact', 'interpolated'):
+    if x['ios_off'] and x['confidence'] in ('exact', 'interpolated', 'adjacent'):
         anch[x['cls']][int(x['pc_off'], 16)] = (int(x['ios_off'], 16), x['confidence'])
 
 
@@ -98,7 +98,7 @@ FKIND = {'float': ('float', 'f32'), 'integer': ('int', 'i32'), 'boolean': ('bool
 done_var = set()
 for x in fld:
     c, n = x['cls'], x['name']
-    if c not in ENTITY or x['kind'] != 'property' or not x['ios_off'] or x['confidence'] not in ('exact', 'interpolated'): continue
+    if c not in ENTITY or x['kind'] != 'property' or not x['ios_off'] or x['confidence'] not in ('exact', 'interpolated', 'adjacent'): continue
     t = FKIND.get(x['type'])
     if not t: skipped['var'].append('%s.%s (%s)' % (c, n, x['type'])); continue
     off = int(x['ios_off'], 16)
