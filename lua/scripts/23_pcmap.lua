@@ -46,6 +46,14 @@ local function A(c, name, off, t, how, conf)
     local m = k.methods
     if how == "get" then
         m[name] = function(self) local v = at(self, off, t)[0]; if t == "u8" then return v ~= 0 end return v end
+    elseif how == "getv" then
+        m[name] = function(self) local p = at(self, off, "f32"); return Vector(p[0], p[1]) end
+    elseif how == "gete" then
+        m[name] = function(self)
+            local p = ffi.cast("void **", ffi.cast("uint8_t *", self) + off)[0]
+            if p == nil then return nil end
+            return P.entity(p)
+        end
     elseif how == "set" then
         m[name] = function(self, v) if t == "u8" then v = (v and v ~= 0) and 1 or 0 end at(self, off, t)[0] = v end
     elseif how == "add" then
@@ -138,6 +146,7 @@ V("EntityTear", "HomingFriction", 0x40c, "f32", true, "interpolated")
 V("EntityTear", "WaitFrames", 0x428, "i32", true, "exact")
 V("EntityTear", "KnockbackMultiplier", 0x460, "f32", true, "adjacent")
 A("Entity", "GetBossID", 0x300, "i32", "get", "exact")
+A("Entity", "GetLastChild", 0x398, "i32", "gete", "exact")
 A("Entity", "IsInvincible", 0x384, "u8", "get", "exact")
 A("EntityEffect", "SetDamageSource", 0x468, "i32", "set", "code-checked")
 A("EntityFamiliar", "AddHearts", 0xd90, "i32", "add", "interpolated")
@@ -146,6 +155,7 @@ A("EntityKnife", "GetKnifeDistance", 0x434, "f32", "get", "interpolated")
 A("EntityKnife", "GetKnifeVelocity", 0x438, "f32", "get", "interpolated")
 A("EntityKnife", "IsFlying", 0x454, "u8", "get", "exact")
 A("EntityKnife", "SetPathFollowSpeed", 0x4b8, "f32", "set", "guessed")
+A("EntityLaser", "GetEndPoint", 0x500, "f32", "getv", "interpolated")
 A("EntityLaser", "IsCircleLaser", 0x40, "i32", "get", "exact")
 A("EntityLaser", "IsSampleLaser", 0x44d, "u8", "get", "exact")
 A("EntityLaser", "SetBlackHpDropChance", 0x53c, "f32", "set", "adjacent")
@@ -158,6 +168,7 @@ A("EntityPlayer", "AddControlsCooldown", 0x404, "i32", "add", "exact")
 A("EntityPlayer", "AreOpposingShootDirectionsPressed", 0x1a0c, "u8", "get", "exact")
 A("EntityPlayer", "CanShoot", 0x1c91, "u8", "get", "guessed")
 A("EntityPlayer", "CanTurnHead", 0x16b4, "u8", "get", "interpolated")
+A("EntityPlayer", "GetAimDirection", 0x1a04, "f32", "getv", "interpolated")
 A("EntityPlayer", "GetBabySkin", 0x20e8, "i32", "get", "exact")
 A("EntityPlayer", "GetBoneHearts", 0x2450, "i32", "get", "exact")
 A("EntityPlayer", "GetDamageCooldown", 0x1734, "i32", "get", "exact")
@@ -168,13 +179,18 @@ A("EntityPlayer", "GetJarFlies", 0x16d0, "i32", "get", "interpolated")
 A("EntityPlayer", "GetJarHearts", 0x16cc, "i32", "get", "interpolated")
 A("EntityPlayer", "GetLastActionTriggers", 0x16f0, "i32", "get", "interpolated")
 A("EntityPlayer", "GetLastDamageFlags", 0x1a78, "i32", "get", "guessed")
+A("EntityPlayer", "GetLastDirection", 0x1a10, "f32", "getv", "guessed")
 A("EntityPlayer", "GetMovementDirection", 0x19f8, "i32", "get", "interpolated")
+A("EntityPlayer", "GetMovementVector", 0x1a18, "f32", "getv", "guessed")
 A("EntityPlayer", "GetNumBlueFlies", 0x16e4, "i32", "get", "interpolated")
 A("EntityPlayer", "GetNumBlueSpiders", 0x16e8, "i32", "get", "exact")
+A("EntityPlayer", "GetRecentMovementVector", 0x1a28, "f32", "getv", "guessed")
 A("EntityPlayer", "GetSmoothBodyRotation", 0x20e0, "f32", "get", "exact")
+A("EntityPlayer", "GetSubPlayer", 0x2460, "i32", "gete", "exact")
 A("EntityPlayer", "GetTearPoisonDamage", 0x1960, "f32", "get", "exact")
 A("EntityPlayer", "GetTearRangeModifier", 0x18fc, "i32", "get", "guessed")
 A("EntityPlayer", "GetTotalDamageTaken", 0x1a84, "i32", "get", "guessed")
+A("EntityPlayer", "GetVelocityBeforeUpdate", 0x1a34, "f32", "getv", "guessed")
 A("EntityPlayer", "HasFullHeartsAndSoulHearts", 0x16c4, "i32", "get", "exact")
 A("EntityPlayer", "HasGoldenBomb", 0x16d9, "u8", "get", "exact")
 A("EntityPlayer", "HasGoldenKey", 0x16d8, "u8", "get", "interpolated")

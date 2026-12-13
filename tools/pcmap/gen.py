@@ -91,6 +91,7 @@ ENUM_HINT = re.compile(r'^(?:[A-Z]\w+(?:Type|Variant|Flags|Slot|Color|Direction|
 
 
 def kind(t):
+    t = re.sub(r'^const ', '', t)
     if t in INTL: return 'int'
     if t == 'float': return 'float'
     if t in ('boolean', 'bool'): return 'bool'
@@ -146,9 +147,13 @@ for x in api:
     elif re.match(r'Set', n) and len(args) == 1 and rk == 'void' and ak[0] in ('int', 'float', 'bool'): pat = 'set:' + ak[0]
     elif re.match(r'Add', n) and len(args) == 1 and rk == 'void' and ak[0] in ('int', 'float'): pat = 'add:' + ak[0]
     elif re.match(r'(Clear|Reset)', n) and not args and rk == 'void': pat = 'zero'
+    elif re.match(r'Get', n) and not args and rk == 'vec': pat = 'getv:float'
+    elif re.match(r'Get', n) and not args and rk == 'ent': pat = 'gete:int'
+    if pat == 'gete:int' and conf == 'guessed': skipped['acc'].append('%s:%s (a guessed pointer is not dereferenced)' % (c, n)); continue
     if not pat: skipped['acc'].append('%s:%s (shape %s %s)' % (c, n, ret, [a[0] for a in args])); continue
     w = widths.get(c, {}).get(off, '')
     typ = {'int': 'i32', 'float': 'f32', 'bool': 'u8'}[pat.split(':')[1]] if ':' in pat else 'i32'
+    if pat.startswith('getv') or pat.startswith('gete'): w = ''
     if w and ((typ == 'f32') != ('f32' in w)) and not (typ == 'u8' and 'u8' in w):
         skipped['acc'].append('%s:%s (code width %s vs %s)' % (c, n, w, typ)); continue
     if typ == 'u8' and w and 'i32' in w and 'u8' not in w: typ = 'i32'
@@ -268,6 +273,14 @@ local function A(c, name, off, t, how, conf)
     local m = k.methods
     if how == "get" then
         m[name] = function(self) local v = at(self, off, t)[0]; if t == "u8" then return v ~= 0 end return v end
+    elseif how == "getv" then
+        m[name] = function(self) local p = at(self, off, "f32"); return Vector(p[0], p[1]) end
+    elseif how == "gete" then
+        m[name] = function(self)
+            local p = ffi.cast("void **", ffi.cast("uint8_t *", self) + off)[0]
+            if p == nil then return nil end
+            return P.entity(p)
+        end
     elseif how == "set" then
         m[name] = function(self, v) if t == "u8" then v = (v and v ~= 0) and 1 or 0 end at(self, off, t)[0] = v end
     elseif how == "add" then
