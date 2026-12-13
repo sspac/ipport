@@ -74,6 +74,7 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
             if kd == "b" then n = n + 1; o[n] = (v and v ~= 0) and 1 or 0
             elseif kd == "v" then o[n + 1] = v and v.X or 0; o[n + 2] = v and v.Y or 0; n = n + 2
             elseif kd == "p" then n = n + 1; local t = ffi.new("struct Vector[1]"); t[0].X = v and v.X or 0; t[0].Y = v and v.Y or 0; keep[#keep + 1] = t; o[n] = t
+            elseif kd == "s" then n = n + 1; o[n] = tostring(v or "")
             elseif kd == "z" then n = n + 1; o[n] = 0
             elseif kd == "e" then n = n + 1; o[n] = v and ffi.cast("void *", v) or nil
             else n = n + 1; o[n] = v == nil and 0 or v end
@@ -226,9 +227,12 @@ F("EntityPlayer", "AddPrettyFly", 0x54e7d0, "void (*)(void *)", "void", "", "1/1
 F("EntityPlayer", "AddSoulCharge", 0x4f08d0, "void (*)(void *, int)", "void", "i", "2/2")
 F("EntityPlayer", "AddSwarmFlyOrbital", 0x4fc698, "void * (*)(void *, void *)", "ent", "p", "0/0")
 F("EntityPlayer", "AddWisp", 0x591e4c, "void * (*)(void *, int, void *, int, int)", "ent", "ipbb", "1/1")
+F("EntityPlayer", "AnimateCard", 0x54e4a0, "void (*)(void *, int, const char *)", "void", "is", "7/9")
 F("EntityPlayer", "AnimateHappy", 0x54e750, "void (*)(void *, float, float)", "void", "zz", "0/1")
+F("EntityPlayer", "AnimatePill", 0x53c048, "void (*)(void *, int, const char *)", "void", "is", "4/6")
 F("EntityPlayer", "AnimatePitfallIn", 0x54e68c, "void (*)(void *, int)", "void", "z", "2/2")
 F("EntityPlayer", "AnimateTeleport", 0x54e6ec, "void (*)(void *, int)", "void", "b", "1/1")
+F("EntityPlayer", "AnimateTrinket", 0x542980, "void (*)(void *, int, const char *, const char *)", "void", "iss", "5/6")
 F("EntityPlayer", "CanPickBlackHearts", 0x551e50, "int (*)(void *)", "bool", "", "1/1")
 F("EntityPlayer", "CanPickBoneHearts", 0x552be4, "int (*)(void *)", "bool", "", "2/2")
 F("EntityPlayer", "CanPickRedHearts", 0x551ca4, "int (*)(void *)", "bool", "", "1/1")
@@ -265,6 +269,7 @@ F("EntityPlayer", "InitBabySkin", 0x4ecfcc, "void (*)(void *)", "void", "", "0/1
 F("EntityPlayer", "IsFullSpriteRendering", 0x51c1dc, "int (*)(void *)", "bool", "", "2/2")
 F("EntityPlayer", "IsHoldingItem", 0x5004f4, "int (*)(void *)", "bool", "", "0/0")
 F("EntityPlayer", "NeedsCharge", 0x551f00, "int (*)(void *, int)", "bool", "i", "4/4")
+F("EntityPlayer", "PlayExtraAnimation", 0x514fd4, "void (*)(void *, const char *)", "void", "s", "1/2")
 F("EntityPlayer", "RemoveCurseMistEffect", 0x5278b4, "void (*)(void *)", "void", "", "6/7")
 F("EntityPlayer", "RemoveGoldenBomb", 0x55272c, "void (*)(void *)", "void", "", "1/1")
 F("EntityPlayer", "RemoveSkinCostume", 0x542918, "void (*)(void *)", "void", "", "0/1")

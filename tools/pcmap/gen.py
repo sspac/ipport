@@ -184,10 +184,14 @@ for x in api:
     if len(ov) != 1: skipped['fn'].append('%s:%s (overloads %d)' % (c, n, len(ov))); continue
     ret, args = ov[0]
     rk, ak = kind(ret), [kind(a[0]) for a in args]
-    if rk not in ('void', 'int', 'float', 'bool', 'vec', 'ent') or any(k not in ('int', 'float', 'bool', 'vec', 'ent') for k in ak):
+    # string arguments: only where the code was read and the string goes straight to Sprite::Play 0x89e82c, a const char *
+    # (strcmp 0x900d58): PlayExtraAnimation 0x514fd4 passes x1 to it, AnimateCard/Pill/Trinket pass their name on to it
+    STR_OK = {'PlayExtraAnimation', 'AnimateCard', 'AnimatePill', 'AnimateTrinket'}
+    if n in STR_OK and c == 'EntityPlayer': ak = ['cstr' if k == 'str' else k for k in ak]
+    if rk not in ('void', 'int', 'float', 'bool', 'vec', 'ent') or any(k not in ('int', 'float', 'bool', 'vec', 'ent', 'cstr') for k in ak):
         skipped['fn'].append('%s:%s (types %s %s)' % (c, n, ret, [a[0] for a in args])); continue
     addr = int(x['ios_image_offset'], 16)
-    ni = sum(1 for k in ak if k in ('int', 'bool', 'ent')); nf = sum(1 for k in ak if k == 'float') + 2 * sum(1 for k in ak if k == 'vec')
+    ni = sum(1 for k in ak if k in ('int', 'bool', 'ent', 'cstr')); nf = sum(1 for k in ak if k == 'float') + 2 * sum(1 for k in ak if k == 'vec')
     ints, flts = arg_regs(addr)
     want_i = list(range(1, ni + 1)); want_f = list(range(0, nf))
     # every argument register must be read, and no register past the expected ones
@@ -198,11 +202,11 @@ for x in api:
         # the registers the code really reads decide the call; unknown extra native arguments are passed as 0
         if nv and not flts and len(ints) >= (ni + nv): vptr = True; ni += nv; nf -= 2 * nv
         pad_i = max(0, (max(ints) if ints else 0) - ni); pad_f = max(0, (max(flts) + 1 if flts else 0) - nf)
-    CK = {'int': 'int', 'bool': 'int', 'float': 'float', 'ent': 'void *'}
+    CK = {'int': 'int', 'bool': 'int', 'float': 'float', 'ent': 'void *', 'cstr': 'const char *'}
     ct = {'void': 'void', 'int': 'int', 'float': 'float', 'bool': 'int', 'vec': 'struct Vector', 'ent': 'void *'}[rk] + ' (*)(void *'
     for k in ak: ct += ', ' + ('void *' if (k == 'vec' and vptr) else 'float, float' if k == 'vec' else CK[k])
     ct += ', int' * pad_i + ', float' * pad_f + ')'
-    code = {'int': 'i', 'bool': 'b', 'float': 'f', 'vec': 'p' if vptr else 'v', 'ent': 'e'}
+    code = {'cstr': 's', 'int': 'i', 'bool': 'b', 'float': 'f', 'vec': 'p' if vptr else 'v', 'ent': 'e'}
     emit('F("%s", "%s", 0x%x, "%s", "%s", "%s", %s)' % (c, n, addr, ct, rk, ''.join(code[k] for k in ak) + 'z' * (pad_i + pad_f), x['callee_consistency'] and '"%s"' % x['callee_consistency'] or '""'))
     stats['functions'] += 1
 
@@ -282,6 +286,7 @@ local function F(c, name, addr, ctype, ret, argk, consistency)
             if kd == "b" then n = n + 1; o[n] = (v and v ~= 0) and 1 or 0
             elseif kd == "v" then o[n + 1] = v and v.X or 0; o[n + 2] = v and v.Y or 0; n = n + 2
             elseif kd == "p" then n = n + 1; local t = ffi.new("struct Vector[1]"); t[0].X = v and v.X or 0; t[0].Y = v and v.Y or 0; keep[#keep + 1] = t; o[n] = t
+            elseif kd == "s" then n = n + 1; o[n] = tostring(v or "")
             elseif kd == "z" then n = n + 1; o[n] = 0
             elseif kd == "e" then n = n + 1; o[n] = v and ffi.cast("void *", v) or nil
             else n = n + 1; o[n] = v == nil and 0 or v end
