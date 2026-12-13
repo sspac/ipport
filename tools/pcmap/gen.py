@@ -129,9 +129,13 @@ for x in fld:
     stats['variables'] += 1
 
 # ---- inline accessors ----
+accs = []
+ACC = ENTITY | {'Room', 'GridEntity', 'GridEntityDoor', 'Level', 'Game'}
+# anchors measured by hand (Game frame counter, Challenge: 30_game.lua / 33_manager_fns.lua)
+anch['Game'].update({0x1a30dc: (0x1af34c, 'exact'), 0x1c319c: (0x1cf438, 'exact')})
 for x in api:
     c, n = x['cls'], x['name']
-    if x['status'] != 'inline-accessor' or n not in miss.get(c, []) or c not in ENTITY: continue
+    if x['status'] != 'inline-accessor' or n not in miss.get(c, []) or c not in ACC: continue
     m = re.search(r'PC field \+(0x[0-9a-f]+|\d+)', x['note'])
     if not m: skipped['acc'].append('%s:%s (no field)' % (c, n)); continue
     ov = sig.get((c, n), [])
@@ -157,7 +161,24 @@ for x in api:
     if w and ((typ == 'f32') != ('f32' in w)) and not (typ == 'u8' and 'u8' in w):
         skipped['acc'].append('%s:%s (code width %s vs %s)' % (c, n, w, typ)); continue
     if typ == 'u8' and w and 'i32' in w and 'u8' not in w: typ = 'i32'
-    emit('A("%s", "%s", 0x%x, "%s", "%s", "%s")' % (c, n, off, typ, pat.split(':')[0], conf))
+    accs.append((c, n, off, typ, pat.split(':')[0], conf))
+
+# two accessors with different meanings on one offset mean one of the offsets is wrong (e.g. four Room seed getters all at +0x8):
+# get/set/add/clear siblings of one field are fine, anything else on a shared offset is dropped
+stem = lambda nm: re.sub(r'^(Get|Set|Add|Clear|Reset|Is|Has|Can)', '', nm)
+by_off = collections.defaultdict(set)
+for c, n, off, typ, how, conf in accs: by_off[(c, off)].add(stem(n))
+width_at = collections.defaultdict(set)
+for c, n, off, typ, how, conf in accs: width_at[(c, off)].add(typ)
+DENY = {('GridEntityDoor', 'IsKeyFamiliarTarget')}      # its 'exact' offset 0xc is the grid variant
+for c, n, off, typ, how, conf in accs:
+    if (c, n) in DENY: skipped['acc'].append('%s:%s (denied: offset is a different field)' % (c, n)); continue
+    if 'u8' in width_at[(c, off)]: typ = 'u8'      # a flag shared by a getter and a setter: never write more than the byte
+    if len(by_off[(c, off)]) > 1:
+        skipped['acc'].append('%s:%s (offset 0x%x is claimed by %s)' % (c, n, off, sorted(by_off[(c, off)]))); continue
+    if c in ('Room', 'GridEntity', 'GridEntityDoor') and off < 0x10 and conf != 'exact':
+        skipped['acc'].append('%s:%s (guessed offset 0x%x is inside the object header)' % (c, n, off)); continue
+    emit('A("%s", "%s", 0x%x, "%s", "%s", "%s")' % (c, n, off, typ, how, conf))
     stats['accessors'] += 1
 
 # ---- functions ----
@@ -242,6 +263,11 @@ local function at(self, off, t)
 local PFM = {}                                          -- PathFinder methods (an object embedded in an NPC)
 local SINGLE = { Level = "game", Game = "game", Room = "room", PathFinder = "pf" }
 local function cls(name)
+    if name == "GridEntity" or name == "GridEntityDoor" then
+        local m = P.api_objs.GridEntity
+        if m == nil then return nil end
+        return { methods = m, get = {}, set = {} }
+    end
     if name == "PathFinder" then return { methods = PFM, get = {}, set = {}, single = "pf" } end
     if SINGLE[name] then
         local m = P.api_objs[name]
@@ -269,30 +295,35 @@ end
 
 local function A(c, name, off, t, how, conf)
     local k = cls(c); if k == nil then return end
-    if k.methods[name] ~= nil then return end
+    if rawget(k.methods, name) ~= nil then return end
     local m = k.methods
+    local single = k.single
+    local function me(self)
+        if single == "game" then return P.api.game() elseif single == "room" then return P.api.room() end
+        return self
+    end
     if how == "get" then
-        m[name] = function(self) local v = at(self, off, t)[0]; if t == "u8" then return v ~= 0 end return v end
+        m[name] = function(self) local v = at(me(self), off, t)[0]; if t == "u8" then return v ~= 0 end return v end
     elseif how == "getv" then
-        m[name] = function(self) local p = at(self, off, "f32"); return Vector(p[0], p[1]) end
+        m[name] = function(self) local p = at(me(self), off, "f32"); return Vector(p[0], p[1]) end
     elseif how == "gete" then
         m[name] = function(self)
-            local p = ffi.cast("void **", ffi.cast("uint8_t *", self) + off)[0]
+            local p = ffi.cast("void **", ffi.cast("uint8_t *", me(self)) + off)[0]
             if p == nil then return nil end
             return P.entity(p)
         end
     elseif how == "set" then
-        m[name] = function(self, v) if t == "u8" then v = (v and v ~= 0) and 1 or 0 end at(self, off, t)[0] = v end
+        m[name] = function(self, v) if t == "u8" then v = (v and v ~= 0) and 1 or 0 end at(me(self), off, t)[0] = v end
     elseif how == "add" then
-        m[name] = function(self, v) local p = at(self, off, t); p[0] = p[0] + v end
+        m[name] = function(self, v) local p = at(me(self), off, t); p[0] = p[0] + v end
     else
-        m[name] = function(self) at(self, off, t)[0] = 0 end
+        m[name] = function(self) at(me(self), off, t)[0] = 0 end
     end
 end
 
 local function F(c, name, addr, ctype, ret, argk, consistency)
     local k = cls(c); if k == nil then return end
-    if k.methods[name] ~= nil then return end
+    if rawget(k.methods, name) ~= nil then return end
     local fn
     local single = k.single
     k.methods[name] = function(self, ...)
@@ -337,7 +368,12 @@ if npc ~= nil then
     npc.methods.GetPathFinder = get_pf
 end
 '''
-open(out_lua, 'w').write(hdr + '\n'.join(lines) + '\n' + TAIL)
+# Level, Game and Room live in P.api_objs, which 30_game.lua creates: their entries go to a second file that loads after it
+LATE = ('Level', 'Game', 'Room', 'GridEntity', 'GridEntityDoor')
+late = [l for l in lines if re.match(r'[FAV]\("(%s)"' % '|'.join(LATE), l)]
+early = [l for l in lines if l not in late]
+open(out_lua, 'w').write(hdr + '\n'.join(early) + '\n' + TAIL)
+open(os.path.join(os.path.dirname(out_lua), '34_pcmap_late.lua'), 'w').write(hdr.replace('DO NOT EDIT BY HAND.', 'DO NOT EDIT BY HAND. (Level, Game, Room: loads after 30_game.lua, which creates their objects)') + '\n'.join(late) + '\n')
 print(dict(stats))
 for k, v in skipped.items(): print(k, len(v))
 json.dump(skipped, open(os.path.join(os.path.dirname(out_lua), '..', '..', 'tools', 'pcmap', 'skipped.json'), 'w'), indent=1)

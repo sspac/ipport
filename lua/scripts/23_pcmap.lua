@@ -15,6 +15,11 @@ local function at(self, off, t)
 local PFM = {}                                          -- PathFinder methods (an object embedded in an NPC)
 local SINGLE = { Level = "game", Game = "game", Room = "room", PathFinder = "pf" }
 local function cls(name)
+    if name == "GridEntity" or name == "GridEntityDoor" then
+        local m = P.api_objs.GridEntity
+        if m == nil then return nil end
+        return { methods = m, get = {}, set = {} }
+    end
     if name == "PathFinder" then return { methods = PFM, get = {}, set = {}, single = "pf" } end
     if SINGLE[name] then
         local m = P.api_objs[name]
@@ -42,30 +47,35 @@ end
 
 local function A(c, name, off, t, how, conf)
     local k = cls(c); if k == nil then return end
-    if k.methods[name] ~= nil then return end
+    if rawget(k.methods, name) ~= nil then return end
     local m = k.methods
+    local single = k.single
+    local function me(self)
+        if single == "game" then return P.api.game() elseif single == "room" then return P.api.room() end
+        return self
+    end
     if how == "get" then
-        m[name] = function(self) local v = at(self, off, t)[0]; if t == "u8" then return v ~= 0 end return v end
+        m[name] = function(self) local v = at(me(self), off, t)[0]; if t == "u8" then return v ~= 0 end return v end
     elseif how == "getv" then
-        m[name] = function(self) local p = at(self, off, "f32"); return Vector(p[0], p[1]) end
+        m[name] = function(self) local p = at(me(self), off, "f32"); return Vector(p[0], p[1]) end
     elseif how == "gete" then
         m[name] = function(self)
-            local p = ffi.cast("void **", ffi.cast("uint8_t *", self) + off)[0]
+            local p = ffi.cast("void **", ffi.cast("uint8_t *", me(self)) + off)[0]
             if p == nil then return nil end
             return P.entity(p)
         end
     elseif how == "set" then
-        m[name] = function(self, v) if t == "u8" then v = (v and v ~= 0) and 1 or 0 end at(self, off, t)[0] = v end
+        m[name] = function(self, v) if t == "u8" then v = (v and v ~= 0) and 1 or 0 end at(me(self), off, t)[0] = v end
     elseif how == "add" then
-        m[name] = function(self, v) local p = at(self, off, t); p[0] = p[0] + v end
+        m[name] = function(self, v) local p = at(me(self), off, t); p[0] = p[0] + v end
     else
-        m[name] = function(self) at(self, off, t)[0] = 0 end
+        m[name] = function(self) at(me(self), off, t)[0] = 0 end
     end
 end
 
 local function F(c, name, addr, ctype, ret, argk, consistency)
     local k = cls(c); if k == nil then return end
-    if k.methods[name] ~= nil then return end
+    if rawget(k.methods, name) ~= nil then return end
     local fn
     local single = k.single
     k.methods[name] = function(self, ...)
@@ -171,7 +181,6 @@ A("EntityPlayer", "CanTurnHead", 0x16b4, "u8", "get", "interpolated")
 A("EntityPlayer", "GetAimDirection", 0x1a04, "f32", "getv", "interpolated")
 A("EntityPlayer", "GetBabySkin", 0x20e8, "i32", "get", "exact")
 A("EntityPlayer", "GetBoneHearts", 0x2450, "i32", "get", "exact")
-A("EntityPlayer", "GetDamageCooldown", 0x1734, "i32", "get", "exact")
 A("EntityPlayer", "GetFireDirection", 0x1a00, "i32", "get", "exact")
 A("EntityPlayer", "GetHeadDirection", 0x19fc, "i32", "get", "interpolated")
 A("EntityPlayer", "GetItemState", 0x19d4, "i32", "get", "interpolated")
@@ -196,8 +205,6 @@ A("EntityPlayer", "HasGoldenBomb", 0x16d9, "u8", "get", "exact")
 A("EntityPlayer", "HasGoldenKey", 0x16d8, "u8", "get", "interpolated")
 A("EntityPlayer", "IsItemQueueEmpty", 0x1c38, "u8", "get", "exact")
 A("EntityPlayer", "IsSubPlayer", 0x19f0, "i32", "get", "exact")
-A("EntityPlayer", "ResetDamageCooldown", 0x1734, "i32", "zero", "exact")
-A("EntityPlayer", "SetMinDamageCooldown", 0x1734, "i32", "set", "exact")
 A("EntityPlayer", "SetShootingCooldown", 0x408, "i32", "set", "code-checked")
 A("EntityProjectile", "AddChangeFlags", 0x438, "i32", "add", "code-checked")
 A("EntityProjectile", "AddFallingAccel", 0x408, "f32", "add", "exact")
@@ -317,36 +324,6 @@ F("EntityPlayer", "UsePoopSpell", 0x51b65c, "void (*)(void *, int)", "void", "i"
 F("EntityTear", "ChangeVariant", 0x856adc, "void (*)(void *, int)", "void", "i", "4/4")
 F("EntityTear", "ResetSpriteScale", 0x853764, "void (*)(void *)", "void", "", "4/4")
 F("EntityTear", "SetDeadEyeIntensity", 0x856cfc, "void (*)(void *, float)", "void", "f", "4/4")
-F("Game", "BombDamage", 0x8907d8, "void (*)(void *, float, float, float, float, int, void *, int, int, int, int, int)", "void", "vffbeiibzz", "16/18")
-F("Game", "BombTearflagEffects", 0x891c3c, "void (*)(void *, float, float, float, int, void *, float, int, int)", "void", "vfiefzz", "17/22")
-F("Game", "ButterBeanFart", 0x893578, "void (*)(void *, float, float, float, void *, int, int, int)", "void", "vfebbz", "9/9")
-F("Game", "CharmFart", 0x89465c, "void (*)(void *, float, float, float, void *, int)", "void", "vfez", "8/8")
-F("Game", "FinishChallenge", 0x894d14, "void (*)(void *)", "void", "", "0/1")
-F("Game", "MakeShockwave", 0x893f20, "void (*)(void *, float, float, float, float, int, int)", "void", "vffiz", "0/0")
-F("Game", "MoveToRandomRoom", 0x88fc68, "void (*)(void *, int, int, void *)", "void", "bie", "1/2")
-F("Game", "NextVictoryLap", 0x88c604, "void (*)(void *)", "void", "", "11/12")
-F("Game", "Render", 0x88e54c, "void (*)(void *)", "void", "", "24/30")
-F("Game", "RerollEnemy", 0x894df8, "int (*)(void *, void *, int)", "bool", "ez", "3/3")
-F("Game", "RerollLevelCollectibles", 0x8949c4, "void (*)(void *)", "void", "", "1/1")
-F("Game", "ShakeScreen", 0x8912bc, "void (*)(void *, int)", "void", "i", "1/1")
-F("Game", "StartStageTransition", 0x88e42c, "void (*)(void *, int, int, void *)", "void", "bie", "3/3")
-F("Game", "Update", 0x88dbd4, "void (*)(void *)", "void", "", "19/26")
-F("Level", "ApplyBlueMapEffect", 0x6dcbd0, "void (*)(void *)", "void", "", "1/1")
-F("Level", "CanOpenChallengeRoom", 0x6dc9cc, "int (*)(void *, int)", "bool", "i", "3/3")
-F("Level", "CanSpawnDevilRoom", 0x6dd34c, "int (*)(void *)", "bool", "", "1/1")
-F("Level", "ForceHorsemanBoss", 0x6dc018, "int (*)(void *, int)", "bool", "i", "1/1")
-F("Level", "GetEnterPosition", 0x6dbbf0, "struct Vector (*)(void *)", "vec", "", "1/1")
-F("Level", "InitializeDevilAngelRoom", 0x6dc660, "void (*)(void *, int, int)", "void", "bb", "7/7")
-F("Level", "IsNextStageAvailable", 0x6d47a0, "int (*)(void *)", "bool", "", "3/4")
-F("Level", "IsPreAscent", 0x6dd4f8, "int (*)(void *)", "bool", "", "0/0")
-F("Level", "MakeRedRoomDoor", 0x6d23d0, "int (*)(void *, int, int)", "bool", "ii", "13/13")
-F("Level", "QueryRoomTypeIndex", 0x6dc2b0, "int (*)(void *, int, int, void *, int)", "int", "ibrb", "3/3")
-F("Level", "RemoveCompassEffect", 0x6dcf5c, "void (*)(void *)", "void", "", "3/4")
-F("Level", "SetNextStage", 0x6dab28, "void (*)(void *)", "void", "", "0/3")
-F("Level", "ShowMap", 0x6dcd7c, "void (*)(void *)", "void", "", "1/1")
-F("Level", "ShowName", 0x6da958, "void (*)(void *, int)", "void", "b", "1/1")
-F("Level", "UncoverHiddenDoor", 0x6dd6ec, "void (*)(void *, int, int)", "void", "ii", "3/3")
-F("Level", "UpdateVisibility", 0x6d2efc, "void (*)(void *)", "void", "", "3/4")
 F("PathFinder", "EvadeTarget", 0x77fcf4, "void (*)(void *, void *, int)", "void", "pz", "8/9")
 F("PathFinder", "FindGridPath", 0x77e4c4, "void (*)(void *, float, float, float, int, int, int)", "void", "vfibz", "11/11")
 F("PathFinder", "HasPathToPos", 0x78159c, "int (*)(void *, void *, int)", "bool", "pb", "1/1")
@@ -356,31 +333,6 @@ F("PathFinder", "MoveRandomlyBoss", 0x780f04, "void (*)(void *, int)", "void", "
 F("PathFinder", "Reset", 0x77e380, "void (*)(void *)", "void", "", "1/1")
 F("PathFinder", "ResetMovementTarget", 0x781508, "void (*)(void *)", "void", "", "0/0")
 F("PathFinder", "UpdateGridIndex", 0x781540, "void (*)(void *)", "void", "", "0/0")
-F("Room", "GetDevilRoomChance", 0x5aaa20, "float (*)(void *)", "float", "", "5/6")
-F("Room", "GetGridPathFromPos", 0x5c60a0, "int (*)(void *, float, float)", "int", "v", "0/0")
-F("Room", "GetLightingAlpha", 0x5ba078, "float (*)(void *)", "float", "", "4/4")
-F("Room", "GetRandomPosition", 0x59e1e0, "struct Vector (*)(void *, float)", "vec", "f", "2/2")
-F("Room", "GetRoomConfigStage", 0x59d488, "int (*)(void *)", "int", "", "0/0")
-F("Room", "GetSeededCollectible", 0x59addc, "int (*)(void *, int, int)", "int", "ib", "1/2")
-F("Room", "HasLava", 0x5a7a34, "int (*)(void *)", "bool", "", "0/0")
-F("Room", "RemoveDoor", 0x5a918c, "void (*)(void *, int)", "void", "i", "0/1")
-F("Room", "Render", 0x5c2630, "void (*)(void *)", "void", "", "39/41")
-F("Room", "RespawnEnemies", 0x5c94cc, "void (*)(void *)", "void", "", "4/6")
-F("Room", "ShopReshuffle", 0x6d48a4, "void (*)(void *, int, int)", "void", "bb", "0/1")
-F("Room", "ShopRestockFull", 0x5c875c, "void (*)(void *)", "void", "", "7/8")
-F("Room", "ShopRestockPartial", 0x5b00c8, "void (*)(void *)", "void", "", "0/0")
-F("Room", "SpawnClearAward", 0x59e6fc, "void (*)(void *)", "void", "", "49/52")
-F("Room", "TriggerClear", 0x5b3584, "void (*)(void *, int)", "void", "b", "10/12")
-F("Room", "TrySpawnBlueWombDoor", 0x5b45a4, "int (*)(void *, int, int, int)", "bool", "bbb", "5/6")
-F("Room", "TrySpawnBossRushDoor", 0x5ab064, "int (*)(void *, int, int)", "bool", "bb", "7/8")
-F("Room", "TrySpawnDevilRoomDoor", 0x5a9ff8, "int (*)(void *, int, int)", "bool", "bb", "12/14")
-F("Room", "TrySpawnMegaSatanRoomDoor", 0x5a7db0, "int (*)(void *, int)", "bool", "b", "2/2")
-F("Room", "TrySpawnSecretExit", 0x5a98a4, "int (*)(void *, int, int)", "bool", "bb", "14/15")
-F("Room", "TrySpawnSecretShop", 0x5a9e84, "int (*)(void *, int)", "bool", "b", "2/2")
-F("Room", "TrySpawnSpecialQuestDoor", 0x5a7ed4, "int (*)(void *)", "bool", "", "2/2")
-F("Room", "TrySpawnTheVoidDoor", 0x5b4870, "int (*)(void *, int)", "bool", "b", "3/4")
-F("Room", "TurnGold", 0x5a96e0, "void (*)(void *)", "void", "", "1/1")
-F("Room", "Update", 0x5b08dc, "void (*)(void *)", "void", "", "48/55")
 
 -- NPC:GetPathfinder: Entity_NPC::Init 0x67feb8 resets the object at NPC + 0x408 with PathFinder::Reset 0x77e380
 local pf_mt = { __index = PFM }
