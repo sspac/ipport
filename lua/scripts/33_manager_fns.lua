@@ -135,3 +135,39 @@ door_fn("TryUnlock", 0x7259d4, "void (*)(void *, void *, int)", function(f, d, p
     f(d, ptr(player), force and 1 or 0)
 end)
 door_fn("SetRoomTypes", 0x726448, "void (*)(void *, int, int)", function(f, d, cur, target) f(d, cur or 0, target or 0) end)
+
+-- Game run counters. The PC<->iOS map has one anchor in this block: Challenge PC +0x1c319c = iOS +0x1cf438 (delta 0xc29c,
+-- also the game's own 24 accesses at 0x1cf438). The PC fields around it (0x1c3174..0x1c31b8) form one contiguous
+-- sub-block, so they keep that delta. Reads/writes of 0x1cf41c/0x1cf420 are seen in the image (int loads and stores);
+-- the rest of the block follows the same delta.
+do
+    local game = P.api_objs.Game
+    local D = 0xc29c
+    local function gp(off) local g = api.game(); return g ~= nil and ffi.cast("int32_t *", ffi.cast("uint8_t *", g) + off) or nil end
+    local function counter(get, add, clear, pc_off)
+        local off = pc_off + D
+        if get then game[get] = function(self) local p = gp(off); return p ~= nil and p[0] or 0 end end
+        if add then game[add] = function(self, n) local p = gp(off); if p ~= nil then p[0] = p[0] + (n or 1) end end end
+        if clear then game[clear] = function(self) local p = gp(off); if p ~= nil then p[0] = 0 end end end
+    end
+    counter("GetStagesWithoutDamage", "AddStageWithoutDamage", "ClearStagesWithoutDamage", 0x1c3184)
+    counter("GetStagesWithoutHeartsPicked", "AddStageWithoutHeartsPicked", "ClearStagesWithoutHeartsPicked", 0x1c3180)
+    counter("GetTreasureRoomVisitCount", "AddTreasureRoomsVisited", nil, 0x1c3178)
+    counter("GetDevilRoomDeals", "AddDevilRoomDeal", nil, 0x1c3188)
+    counter("GetDonationModGreed", nil, "ClearDonationModGreed", 0x1c318c)
+    counter("GetDonationModAngel", nil, "ClearDonationModAngel", 0x1c3190)
+    counter("GetLastDevilRoomStage", nil, nil, 0x1c3174)
+    function game:SetLastDevilRoomStage(v) local p = gp(0x1c3174 + D); if p ~= nil then p[0] = v end end
+    function game:DonateGreed(n) local p = gp(0x1c318c + D); if p ~= nil then p[0] = p[0] + (n or 1) end end
+    function game:DonateAngel(n) local p = gp(0x1c3190 + D); if p ~= nil then p[0] = p[0] + (n or 1) end end
+end
+
+-- Game + 0x1af35c / 0x1af36c / 0x1af370: PC +0x1a30ec / +0x1a30fc / +0x1a3100 at the frame counter's delta (0xc270); the image
+-- reads them as int, float (ldr s) and int, matching ScreenShakeCountdown, DarknessModifier, TargetDarkness.
+do
+    local game = P.api_objs.Game
+    local function at(off, ct) local g = api.game(); return g ~= nil and ffi.cast(ct, ffi.cast("uint8_t *", g) + off) or nil end
+    function game:GetScreenShakeCountdown() local p = at(0x1af35c, "int32_t *"); return p ~= nil and p[0] or 0 end
+    function game:GetDarknessModifier() local p = at(0x1af36c, "float *"); return p ~= nil and p[0] or 0 end
+    function game:GetTargetDarkness() local p = at(0x1af370, "int32_t *"); return p ~= nil and p[0] or 0 end
+end

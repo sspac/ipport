@@ -88,6 +88,7 @@ def kind(t):
     if t == 'void': return 'void'
     if t == 'Vector': return 'vec'
     if t == 'string': return 'str'
+    if t in ('DamageFlag', 'LaserOffset', 'WeaponType', 'ProjectilesMode', 'LinecheckMode', 'FamiliarVariant', 'EffectVariant'): return 'int'
     if t in ('Direction', 'Card', 'BabySubType', 'Entity', 'EntityPlayer', 'EntityNPC', 'EntityPickup', 'EntityFamiliar', 'EntityTear',
              'EntityBomb', 'EntityLaser', 'EntityKnife', 'EntityProjectile', 'EntityEffect'):
         return 'int' if t in ('Direction', 'Card', 'BabySubType') else 'ent'
