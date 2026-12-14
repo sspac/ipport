@@ -1601,9 +1601,12 @@ void shim_touch_push(int id, int phase, float x, float y) {
     if (shim_pocket_touch(id, phase, x, y)) { tell_claim("pocket", phase, x, y); return; }
     /* the D-pads: a finger of one is put on one of its eight points (sticks.c) */
     { int shim_sticks_dpad(int, int, float *, float *);
+      /* the finger as it lies on the glass: the D-pad moves x and y onto one of its points, and a Lua mod
+       * (the mouse, Input.GetMousePosition) is shown where the finger is, not where the D-pad put it */
+      float rawx = x, rawy = y;
       int took = shim_sticks_dpad(id, phase, &x, &y);
       if (took == 2) { tell_claim("d-pad, refused", phase, x, y); return; }
-      if (took) { tell_claim("d-pad", phase, x, y); shim_touch_push_raw(id, phase, x, y); return; } }
+      if (took) { tell_claim("d-pad", phase, x, y); pointer_note(id, phase, rawx, rawy); shim_touch_push_raw(id, phase, x, y); return; } }
     /*
      * The movement stick's dead zone is no link of this chain any more (batch
      * 3): it works on the stick's output (sticks.c, shim_stick_value), and the

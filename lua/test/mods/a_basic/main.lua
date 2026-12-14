@@ -317,7 +317,7 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
         check(table.concat(ends, ",") == "endtrue,exittrue", "GAME_END / GAME_EXIT " .. table.concat(ends, ","))
         check(table.concat(used, ",") == "item105,card1,pill2", "USE_* " .. table.concat(used, ","))
         check(npc_renders >= 7 and collided == 1, "NPC_RENDER / NPC_COLLISION " .. npc_renders .. " " .. collided)
-        if os.getenv("DUMP_API") then local ok, e = pcall(dofile, "/tmp/dump.lua"); pcall(dofile, "/tmp/dump2.lua"); if not ok then Isaac.DebugString("dump failed " .. tostring(e)) end end
+        if os.getenv("DUMP_API") then local ok, e = pcall(dofile, "/tmp/dump.lua"); if not ok then Isaac.DebugString("dump failed " .. tostring(e)) end end
         check(prio[1] == "early" and prio[2] == "late", "priority order")
         -- the game's own RNG, bit for bit (hand-computed from 0x76f970 for seed 1, shift index 35)
         local rr = RNG(); rr:SetSeed(1, 35)
